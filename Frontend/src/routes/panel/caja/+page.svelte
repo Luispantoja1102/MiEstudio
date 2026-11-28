@@ -14,6 +14,7 @@
   import { branches, loadBranches } from '$lib/branch.svelte.js';
   import { directPrinting } from '$lib/pos/printer.svelte.js';
   import { printCashClose, printing } from '$lib/pos/printing.svelte.js';
+  import { session } from '$lib/session.svelte.js';
 
   let cash = $state(null);
   let history = $state([]);
@@ -26,9 +27,24 @@
   let closeNote = $state('');
   let closing = $state(false);
   let lastClosed = $state(null); // id del turno recién cerrado, para imprimir su corte
+  let orphans = $state([]); // cobros de la terminal que no quedaron en ninguna venta
+  let refunding = $state('');
+
+  // va aparte: consulta a Mercado Pago, así que no debe frenar ni tumbar la caja
+  async function loadOrphans() {
+    const branch = branches.id;
+    try {
+      const list = await api(`/api/payments/point/unconsumed?branch_id=${branch}`);
+      if (branch === branches.id) orphans = list;
+    } catch {
+      orphans = [];
+    }
+  }
 
   async function load() {
     if (!branches.id) return (ready = true);
+    orphans = [];
+    loadOrphans();
     const [c, h] = await Promise.all([
       api(`/api/cash/current?branch_id=${branches.id}`),
       api(`/api/cash/sessions?branch_id=${branches.id}`)
@@ -59,6 +75,12 @@
       error = e.message;
     }
   }
+
+  const refund = (c) => {
+    if (!confirm(`¿Devolver ${money(c.amount_cents)} al cliente? Es un reembolso total en Mercado Pago y no se puede deshacer.`)) return;
+    refunding = c.id;
+    return act(() => api(`/api/payments/point/charges/${c.id}/refund`, { method: 'POST' }), 'Se devolvió el cobro en Mercado Pago.').finally(() => (refunding = ''));
+  };
 
   const open = (e) => {
     e.preventDefault();
@@ -96,6 +118,12 @@
     { key: 'created_at', label: 'Fecha' },
     { key: 'amount_cents', label: 'Monto', numeric: true }
   ];
+  const ORPHAN_COLS = [
+    { key: 'created_at', label: 'Fecha' },
+    { key: 'detail', label: 'Qué pasó' },
+    { key: 'amount_cents', label: 'Monto', numeric: true },
+    { key: 'act', label: '' }
+  ];
   const HIST_COLS = [
     { key: 'opened_at', label: 'Apertura' },
     { key: 'opened_by', label: 'Abrió' },
@@ -121,6 +149,26 @@
   </InlineNotice>
 {/if}
 {#if printing.issue}<InlineNotice tone="danger" message="No se imprimió el corte. {printing.issue}" />{/if}
+
+{#if orphans.length}
+  <div class="orphans">
+    <Surface
+      title="Cobros con tarjeta sin venta"
+      description="Se cobraron en la terminal en los últimos 7 días, pero no quedaron en ninguna venta ni cuentan en el corte. Antes de reembolsar, confirma que no correspondan a algo que sí se entregó."
+      padding="flush"
+    >
+      <DataTable caption="Cobros con tarjeta sin venta" columns={ORPHAN_COLS} rows={orphans}>
+        {#snippet cell({ row, column })}
+          {#if column.key === 'created_at'}<span class="nw">{formatDate(row.created_at)}</span><small class="sub">{row.created_by}</small>
+          {:else if column.key === 'detail'}{row.status === 'error' ? row.detail + ' El monto es el que se pidió; revisa en Mercado Pago lo cobrado.' : 'Aprobado, sin venta registrada.'}
+          {:else if column.key === 'amount_cents'}<b>{money(row.amount_cents)}</b>
+          {:else if session.me?.role === 'admin'}<button class="btn ghost sm" disabled={!!refunding} onclick={() => refund(row)}>{refunding === row.id ? 'Devolviendo…' : 'Reembolsar'}</button>
+          {:else}<small class="sub">Solo el administrador puede reembolsar</small>{/if}
+        {/snippet}
+      </DataTable>
+    </Surface>
+  </div>
+{/if}
 
 {#if !ready}
   <LoadingState />
@@ -238,6 +286,7 @@
   @media (min-width: 1000px) { .metrics { grid-template-columns: repeat(4, 1fr); } }
   .two { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); margin-bottom: 16px; align-items: start; }
   .hist { margin-top: 24px; }
+  .orphans { margin-bottom: 16px; }
   .nw { white-space: nowrap; }
   .sub { display: block; color: var(--muted); font-size: 0.8rem; }
   .balance { margin: 0 0 1.1rem; font-weight: 600; color: var(--success); font-variant-numeric: tabular-nums; }

@@ -262,6 +262,8 @@ func (a *API) Routes() http.Handler {
 	mux.Handle("POST /api/payments/point/charges", a.tenant(a.pointCharge, sell...))
 	mux.Handle("GET /api/payments/point/charges/{id}", a.tenant(a.pointChargeStatus, sell...))
 	mux.Handle("POST /api/payments/point/charges/{id}/cancel", a.tenant(a.pointChargeCancel, sell...))
+	mux.Handle("GET /api/payments/point/unconsumed", a.tenant(a.unconsumedCharges, sell...))
+	mux.Handle("POST /api/payments/point/charges/{id}/refund", a.tenant(a.refundUnconsumedCharge, admin))
 
 	// plataforma
 	mux.Handle("POST /api/platform/users/{id}/2fa-reset", a.platform(a.resetPlatformTwoFactor, write))

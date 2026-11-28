@@ -703,6 +703,7 @@ type chargeOut struct {
 	Status      string `json:"status"` // open | approved | canceled | error
 	AmountCents int    `json:"amount_cents"`
 	Used        bool   `json:"used"`
+	Refunded    bool   `json:"refunded"`
 	Detail      string `json:"detail,omitempty"`
 }
 
@@ -757,8 +758,8 @@ func (a *API) pointCharge(w http.ResponseWriter, r *http.Request) {
 func (a *API) loadCharge(ctx context.Context, bizID int64, id string) (chargeOut, error) {
 	var c chargeOut
 	var sale *int64
-	err := a.DB.QueryRow(ctx, `SELECT id, status, amount_cents, sale_id, detail FROM mp_charges WHERE id = $1 AND business_id = $2`, id, bizID).
-		Scan(&c.ID, &c.Status, &c.AmountCents, &sale, &c.Detail)
+	err := a.DB.QueryRow(ctx, `SELECT id, status, amount_cents, sale_id, detail, refunded_at IS NOT NULL FROM mp_charges WHERE id = $1 AND business_id = $2`, id, bizID).
+		Scan(&c.ID, &c.Status, &c.AmountCents, &sale, &c.Detail, &c.Refunded)
 	c.Used = sale != nil
 	return c, err
 }
@@ -897,6 +898,24 @@ func (a *API) pointChargeCancel(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, c)
 }
 
+var orderAlreadyRefunded = regexp.MustCompile(`(?i)already.*refund|ya.*reembols|fully refunded`)
+
+// refundOrder devuelve completo un cobro de la terminal. Que ya estuviera devuelto no es un error.
+func (a *API) refundOrder(ctx context.Context, token, id string) error {
+	err := a.mpCall(ctx, token, http.MethodPost, "/v1/orders/"+url.PathEscape(id)+"/refund", nil, nil, nil)
+	if err == nil {
+		return nil
+	}
+	var me *mpError
+	if !errors.As(err, &me) {
+		return &httpFail{http.StatusBadGateway, "Mercado Pago no pudo devolver el dinero", "refund_failed"}
+	}
+	if orderAlreadyRefunded.MatchString(me.Msg) {
+		return nil
+	}
+	return &httpFail{http.StatusBadGateway, "Mercado Pago no pudo devolver el dinero: " + me.Msg, "refund_failed"}
+}
+
 // refundMPCharges devuelve el dinero de los cobros con terminal de una venta (al cancelarla).
 // Es idempotente: un cobro ya reembolsado se omite. Si Mercado Pago falla, la venta no se cancela.
 func (a *API) refundMPCharges(ctx context.Context, bizID, saleID int64) error {
@@ -922,17 +941,13 @@ func (a *API) refundMPCharges(ctx context.Context, bizID, saleID int64) error {
 	if err != nil {
 		return err
 	}
-	already := regexp.MustCompile(`(?i)already.*refund|ya.*reembols|fully refunded`)
 	for _, id := range ids {
-		if err := a.mpCall(ctx, token, http.MethodPost, "/v1/orders/"+url.PathEscape(id)+"/refund", nil, nil, nil); err != nil {
-			var me *mpError
-			if !(errors.As(err, &me) && already.MatchString(me.Msg)) {
-				msg := "Mercado Pago no pudo devolver el dinero"
-				if me != nil {
-					msg += ": " + me.Msg
-				}
-				return &httpFail{http.StatusBadGateway, msg + ". La venta no se canceló.", "refund_failed"}
+		if err := a.refundOrder(ctx, token, id); err != nil {
+			var f *httpFail
+			if errors.As(err, &f) {
+				return &httpFail{f.Status, f.Msg + ". La venta no se canceló.", f.Code}
 			}
+			return err
 		}
 		if _, err := a.DB.Exec(ctx, `UPDATE mp_charges SET refunded_at = now() WHERE id = $1`, id); err != nil {
 			return err

@@ -4,10 +4,15 @@
   import Icon from '$lib/Icon.svelte';
   import { api } from '$lib/api.js';
   import { money, toCents, toPesos } from '$lib/format.js';
+  import { createChargeMemory } from './chargeMemory.js';
 
   // «Cobrar venta»: elige cómo paga el cliente lo que falta (due) y arma los pagos para /api/sales.
   // El anticipo y las sesiones de paquete ya vienen descontados en `due`; aquí solo se cobra el resto.
-  let { open = $bindable(false), due = 0, items = 0, branchId, point, onpay } = $props();
+  // saleKey identifica la venta del ticket: se conserva al reintentar y cambia cuando la venta se registra.
+  let { open = $bindable(false), due = 0, items = 0, branchId, saleKey, point, onpay } = $props();
+
+  // no se limpia al cerrar la ventana: reabrirla en el mismo ticket tampoco debe cobrar dos veces
+  const sent = createChargeMemory();
 
   const METHODS = [
     ['cash', 'Efectivo', 'wallet'],
@@ -90,15 +95,25 @@
   async function chargeTerminal(mine) {
     phase = 'waiting';
     chargeId = '';
-    const c = await within(
-      api('/api/payments/point/charges', { method: 'POST', body: { branch_id: branchId, amount_cents: cardCents } }),
-      25000,
-      'La terminal no respondió. Revisa que esté prendida y con internet, y vuelve a intentar.'
+    const key = `${saleKey}|${branchId}|${cardCents}`;
+    // si esta venta ya mandó un cobro que sigue vigente, se retoma en lugar de mandar otro
+    let sentId = await sent.reusable(key, (id) =>
+      within(api(`/api/payments/point/charges/${id}`), 15000, 'No pude revisar el cobro anterior en la terminal. Revisa tu conexión y vuelve a intentar.')
     );
-    chargeId = c.id;
+    if (mine !== run) throw new Error('cancelado');
+    if (!sentId) {
+      const c = await within(
+        api('/api/payments/point/charges', { method: 'POST', body: { branch_id: branchId, amount_cents: cardCents } }),
+        25000,
+        'La terminal no respondió. Revisa que esté prendida y con internet, y vuelve a intentar.'
+      );
+      sentId = c.id;
+      sent.remember(key, sentId);
+    }
+    chargeId = sentId;
     if (mine !== run) {
       // se canceló mientras se enviaba: el cobro ya quedó en la terminal, hay que quitarlo
-      cancelRemote(c.id);
+      cancelRemote(sentId);
       throw new Error('cancelado');
     }
     const started = Date.now();
@@ -107,19 +122,19 @@
       await sleep(2000);
       if (mine !== run) break;
       if (Date.now() - started > TERMINAL_WAIT_MS) {
-        cancelRemote(c.id);
+        cancelRemote(sentId);
         throw new Error('Pasaron 3 minutos sin que se pagara en la terminal. Se canceló el cobro; vuelve a intentar.');
       }
       let s;
       try {
-        s = await within(api(`/api/payments/point/charges/${c.id}`), 10000, 'sin respuesta');
+        s = await within(api(`/api/payments/point/charges/${sentId}`), 10000, 'sin respuesta');
         fails = 0;
       } catch {
         if (++fails >= 5) throw new Error('Se perdió la conexión mientras se esperaba la terminal. Revisa en la terminal si el cobro se aprobó antes de volver a intentar.');
         continue;
       }
       if (s.status === 'open') continue;
-      if (s.status === 'approved') return c.id;
+      if (s.status === 'approved') return sentId;
       throw new Error(s.detail || 'El cobro no se completó en la terminal.');
     }
     throw new Error('cancelado');

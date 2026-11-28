@@ -757,7 +757,7 @@
     </div>
   </div>
 
-  <PayDialog bind:open={payOpen} due={Math.max(toPay, 0)} {items} branchId={branches.id} {point} onpay={sell} />
+  <PayDialog bind:open={payOpen} due={Math.max(toPay, 0)} {items} branchId={branches.id} saleKey={token} {point} onpay={sell} />
 
   <Modal bind:open={discOpen} title="Descuento">
     <form onsubmit={applyDiscount} class="mini-form">

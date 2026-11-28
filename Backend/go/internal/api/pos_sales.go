@@ -801,6 +801,20 @@ func (a *API) listSales(w http.ResponseWriter, r *http.Request) {
 
 // ---------- cancelación ----------
 
+const errNeedOpenCash = "abre la caja para registrar la devolución del efectivo"
+
+// cashFromOtherSessions devuelve la caja abierta de la sucursal (0 si no hay) y el efectivo de la venta
+// que se cobró en otra caja.
+func cashFromOtherSessions(ctx context.Context, q queryer, bizID, branchID, saleID int64) (current int64, owed int, err error) {
+	if current, err = openSessionID(ctx, q, bizID, branchID); err != nil {
+		return 0, 0, err
+	}
+	err = q.QueryRow(ctx,
+		`SELECT COALESCE(sum(amount_cents), 0) FROM sale_payments WHERE sale_id = $1 AND method = 'cash'
+		   AND cash_session_id IS DISTINCT FROM NULLIF($2, 0)`, saleID, current).Scan(&owed)
+	return current, owed, err
+}
+
 // voidSale cancela una venta (solo administrador): devuelve la existencia y los cobros con terminal.
 // El efectivo de una caja ya cerrada se devuelve con una salida en la caja abierta; si la venta es de
 // la caja abierta, simplemente deja de contar.
@@ -840,15 +854,8 @@ func (a *API) voidSale(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "la venta ya estaba cancelada")
 		return
 	}
-	// primero se devuelve el dinero de la terminal (idempotente); si falla, la venta no se cancela
-	if err := a.refundMPCharges(ctx, p.BusinessID, id); err != nil {
-		if !writeFail(w, err) {
-			serverErr(w)
-		}
-		return
-	}
-	// y el anticipo que se había descontado en esta venta
-	// un paquete vendido en esta venta con sesiones ya canjeadas impide cancelarla: se avisa antes de devolver dinero
+	// Todo lo que puede impedir la cancelación se revisa antes de devolver dinero.
+	// un paquete vendido en esta venta con sesiones ya canjeadas impide cancelarla
 	var spent int
 	if err := a.DB.QueryRow(ctx, `SELECT COALESCE(sum(sessions_used), 0) FROM client_packages WHERE sale_id = $1 AND voided_at IS NULL`, id).Scan(&spent); err != nil {
 		serverErr(w)
@@ -858,6 +865,22 @@ func (a *API) voidSale(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, fmt.Sprintf("el paquete de esta venta ya tiene %d sesión(es) canjeada(s); cancela primero esas ventas", spent))
 		return
 	}
+	// y el efectivo de una caja ya cerrada necesita una caja abierta de donde salir
+	if current, owed, err := cashFromOtherSessions(ctx, a.DB, p.BusinessID, branchID, id); err != nil {
+		serverErr(w)
+		return
+	} else if owed > 0 && current == 0 {
+		writeErr(w, http.StatusConflict, errNeedOpenCash)
+		return
+	}
+	// primero se devuelve el dinero de la terminal (idempotente); si falla, la venta no se cancela
+	if err := a.refundMPCharges(ctx, p.BusinessID, id); err != nil {
+		if !writeFail(w, err) {
+			serverErr(w)
+		}
+		return
+	}
+	// y el anticipo que se había descontado en esta venta
 	if err := a.refundAppliedDeposit(ctx, p.BusinessID, id); err != nil {
 		if !writeFail(w, err) {
 			serverErr(w)
@@ -888,21 +911,14 @@ func (a *API) voidSale(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// efectivo recibido en cajas ya cerradas: sale de la caja abierta
-	current, err := openSessionID(ctx, tx, p.BusinessID, branchID)
+	current, cashFromClosed, err := cashFromOtherSessions(ctx, tx, p.BusinessID, branchID, id)
 	if err != nil {
-		serverErr(w)
-		return
-	}
-	var cashFromClosed int
-	if err := tx.QueryRow(ctx,
-		`SELECT COALESCE(sum(amount_cents), 0) FROM sale_payments WHERE sale_id = $1 AND method = 'cash'
-		   AND cash_session_id IS DISTINCT FROM NULLIF($2, 0)`, id, current).Scan(&cashFromClosed); err != nil {
 		serverErr(w)
 		return
 	}
 	if cashFromClosed > 0 {
 		if current == 0 {
-			writeErr(w, http.StatusConflict, "abre la caja para registrar la devolución del efectivo")
+			writeErr(w, http.StatusConflict, errNeedOpenCash)
 			return
 		}
 		if _, err := tx.Exec(ctx,
