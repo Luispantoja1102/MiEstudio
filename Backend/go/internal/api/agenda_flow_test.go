@@ -72,7 +72,8 @@ func TestHoldExpiresAndMovesWithTheVisitor(t *testing.T) {
 	if o.offered(t, b, at(monday, "11:00")) {
 		t.Fatal("el nuevo sigue apartado")
 	}
-	o.a.DB.Exec(t.Context(), `UPDATE booking_holds SET expires_at = now() - interval '1 minute'`)
+	// el vencimiento se mide con el reloj de la API (fijo en las pruebas), no con el de la base
+	o.a.DB.Exec(t.Context(), `UPDATE booking_holds SET expires_at = $1`, o.a.now().Add(-time.Minute))
 	if !o.offered(t, b, at(monday, "11:00")) {
 		t.Fatal("un apartado vencido ya no estorba")
 	}

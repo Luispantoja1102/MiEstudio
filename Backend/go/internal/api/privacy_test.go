@@ -85,8 +85,8 @@ func TestArcoRequestFlow(t *testing.T) {
 	// vence a los 20 días hábiles de la fecha fija del reloj (lunes 2 de nov de 2026)
 	var due time.Time
 	f.a.DB.QueryRow(context.Background(), `SELECT due_at FROM arco_requests`).Scan(&due)
-	if due.Format("2006-01-02") != "2026-11-30" {
-		t.Fatalf("fecha límite: %s", due.Format("2006-01-02"))
+	if got := due.UTC().Format("2006-01-02"); got != "2026-11-30" { // pgx la devuelve en la zona del equipo
+		t.Fatalf("fecha límite: %s", got)
 	}
 	waitMail(t, f.fm, 2) // solicitante y administrador
 	to := map[string]bool{}

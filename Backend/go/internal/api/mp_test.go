@@ -897,8 +897,8 @@ func TestMPOAuthCallback(t *testing.T) {
 	other := a.mustRegister(t, "Otro", "otro@x.com")
 	otherState := m.connectState(t, other)
 	expired := func() string {
-		saved := a.Now
-		a.Now = func() time.Time { return time.Now().Add(-time.Hour) } // estado firmado hace una hora
+		saved, past := a.Now, a.now().Add(-time.Hour) // mismo reloj con el que luego se verifica
+		a.Now = func() time.Time { return past }      // estado firmado hace una hora
 		defer func() { a.Now = saved }()
 		return a.signState(1)
 	}()
