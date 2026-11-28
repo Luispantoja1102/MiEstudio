@@ -258,7 +258,6 @@ func (a *API) Routes() http.Handler {
 	mux.Handle("DELETE /api/payments/mercadopago", a.tenant(a.mpDisconnect, admin))
 	mux.Handle("GET /api/payments/mercadopago/terminals", a.tenant(a.mpTerminals, admin))
 	mux.Handle("PUT /api/payments/mercadopago/terminals", a.tenant(a.mpRegisterTerminal, admin))
-	mux.Handle("PUT /api/payments/mercadopago/shared", a.tenant(a.mpSetShared, admin))
 	mux.Handle("GET /api/payments/point/status", a.tenant(a.pointStatus, sell...))
 	mux.Handle("POST /api/payments/point/charges", a.tenant(a.pointCharge, sell...))
 	mux.Handle("GET /api/payments/point/charges/{id}", a.tenant(a.pointChargeStatus, sell...))
