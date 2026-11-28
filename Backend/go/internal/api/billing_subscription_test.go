@@ -30,7 +30,7 @@ func TestSubscribeCreatesPreapprovalWithServerPrice(t *testing.T) {
 	b := newBO(t)
 	// el navegador manda un monto falso: se ignora, el precio sale del plan
 	r := b.a.do(t, "POST", "/api/billing/subscribe", b.admin, map[string]any{"plan": "basico", "amount": 1, "months": 12})
-	if r.Status != 201 || !strings.HasPrefix(r.Body["pay_url"].(string), "https://mp.test/subscribe/") || r.Body["amount_cents"].(float64) != 35000 {
+	if r.Status != 201 || !strings.HasPrefix(r.Body["pay_url"].(string), "https://mp.test/subscribe/") || r.Body["amount_cents"].(float64) != 11700 || r.Body["full_amount_cents"].(float64) != 35000 {
 		t.Fatalf("subscribe: %d %v", r.Status, r.Body)
 	}
 	pre := b.mp.pres["pre-1"]
@@ -38,7 +38,7 @@ func TestSubscribeCreatesPreapprovalWithServerPrice(t *testing.T) {
 		t.Fatalf("no se creó el preapproval: %v", b.mp.calls)
 	}
 	rec, _ := pre.Body["auto_recurring"].(map[string]any)
-	if rec["frequency"].(float64) != 1 || rec["frequency_type"] != "months" || rec["transaction_amount"].(float64) != 350 || rec["currency_id"] != "MXN" {
+	if rec["frequency"].(float64) != 1 || rec["frequency_type"] != "months" || rec["transaction_amount"].(float64) != 117 || rec["currency_id"] != "MXN" {
 		t.Fatalf("auto_recurring: %v", rec)
 	}
 	if _, ok := rec["start_date"]; !ok {
@@ -74,6 +74,7 @@ func TestSubscriptionChargeExtendsOnlyOnceAndChecksTheAmount(t *testing.T) {
 		t.Fatalf("subscribe: %d", r.Status)
 	}
 	b.mp.authorize("pre-1")
+	// (negocio nuevo: los primeros cobros van con la promoción de 1/3)
 	// un cargo con un monto distinto al del plan no acredita nada
 	bad, _ := b.mp.charge("pre-1", 100, "approved")
 	_ = bad
@@ -82,12 +83,12 @@ func TestSubscriptionChargeExtendsOnlyOnceAndChecksTheAmount(t *testing.T) {
 		t.Fatal("monto distinto: no debía acreditarse")
 	}
 	// uno rechazado, tampoco
-	_, rej := b.mp.charge("pre-1", 350, "rejected")
+	_, rej := b.mp.charge("pre-1", 117, "rejected")
 	if b.hook(t, "type=subscription_authorized_payment&data.id=AP-"+rej) != 200 || b.paymentsCount() != 0 {
 		t.Fatal("rechazado: no debía acreditarse")
 	}
 	// el bueno acredita un mes; repetirlo no suma otro
-	_, ok := b.mp.charge("pre-1", 350, "approved")
+	_, ok := b.mp.charge("pre-1", 117, "approved")
 	for i := 0; i < 3; i++ {
 		if b.hook(t, "type=subscription_authorized_payment&data.id=AP-"+ok) != 200 {
 			t.Fatal("aviso")
@@ -105,7 +106,7 @@ func TestSubscriptionChargeExtendsOnlyOnceAndChecksTheAmount(t *testing.T) {
 		t.Fatal("el aviso de pago repetido no debe duplicar")
 	}
 	// el siguiente mes llega otro cargo y se suma
-	_, next := b.mp.charge("pre-1", 350, "approved")
+	_, next := b.mp.charge("pre-1", 117, "approved")
 	if b.hook(t, "type=payment&data.id="+next) != 200 || b.paymentsCount() != 2 {
 		t.Fatalf("segundo cargo: pagos=%d", b.paymentsCount())
 	}
@@ -150,7 +151,7 @@ func TestCancelSubscriptionStopsChargingButKeepsPaidPeriod(t *testing.T) {
 	b.lapse()
 	b.subscribe(t, "basico")
 	b.mp.authorize("pre-1")
-	_, p1 := b.mp.charge("pre-1", 350, "approved")
+	_, p1 := b.mp.charge("pre-1", 117, "approved")
 	b.hook(t, "type=payment&data.id="+p1)
 	if r := b.a.do(t, "POST", "/api/billing/subscription/cancel", b.admin, nil); r.Status != 200 {
 		t.Fatalf("cancel: %d %v", r.Status, r.Body)
@@ -271,5 +272,86 @@ func TestSubscribeUsesTheMercadoPagoEmailTheAdminGives(t *testing.T) {
 	}
 	if r := b.a.do(t, "POST", "/api/billing/subscribe", b.admin, map[string]any{"plan": "basico", "payer_email": "no-es-correo"}); r.Status != 400 || len(b.mp.pres) != 1 {
 		t.Fatalf("correo inválido: %d pres=%d", r.Status, len(b.mp.pres))
+	}
+}
+
+// charges manda al negocio n cargos aprobados por el monto dado, cada uno con su aviso.
+func (b *boFx) charges(t *testing.T, pre string, amount float64, n int) {
+	t.Helper()
+	for i := 0; i < n; i++ {
+		_, pay := b.mp.charge(pre, amount, "approved")
+		if b.hook(t, "type=payment&data.id="+pay) != 200 {
+			t.Fatal("aviso de cargo")
+		}
+	}
+}
+
+func (b *boFx) recurringAmount(pre string) float64 {
+	b.mp.mu.Lock()
+	defer b.mp.mu.Unlock()
+	return b.mp.pres[pre].Body["auto_recurring"].(map[string]any)["transaction_amount"].(float64)
+}
+
+func TestPromoThreeMonthsThenFullPrice(t *testing.T) {
+	b := newBO(t)
+	b.lapse()
+	if r := b.subscribe(t, "basico"); r.Status != 201 || r.Body["promo_months"].(float64) != 3 {
+		t.Fatalf("subscribe: %d %v", r.Status, r.Body)
+	}
+	b.mp.authorize("pre-1")
+	b.charges(t, "pre-1", 117, 2)
+	if got := b.recurringAmount("pre-1"); got != 117 {
+		t.Fatalf("durante la promoción el monto no cambia: %v", got)
+	}
+	b.charges(t, "pre-1", 117, 1) // tercer cobro: termina la promoción
+	if got := b.recurringAmount("pre-1"); got != 350 {
+		t.Fatalf("pasada la promoción Mercado Pago cobra el precio completo: %v", got)
+	}
+	var amt, left int
+	b.a.DB.QueryRow(context.Background(), `SELECT amount_cents, promo_left FROM subscription_mandates WHERE id = 1`).Scan(&amt, &left)
+	if amt != 35000 || left != 0 {
+		t.Fatalf("mandato: %d %d", amt, left)
+	}
+	// el cuarto cobro ya va a precio completo y se acepta; uno a precio promo ya no
+	_, promo := b.mp.charge("pre-1", 117, "approved")
+	if b.hook(t, "type=payment&data.id="+promo) != 200 || b.paymentsCount() != 3 {
+		t.Fatalf("a precio promo ya no se acredita: pagos=%d", b.paymentsCount())
+	}
+	b.charges(t, "pre-1", 350, 1)
+	if b.paymentsCount() != 4 {
+		t.Fatalf("cobro completo: pagos=%d", b.paymentsCount())
+	}
+}
+
+func TestPromoOnlyForBusinessesThatNeverPaid(t *testing.T) {
+	b := newBO(t)
+	b.lapse()
+	b.a.DB.Exec(context.Background(), `INSERT INTO payments (business_id, amount_cents, method, plan, months, period_start, period_end, note) VALUES ($1, 35000, 'cash', 'basico', 1, now(), now() + interval '1 month', '')`, b.biz)
+	r := b.subscribe(t, "basico")
+	if r.Status != 201 || r.Body["amount_cents"].(float64) != 35000 || r.Body["promo_months"].(float64) != 0 {
+		t.Fatalf("quien ya pagó no tiene promoción: %d %v", r.Status, r.Body)
+	}
+}
+
+func TestAnnualSubscription(t *testing.T) {
+	b := newBO(t)
+	b.lapse()
+	r := b.a.do(t, "POST", "/api/billing/subscribe", b.admin, map[string]any{"plan": "basico", "interval": "year"})
+	if r.Status != 201 || r.Body["months"].(float64) != 12 || r.Body["promo_months"].(float64) != 0 {
+		t.Fatalf("subscribe anual: %d %v", r.Status, r.Body)
+	}
+	price := r.Body["amount_cents"].(float64)
+	rec := b.mp.pres["pre-1"].Body["auto_recurring"].(map[string]any)
+	if rec["frequency"].(float64) != 12 || rec["frequency_type"] != "months" || rec["transaction_amount"].(float64) != price/100 {
+		t.Fatalf("auto_recurring anual: %v", rec)
+	}
+	b.mp.authorize("pre-1")
+	b.charges(t, "pre-1", price/100, 1)
+	_, _, end, _ := b.row(t)
+	if end == nil || !end.After(b.a.now().AddDate(0, 11, 25)) || end.After(b.a.now().AddDate(1, 0, 5)) {
+		t.Fatalf("un cargo anual suma 12 meses: %v", end)
+	}
+	if r := b.a.do(t, "POST", "/api/billing/subscribe", b.admin, map[string]any{"plan": "basico", "interval": "weekly"}); r.Status != 400 {
+		t.Fatalf("intervalo inválido: %d", r.Status)
 	}
 }

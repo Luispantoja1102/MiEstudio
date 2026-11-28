@@ -466,8 +466,28 @@ func (a *API) mpStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	var source string
 	a.DB.QueryRow(r.Context(), `SELECT source FROM mp_accounts WHERE business_id = $1`, p.BusinessID).Scan(&source)
+	var shared bool
+	a.DB.QueryRow(r.Context(), `SELECT mp_shared_terminal FROM businesses WHERE id = $1`, p.BusinessID).Scan(&shared)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"enabled": len(a.EncKey) == 32, "oauth_available": a.oauthEnabled(), "connected": connected, "source": source, "terminals": terms})
+		"enabled": len(a.EncKey) == 32, "oauth_available": a.oauthEnabled(), "connected": connected, "source": source, "terminals": terms, "shared_terminal": shared})
+}
+
+// mpSetShared: con terminal compartida, todas las sucursales cobran en la terminal de la primera que tenga una.
+func (a *API) mpSetShared(w http.ResponseWriter, r *http.Request) {
+	p := auth.FromContext(r.Context())
+	var req struct {
+		Shared *bool `json:"shared"`
+	}
+	if !decode(w, r, &req) || req.Shared == nil {
+		writeErr(w, http.StatusBadRequest, "indica si la terminal es compartida (true o false)")
+		return
+	}
+	if _, err := a.DB.Exec(r.Context(), `UPDATE businesses SET mp_shared_terminal = $2 WHERE id = $1`, p.BusinessID, *req.Shared); err != nil {
+		serverErr(w)
+		return
+	}
+	a.logActivity(r.Context(), p.UserID, p.BusinessID, "mp_shared_terminal", map[string]any{"shared": *req.Shared})
+	writeJSON(w, http.StatusOK, map[string]any{"shared": *req.Shared})
 }
 
 // mpConnect guarda el token de acceso del negocio (cifrado) tras comprobar que Mercado Pago lo acepta.
@@ -641,6 +661,10 @@ func (a *API) preflight(ctx context.Context, bizID, branchID int64) (pointState,
 	}
 	var terminal, label string
 	err := a.DB.QueryRow(ctx, `SELECT terminal_id, label FROM mp_terminals WHERE branch_id = $1 AND business_id = $2`, branchID, bizID).Scan(&terminal, &label)
+	if errors.Is(err, pgx.ErrNoRows) { // con terminal compartida, la sucursal usa la de la primera que tenga una
+		err = a.DB.QueryRow(ctx, `SELECT t.terminal_id, t.label FROM mp_terminals t JOIN businesses b ON b.id = t.business_id
+			WHERE t.business_id = $1 AND b.mp_shared_terminal ORDER BY t.branch_id LIMIT 1`, bizID).Scan(&terminal, &label)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		var connected bool
 		a.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM mp_accounts WHERE business_id = $1)`, bizID).Scan(&connected)

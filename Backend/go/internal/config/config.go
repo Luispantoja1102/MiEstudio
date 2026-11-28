@@ -137,7 +137,25 @@ func Load() (Config, error) {
 	if c.OAuthState, err = secretKey("OAUTH_STATE_SECRET", c.JWTSecret, "oauth-state"); err != nil {
 		return c, err
 	}
+	if err := c.checkWebhookSecrets(); err != nil {
+		return c, err
+	}
 	return c, nil
+}
+
+// checkWebhookSecrets: en producción, con Mercado Pago activo, los avisos deben venir firmados. Sin el secreto
+// cualquiera podría mandar un aviso falso; por eso se prefiere fallar al arrancar.
+func (c Config) checkWebhookSecrets() error {
+	if !c.Production {
+		return nil
+	}
+	if (c.MPClientID != "" || c.MPClientSecret != "") && c.MPWebhookSecret == "" {
+		return fmt.Errorf("MP_WEBHOOK_SECRET es obligatorio en producción cuando Mercado Pago está configurado (la clave secreta de Webhooks de tu aplicación)")
+	}
+	if c.PlatformMPToken != "" && c.PlatformWebhookSecret == "" {
+		return fmt.Errorf("MPP_WEBHOOK_SECRET es obligatorio en producción cuando MPP_ACCESS_TOKEN está configurado")
+	}
+	return nil
 }
 
 // secretKey lee una clave de 32 bytes del entorno: hexadecimal de 64 caracteres (openssl rand -hex 32)

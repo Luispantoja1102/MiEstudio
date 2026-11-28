@@ -280,9 +280,20 @@ func newFakeMP(t *testing.T) *fakeMP {
 			w.Write([]byte(`{"message":"boom"}`))
 			return
 		}
-		var body struct{ Status string }
+		var body struct {
+			Status        string
+			AutoRecurring map[string]any `json:"auto_recurring"`
+		}
 		json.NewDecoder(r.Body).Decode(&body)
-		p.Status = body.Status
+		if body.Status != "" {
+			p.Status = body.Status
+		}
+		if body.AutoRecurring != nil {
+			rec, _ := p.Body["auto_recurring"].(map[string]any)
+			for k, v := range body.AutoRecurring {
+				rec[k] = v
+			}
+		}
 		json.NewEncoder(w).Encode(map[string]any{"id": p.ID, "status": p.Status})
 	}))
 	mux.HandleFunc("GET /authorized_payments/{id}", guard(func(w http.ResponseWriter, r *http.Request) {
@@ -1054,4 +1065,37 @@ func (f *fakeMP) charge(preID string, amount float64, status string) (authID, pa
 	authID = "AP-" + payID
 	f.authPays[authID] = payID
 	return authID, payID
+}
+
+func TestMPSharedTerminal(t *testing.T) {
+	m := newMP(t, true)
+	a := m.a
+	var biz, second int64
+	a.DB.QueryRow(context.Background(), `SELECT business_id FROM branches WHERE id = $1`, m.branch).Scan(&biz)
+	if err := a.DB.QueryRow(context.Background(), `INSERT INTO branches (business_id, name) VALUES ($1, 'Sucursal 2') RETURNING id`, biz).Scan(&second); err != nil {
+		t.Fatal(err)
+	}
+	status := func() resp {
+		return a.do(t, "GET", fmt.Sprintf("/api/payments/point/status?branch_id=%d", second), m.cashier, nil)
+	}
+	if r := status(); r.Body["code"] != "no_terminal" {
+		t.Fatalf("sin compartir, la otra sucursal no tiene terminal: %v", r.Body)
+	}
+	if r := a.do(t, "PUT", "/api/payments/mercadopago/shared", m.cashier, map[string]any{"shared": true}); r.Status != 403 {
+		t.Fatalf("solo el administrador: %d", r.Status)
+	}
+	if r := a.do(t, "PUT", "/api/payments/mercadopago/shared", m.admin, map[string]any{}); r.Status != 400 {
+		t.Fatalf("falta el valor: %d", r.Status)
+	}
+	m.must(t, a.do(t, "PUT", "/api/payments/mercadopago/shared", m.admin, map[string]any{"shared": true}))
+	if r := status(); r.Body["ok"] != true || r.Body["label"] != "CAJA1" {
+		t.Fatalf("compartida: la otra sucursal usa la terminal de la primera: %v", r.Body)
+	}
+	if r := a.do(t, "GET", "/api/payments/mercadopago", m.admin, nil); r.Body["shared_terminal"] != true {
+		t.Fatalf("el estado debe mostrarlo: %v", r.Body)
+	}
+	m.must(t, a.do(t, "PUT", "/api/payments/mercadopago/shared", m.admin, map[string]any{"shared": false}))
+	if r := status(); r.Body["code"] != "no_terminal" {
+		t.Fatalf("al dejar de compartir vuelve a no tener terminal: %v", r.Body)
+	}
 }

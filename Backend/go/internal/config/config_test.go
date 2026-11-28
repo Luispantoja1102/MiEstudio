@@ -90,3 +90,29 @@ func TestLoadAlwaysProvidesKeys(t *testing.T) {
 		t.Fatalf("MP_OAUTH_REDIRECT explícito debe ganar: %q", c.MPRedirect)
 	}
 }
+
+func TestProductionRequiresWebhookSecrets(t *testing.T) {
+	base := Config{Production: true}
+	if err := base.checkWebhookSecrets(); err != nil {
+		t.Fatalf("sin Mercado Pago no se exige nada: %v", err)
+	}
+	c := base
+	c.MPClientID = "123"
+	if err := c.checkWebhookSecrets(); err == nil || !strings.Contains(err.Error(), "MP_WEBHOOK_SECRET") {
+		t.Fatalf("falta la firma de los negocios: %v", err)
+	}
+	c.MPWebhookSecret = "s"
+	if err := c.checkWebhookSecrets(); err != nil {
+		t.Fatalf("con firma: %v", err)
+	}
+	p := base
+	p.PlatformMPToken = "tok"
+	if err := p.checkWebhookSecrets(); err == nil || !strings.Contains(err.Error(), "MPP_WEBHOOK_SECRET") {
+		t.Fatalf("falta la firma de la plataforma: %v", err)
+	}
+	dev := c
+	dev.Production, dev.MPWebhookSecret = false, ""
+	if err := dev.checkWebhookSecrets(); err != nil {
+		t.Fatalf("en desarrollo no se exige: %v", err)
+	}
+}

@@ -10,7 +10,7 @@
   import { homeFor } from '$lib/session.svelte.js';
 
   const MIN = 8;
-  let form = $state({ business_name: '', kind: 'barberia', name: '', phone: '', email: '', username: '', password: '', accept_terms: false, plan: 'basico' });
+  let form = $state({ business_name: '', kind: 'barberia', name: '', phone: '', email: '', username: '', password: '', accept_terms: false, plan: 'basico', referral_code: '' });
   let confirm = $state('');
   let userEdited = $state(false); // mientras no lo escriban, el usuario se sugiere desde el correo
 
@@ -64,6 +64,7 @@
       plans = await api('/api/plans');
       const want = new URLSearchParams(location.search).get('plan'); // los botones de la landing llegan con ?plan=
       if (plans.some((p) => p.id === want)) form.plan = want;
+      form.referral_code = (new URLSearchParams(location.search).get('ref') || '').toUpperCase().slice(0, 12); // enlace del vendedor
     } catch {}
   });
 
@@ -236,6 +237,10 @@
         <button type="button" class="link" disabled={busy || wait > 0} onclick={resend}>{wait > 0 ? `Pedir otro código en ${wait} s` : 'Pedir otro código'}</button>
       </fieldset>
     {/if}
+
+    <label class="field">Código de vendedor (opcional)
+      <input bind:value={form.referral_code} maxlength="12" autocomplete="off" placeholder="Si alguien te invitó, escríbelo aquí" disabled={mode === 'closed'} />
+    </label>
 
     <div class="terms">
       <label class="check">

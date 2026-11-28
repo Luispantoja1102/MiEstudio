@@ -81,6 +81,7 @@
     { key: 'pick', label: 'Cambiar a' },
     { key: 'act', label: '' }
   ];
+  const setShared = (e) => run(() => api('/api/payments/mercadopago/shared', { method: 'PUT', body: { shared: e.currentTarget.checked } }), 'Guardado.');
   const labelOf = (id) => status?.terminals.find((t) => t.branch_id === id)?.label;
 </script>
 
@@ -123,6 +124,9 @@
     {#if status.connected && planLimit('terminal') !== false}
       <Surface title="Terminal por sucursal" description="Al registrarla, la terminal pasa a modo punto de venta: solo cobra lo que envía Barbella." padding="flush">
         {#if terminals.length === 0}<div class="pad"><InlineNotice tone="info" message="No encontramos terminales en tu cuenta de Mercado Pago." /></div>{/if}
+        {#if branches.list.length > 1}
+          <label class="pad shared"><input type="checkbox" checked={status.shared_terminal} disabled={busy} onchange={setShared} /> Una sola terminal para todas las sucursales (usan la de la primera que tenga una)</label>
+        {/if}
         <DataTable caption="Terminal de cobro por sucursal" {columns} rows={branches.list}>
           {#snippet cell({ row: b, column })}
             {#if column.key === 'branch'}
