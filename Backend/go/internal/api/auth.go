@@ -67,9 +67,11 @@ type registerReq struct {
 	Username      string `json:"username"` // opcional: si falta se genera a partir del correo
 	Phone         string `json:"phone"`    // opcional: queda en la primera sucursal
 	Password      string `json:"password"`
-	AcceptTerms   bool   `json:"accept_terms"` // términos y aviso de privacidad de la plataforma
-	EmailCode     string `json:"email_code"`   // código de 6 dígitos que llegó al correo (si el servidor lo exige)
-	Plan          string `json:"plan"`         // plan que pide al registrarse; mientras se aprueba, prueba el Básico
+	AcceptTerms   bool   `json:"accept_terms"`  // términos y aviso de privacidad de la plataforma
+	EmailCode     string `json:"email_code"`    // código de 6 dígitos que llegó al correo (si el servidor lo exige)
+	Plan          string `json:"plan"`          // plan que pide al registrarse; mientras se aprueba, prueba el Básico
+	ReferralCode  string `json:"referral_code"` // opcional: código del vendedor que lo invitó
+	referrerID    int64  // lo fija el registro público tras validar el código
 	requestedPlan string // lo fija el registro público; el alta que hace la plataforma no lo usa
 }
 
@@ -213,6 +215,18 @@ func (a *API) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.requestedPlan = req.Plan
+	if strings.TrimSpace(req.ReferralCode) != "" { // se valida antes de gastar el código del correo
+		id, refEmail := a.referrerByCode(r.Context(), req.ReferralCode)
+		if id == 0 {
+			writeErr(w, http.StatusBadRequest, "el código de referido no es válido; revísalo o déjalo vacío")
+			return
+		}
+		if refEmail != "" && lowerTrim(req.Email) == refEmail {
+			writeErr(w, http.StatusBadRequest, "no puedes usar tu propio código de vendedor")
+			return
+		}
+		req.referrerID = id
+	}
 	hash, err := auth.HashPassword(req.Password)
 	if err != nil {
 		serverErr(w)
@@ -276,10 +290,10 @@ func (a *API) createBusiness(ctx context.Context, req registerReq, slug, hash, s
 	defer tx.Rollback(ctx)
 
 	if err := tx.QueryRow(ctx,
-		`INSERT INTO businesses (name, slug, kind, status, trial_ends_at, plan, requested_plan)
+		`INSERT INTO businesses (name, slug, kind, status, trial_ends_at, plan, requested_plan, referrer_id)
 		 VALUES ($1, $2, $3, $4, CASE WHEN $4 = 'trial' THEN now() + interval '14 days' END,
-		   CASE WHEN $5 = '' THEN 'crecimiento' ELSE 'basico' END, NULLIF($5, '')) RETURNING id`,
-		req.BusinessName, slug, req.Kind, status, req.requestedPlan).Scan(&bizID); err != nil {
+		   CASE WHEN $5 = '' THEN 'crecimiento' ELSE 'basico' END, NULLIF($5, ''), NULLIF($6::bigint, 0)) RETURNING id`,
+		req.BusinessName, slug, req.Kind, status, req.requestedPlan, req.referrerID).Scan(&bizID); err != nil {
 		return 0, 0, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO branches (business_id, name, phone) VALUES ($1, 'Principal', $2)`, bizID, req.Phone); err != nil {

@@ -90,3 +90,36 @@ func TestLoadAlwaysProvidesKeys(t *testing.T) {
 		t.Fatalf("MP_OAUTH_REDIRECT explícito debe ganar: %q", c.MPRedirect)
 	}
 }
+
+// Sin las claves de firma la app debe arrancar igual (si no, el sitio se cae) y avisar en el registro.
+func TestProductionStartsWithoutWebhookSecrets(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("DATABASE_URL", "postgres://u:p@localhost:5432/db")
+	t.Setenv("JWT_SECRET", strings.Repeat("s", 40))
+	t.Setenv("PLATFORM_ADMIN_PASSWORD", "")
+	t.Setenv("DEMO_ADMIN_PASSWORD", "")
+	t.Setenv("MP_CLIENT_ID", "123")
+	t.Setenv("MPP_ACCESS_TOKEN", "tok")
+	t.Setenv("MP_WEBHOOK_SECRET", "")
+	t.Setenv("MPP_WEBHOOK_SECRET", "")
+	c, err := Load()
+	if err != nil {
+		t.Fatalf("debe arrancar sin las claves de firma: %v", err)
+	}
+	w := strings.Join(c.WebhookWarnings(), " | ")
+	if !strings.Contains(w, "MP_WEBHOOK_SECRET") || !strings.Contains(w, "MPP_WEBHOOK_SECRET") {
+		t.Fatalf("deben avisarse las dos claves que faltan: %q", w)
+	}
+}
+
+func TestWebhookWarnings(t *testing.T) {
+	for name, c := range map[string]Config{
+		"sin Mercado Pago": {Production: true},
+		"con las firmas":   {Production: true, MPClientID: "1", MPWebhookSecret: "s", PlatformMPToken: "t", PlatformWebhookSecret: "s"},
+		"en desarrollo":    {MPClientID: "1", PlatformMPToken: "t"},
+	} {
+		if w := c.WebhookWarnings(); len(w) != 0 {
+			t.Fatalf("%s no debe avisar: %v", name, w)
+		}
+	}
+}

@@ -351,6 +351,7 @@ func (a *API) ProcessNotifications(ctx context.Context) (int, error) {
 	a.recheckRecentlyExpired(ctx)
 	a.purgeResets(ctx)
 	a.billingPass(ctx)
+	a.retryPromoRaises(ctx)
 	if err := a.waitlistPass(ctx); err != nil {
 		return 0, err
 	}

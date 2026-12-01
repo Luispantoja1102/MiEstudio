@@ -86,6 +86,9 @@ func (a *API) extendSubscription(ctx context.Context, q execQueryer, bizID int64
 		`UPDATE businesses SET status = 'active', plan = $2, current_period_end = $3, suspended_reason = '' WHERE id = $1`, bizID, plan, newEnd); err != nil {
 		return paymentRow{}, err
 	}
+	if err := a.recordCommission(ctx, q, bizID, x.ID, amountCents, method); err != nil { // vendedor del negocio, si lo tiene
+		return paymentRow{}, err
+	}
 	x.BusinessID, x.AmountCents, x.Method, x.Plan, x.Months, x.PeriodStart, x.PeriodEnd, x.Note, x.CreatedAt = bizID, amountCents, method, plan, months, start, newEnd, note, now
 	return x, nil
 }

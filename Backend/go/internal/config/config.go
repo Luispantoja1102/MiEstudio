@@ -140,6 +140,22 @@ func Load() (Config, error) {
 	return c, nil
 }
 
+// WebhookWarnings: en producción, con Mercado Pago activo, conviene exigir que los avisos vengan firmados. Solo se
+// advierte: negarse a arrancar tumbaría el sitio, y cada aviso se confirma preguntando el pago a Mercado Pago.
+func (c Config) WebhookWarnings() []string {
+	if !c.Production {
+		return nil
+	}
+	var out []string
+	if (c.MPClientID != "" || c.MPClientSecret != "") && c.MPWebhookSecret == "" {
+		out = append(out, "falta MP_WEBHOOK_SECRET: no se revisa la firma de los avisos de Mercado Pago de los negocios")
+	}
+	if c.PlatformMPToken != "" && c.PlatformWebhookSecret == "" {
+		out = append(out, "falta MPP_WEBHOOK_SECRET: no se revisa la firma de los avisos de Mercado Pago de las suscripciones")
+	}
+	return out
+}
+
 // secretKey lee una clave de 32 bytes del entorno: hexadecimal de 64 caracteres (openssl rand -hex 32)
 // o base64 de 32 bytes (openssl rand -base64 32). Si no está definida, se deriva de JWT_SECRET, de modo
 // que todo funciona sin configurarla. Un valor definido pero inválido es un error: se prefiere fallar

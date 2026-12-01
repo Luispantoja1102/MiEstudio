@@ -29,6 +29,9 @@ func main() {
 	} else if created {
 		log.Printf("base de datos creada")
 	}
+	for _, w := range cfg.WebhookWarnings() {
+		log.Printf("aviso: %s", w)
+	}
 	pool, err := db.Connect(ctx, cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal(err)

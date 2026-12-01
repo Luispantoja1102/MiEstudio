@@ -280,9 +280,20 @@ func newFakeMP(t *testing.T) *fakeMP {
 			w.Write([]byte(`{"message":"boom"}`))
 			return
 		}
-		var body struct{ Status string }
+		var body struct {
+			Status        string
+			AutoRecurring map[string]any `json:"auto_recurring"`
+		}
 		json.NewDecoder(r.Body).Decode(&body)
-		p.Status = body.Status
+		if body.Status != "" {
+			p.Status = body.Status
+		}
+		if body.AutoRecurring != nil {
+			rec, _ := p.Body["auto_recurring"].(map[string]any)
+			for k, v := range body.AutoRecurring {
+				rec[k] = v
+			}
+		}
 		json.NewEncoder(w).Encode(map[string]any{"id": p.ID, "status": p.Status})
 	}))
 	mux.HandleFunc("GET /authorized_payments/{id}", guard(func(w http.ResponseWriter, r *http.Request) {
