@@ -10,7 +10,6 @@
   import MetricCard from '$lib/ui/MetricCard.svelte';
   import StatusBadge from '$lib/ui/StatusBadge.svelte';
   import DataTable from '$lib/ui/DataTable.svelte';
-  import SegmentedControl from '$lib/ui/SegmentedControl.svelte';
   import InlineNotice from '$lib/ui/InlineNotice.svelte';
   import LoadingState from '$lib/ui/LoadingState.svelte';
 
@@ -96,15 +95,11 @@
     }
   }
 
-  let interval = $state('month'); // cobro automático: month | year
-  const promoOn = $derived(b?.promo_eligible && interval === 'month');
-  const promoPrice = (p) => Math.round(p.price_month / 3);
-
   async function subscribe(plan) {
     error = '';
     busy = `sub-${plan}`;
     try {
-      const r = await api('/api/billing/subscribe', { method: 'POST', body: { plan, interval, payer_email: payerEmail.trim() || undefined } });
+      const r = await api('/api/billing/subscribe', { method: 'POST', body: { plan, payer_email: payerEmail.trim() || undefined } });
       location.href = r.pay_url;
     } catch (e) {
       error = e.message;
@@ -221,8 +216,8 @@
           {#if sub.status === 'authorized'}
             <div>
               <StatusBadge label="Cobro automático activo" tone="success" />
-              <h2 class="sub-title">{money(sub.amount_cents)} {sub.months === 12 ? 'cada año' : 'cada mes'}</h2>
-              <p class="meta">Plan {b.plans.find((x) => x.id === sub.plan)?.name ?? sub.plan}. {#if sub.promo_left > 0}Promoción: te quedan {sub.promo_left} {sub.promo_left === 1 ? 'cobro' : 'cobros'} a este precio; después serán {money(sub.full_amount_cents)} al mes. {/if}{#if nextCharge}Próximo cobro alrededor del {formatDay(nextCharge)}. {/if}Mercado Pago cobra solo y tu suscripción se renueva.</p>
+              <h2 class="sub-title">{money(sub.amount_cents)} cada mes</h2>
+              <p class="meta">Plan {b.plans.find((x) => x.id === sub.plan)?.name ?? sub.plan}. {#if nextCharge}Próximo cobro alrededor del {formatDay(nextCharge)}. {/if}Mercado Pago cobra solo y tu suscripción se renueva.</p>
             </div>
           {:else if sub.status === 'paused'}
             <div>
@@ -248,10 +243,6 @@
     <div class="gap"><InlineNotice tone="warning" message="El pago en línea no está habilitado en este momento. Puedes pagar por transferencia y la plataforma registrará tu pago." /></div>
   {/if}
   {#if b.online}
-    <div class="gap">
-      <SegmentedControl label="Frecuencia del cobro automático" bind:value={interval} options={[{ value: 'month', label: 'Mensual' }, { value: 'year', label: 'Anual (2 meses gratis)' }]} />
-    </div>
-    {#if promoOn}<div class="gap"><InlineNotice tone="info" message="Promoción de lanzamiento: tus primeros 3 cobros mensuales son a 1/3 del precio. Después pagas el precio normal." /></div>{/if}
     <label class="field payer">
       Correo de tu cuenta de Mercado Pago (opcional)
       <input type="email" bind:value={payerEmail} placeholder="el mismo con el que entras a Mercado Pago" autocomplete="email" />
@@ -261,7 +252,7 @@
   <Surface padding="flush">
     <DataTable caption="Comparación de planes" columns={planCols} rows={planRows} cell={planCell} />
   </Surface>
-  <p class="meta note">{#if b.online}Cobro automático cada mes o cada año con tu tarjeta; cancelas cuando quieras. {/if}Con la suscripción, el primer cobro es al terminar tu prueba o tu periodo vigente, así no pagas dos veces. Al pagar un mes o un año suelto, el periodo se suma al que ya tengas vigente (tarjeta, transferencia o efectivo en tiendas, por Mercado Pago). El año cuesta 10 meses: te ahorras 2.</p>
+  <p class="meta note">{#if b.online}Cobro automático cada mes con tu tarjeta; cancelas cuando quieras. {/if}Con la suscripción, el primer cobro es al terminar tu prueba o tu periodo vigente, así no pagas dos veces. Al pagar un mes o un año suelto, el periodo se suma al que ya tengas vigente (tarjeta, transferencia o efectivo en tiendas, por Mercado Pago). El año cuesta 10 meses: te ahorras 2.</p>
 
   <h2 class="sec">Historial de pagos</h2>
   {#if b.payments.length}
@@ -283,7 +274,7 @@
         {#if subOn && sub.plan === p.id}
           <span class="meta"><b>Tu suscripción mensual está activa.</b></span>
         {:else}
-          <button class="btn sm" disabled={!!busy} onclick={() => subscribe(p.id)}>{busy === `sub-${p.id}` ? 'Abriendo…' : `${subOn ? 'Cambiar a este plan' : 'Suscribirme'} · ${interval === 'year' ? `${pesos(p.price_year)}/año` : promoOn ? `${pesos(promoPrice(p))}/mes (3 meses)` : `${pesos(p.price_month)}/mes`}`}</button>
+          <button class="btn sm" disabled={!!busy} onclick={() => subscribe(p.id)}>{busy === `sub-${p.id}` ? 'Abriendo…' : subOn ? `Cambiar a este plan · ${pesos(p.price_month)}/mes` : `Suscribirme · ${pesos(p.price_month)}/mes`}</button>
         {/if}
         <button class="btn ghost sm" disabled={!!busy} onclick={() => pay(p.id, 1)}>{busy === `${p.id}-1` ? 'Abriendo…' : `Pagar solo 1 mes · ${pesos(p.price_month)}`}</button>
         <button class="btn ghost sm" disabled={!!busy} onclick={() => pay(p.id, 12)}>{busy === `${p.id}-12` ? 'Abriendo…' : `Pagar 1 año · ${pesos(p.price_year)}`}</button>

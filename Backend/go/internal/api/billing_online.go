@@ -65,7 +65,7 @@ func (a *API) getBilling(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"plan": cur, "billing_state": p.BillingState, "trial_ends_at": trialEnds, "current_period_end": periodEnd,
 		"plans": a.plans(ctx), "usage": a.usageOf(ctx, a.DB, p.BusinessID), "payments": a.paymentsOf(ctx, p.BusinessID, 24),
-		"online": a.onlineBillingEnabled(), "grace_days": pastDueGraceDays, "subscription": mandateJSON(a.liveMandate(ctx, p.BusinessID)), "promo_eligible": a.promoEligible(ctx, p.BusinessID),
+		"online": a.onlineBillingEnabled(), "grace_days": pastDueGraceDays, "subscription": mandateJSON(a.liveMandate(ctx, p.BusinessID)),
 	})
 }
 

@@ -12,10 +12,8 @@
   import FinanceExpenses from '$lib/platform/FinanceExpenses.svelte';
   import FinancePayments from '$lib/platform/FinancePayments.svelte';
   import FinanceRevenue from '$lib/platform/FinanceRevenue.svelte';
-  import FinanceIncome from '$lib/platform/FinanceIncome.svelte';
-  import FinanceReferrers from '$lib/platform/FinanceReferrers.svelte';
 
-  const TABS = [['ingresos', 'Ingresos'], ['pagos', 'Pagos'], ['gastos', 'Gastos'], ['socios', 'Socios'], ['vendedores', 'Vendedores']];
+  const TABS = [['ingresos', 'Ingresos'], ['pagos', 'Pagos'], ['gastos', 'Gastos']];
 
   let books = $state(null);
   let month = $state(''); // AAAA-MM; vacío = el mes actual
@@ -58,7 +56,7 @@
 
 <PageHeader title="Finanzas" description={books ? label(month) : 'Ingresos, pagos y gastos de la plataforma.'}>
   {#snippet actions()}
-    {#if books && tab !== 'pagos' && tab !== 'vendedores'}
+    {#if books && tab !== 'pagos'}
       <div class="months" role="group" aria-label="Mes">
         <button type="button" class="iconbtn" aria-label="Mes anterior" onclick={() => shift(-1)}><span class="flip"><Icon name="arrow" size={18} /></span></button>
         <button type="button" class="iconbtn" aria-label="Mes siguiente" disabled={isCurrent} onclick={() => shift(1)}><Icon name="arrow" size={18} /></button>
@@ -76,16 +74,12 @@
 
   {#if tab === 'pagos'}
     <FinancePayments />
-  {:else if tab === 'vendedores'}
-    <FinanceReferrers />
   {:else if loading && !books}
     <LoadingState label="Cargando números…" />
   {:else if books}
     <div class:busy={loading}>
       {#if tab === 'ingresos'}
         <FinanceRevenue {books} />
-      {:else if tab === 'socios'}
-        <FinanceIncome {month} />
       {:else}
         <FinanceExpenses {books} onchanged={load} />
       {/if}
