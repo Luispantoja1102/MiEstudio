@@ -9,6 +9,7 @@ import (
 // promoStuck deja una suscripción que terminó su promoción pero cuyo precio no se pudo subir
 // (o la app no se enteró de que subió): la app sigue creyendo que se cobran $117.
 func promoStuck(t *testing.T) *boFx {
+	enablePromo(t)
 	t.Helper()
 	b := newBO(t)
 	b.lapse()
@@ -61,6 +62,7 @@ func TestPromoFullChargeIsCreditedWhenTheAppMissedTheRaise(t *testing.T) {
 }
 
 func TestPromoFullPriceIsNotAcceptedDuringThePromo(t *testing.T) {
+	enablePromo(t)
 	b := newBO(t)
 	b.lapse()
 	b.subscribe(t, "basico")

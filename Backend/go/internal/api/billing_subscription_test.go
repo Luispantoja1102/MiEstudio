@@ -27,6 +27,7 @@ func (b *boFx) paymentsCount() (n int) {
 }
 
 func TestSubscribeCreatesPreapprovalWithServerPrice(t *testing.T) {
+	enablePromo(t)
 	b := newBO(t)
 	// el navegador manda un monto falso: se ignora, el precio sale del plan
 	r := b.a.do(t, "POST", "/api/billing/subscribe", b.admin, map[string]any{"plan": "basico", "amount": 1, "months": 12})
@@ -68,6 +69,7 @@ func TestSubscribeStartsChargingNowWhenNothingToWaitFor(t *testing.T) {
 }
 
 func TestSubscriptionChargeExtendsOnlyOnceAndChecksTheAmount(t *testing.T) {
+	enablePromo(t)
 	b := newBO(t)
 	b.lapse()
 	if r := b.subscribe(t, "basico"); r.Status != 201 {
@@ -147,6 +149,7 @@ func TestSubscriptionStatusFollowsMercadoPago(t *testing.T) {
 }
 
 func TestCancelSubscriptionStopsChargingButKeepsPaidPeriod(t *testing.T) {
+	enablePromo(t)
 	b := newBO(t)
 	b.lapse()
 	b.subscribe(t, "basico")
@@ -293,6 +296,7 @@ func (b *boFx) recurringAmount(pre string) float64 {
 }
 
 func TestPromoThreeMonthsThenFullPrice(t *testing.T) {
+	enablePromo(t)
 	b := newBO(t)
 	b.lapse()
 	if r := b.subscribe(t, "basico"); r.Status != 201 || r.Body["promo_months"].(float64) != 3 {
@@ -324,6 +328,7 @@ func TestPromoThreeMonthsThenFullPrice(t *testing.T) {
 }
 
 func TestPromoOnlyForBusinessesThatNeverPaid(t *testing.T) {
+	enablePromo(t)
 	b := newBO(t)
 	b.lapse()
 	b.a.DB.Exec(context.Background(), `INSERT INTO payments (business_id, amount_cents, method, plan, months, period_start, period_end, note) VALUES ($1, 35000, 'cash', 'basico', 1, now(), now() + interval '1 month', '')`, b.biz)

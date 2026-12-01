@@ -130,6 +130,7 @@ func TestCommissionLadderAndOneCommissionPerPayment(t *testing.T) {
 }
 
 func TestMercadoPagoChargePaysCommission(t *testing.T) {
+	enablePromo(t)
 	b := newBO(t)
 	b.lapse()
 	id := b.newReferrer(t, "Ana", "ANA2026")

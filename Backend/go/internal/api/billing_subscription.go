@@ -31,6 +31,10 @@ const (
 	promoDivisor = 3
 )
 
+// promoEnabled ofrece la promoción a las suscripciones nuevas. En pausa: para reactivarla, pon true. No afecta a
+// quienes ya la contrataron: conservan sus cobros con descuento y luego pasan al precio completo.
+var promoEnabled = false
+
 type mandateRow struct {
 	ID, BizID int64
 	Plan      string
@@ -428,6 +432,9 @@ func firstRunes(s string, n int) string {
 
 // promoEligible: la promoción es para negocios que nunca han pagado ni autorizado una suscripción.
 func (a *API) promoEligible(ctx context.Context, bizID int64) bool {
+	if !promoEnabled {
+		return false
+	}
 	var n int
 	a.DB.QueryRow(ctx, `SELECT (SELECT count(*) FROM payments WHERE business_id = $1) + (SELECT count(*) FROM subscription_mandates WHERE business_id = $1 AND status IN ('authorized', 'paused'))`, bizID).Scan(&n)
 	return n == 0
