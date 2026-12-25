@@ -160,7 +160,7 @@
       <DataTable caption="Cobros con tarjeta sin venta" columns={ORPHAN_COLS} rows={orphans}>
         {#snippet cell({ row, column })}
           {#if column.key === 'created_at'}<span class="nw">{formatDate(row.created_at)}</span><small class="sub">{row.created_by}</small>
-          {:else if column.key === 'detail'}{row.status === 'error' ? row.detail + ' El monto es el que se pidió; revisa en Mercado Pago lo cobrado.' : 'Aprobado, sin venta registrada.'}
+          {:else if column.key === 'detail'}{row.status === 'error' ? row.detail + ' El monto es el que se pidió; revisa en Mercado Pago lo cobrado.' : row.status === 'review' ? row.detail : 'Aprobado, sin venta registrada.'}
           {:else if column.key === 'amount_cents'}<b>{money(row.amount_cents)}</b>
           {:else if session.me?.role === 'admin'}<button class="btn ghost sm" disabled={!!refunding} onclick={() => refund(row)}>{refunding === row.id ? 'Devolviendo…' : 'Reembolsar'}</button>
           {:else}<small class="sub">Solo el administrador puede reembolsar</small>{/if}

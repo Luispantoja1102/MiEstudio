@@ -159,7 +159,7 @@ func (a *API) mpCall(ctx context.Context, token, method, path string, headers ma
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	if method == http.MethodPost {
+	if method == http.MethodPost && req.Header.Get("X-Idempotency-Key") == "" { // si el llamador pidió una clave estable, se respeta
 		key := make([]byte, 16)
 		rand.Read(key)
 		req.Header.Set("X-Idempotency-Key", hex.EncodeToString(key))
@@ -700,44 +700,85 @@ func (a *API) pointStatus(w http.ResponseWriter, r *http.Request) {
 
 type chargeOut struct {
 	ID          string `json:"id"`
-	Status      string `json:"status"` // open | approved | canceled | error
+	Status      string `json:"status"` // open | approved | canceled | error | review
 	AmountCents int    `json:"amount_cents"`
 	Used        bool   `json:"used"`
 	Refunded    bool   `json:"refunded"`
 	Detail      string `json:"detail,omitempty"`
+	MPStatus    string `json:"mp_status,omitempty"` // dónde va el cobro en Mercado Pago: created, at_terminal…
 }
 
 // pointCharge envía a la terminal un cobro por el monto indicado. La venta lo «consume» cuando está aprobado.
+// Con sale_key (la clave de la venta en curso) un reintento retoma el cobro que ya existe en lugar de mandar otro.
 func (a *API) pointCharge(w http.ResponseWriter, r *http.Request) {
 	p := auth.FromContext(r.Context())
 	var req struct {
-		BranchID    int64 `json:"branch_id"`
-		AmountCents int   `json:"amount_cents"`
+		BranchID    int64  `json:"branch_id"`
+		AmountCents int    `json:"amount_cents"`
+		SaleKey     string `json:"sale_key"`
 	}
-	if !decode(w, r, &req) || req.AmountCents < 100 || req.AmountCents > maxPriceCents {
+	if !decode(w, r, &req) || req.AmountCents < 100 || req.AmountCents > maxPriceCents || len(req.SaleKey) > 80 {
 		writeErr(w, http.StatusBadRequest, "el monto debe ser de al menos $1.00")
 		return
 	}
+	req.SaleKey = strings.TrimSpace(req.SaleKey)
 	ctx := r.Context()
 	st, token, terminal := a.preflight(ctx, p.BusinessID, req.BranchID)
 	if !st.OK {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": st.Message, "code": st.Code})
 		return
 	}
+	attempt := 1
+	if req.SaleKey != "" {
+		prev, last, err := a.latestSaleCharge(ctx, p.BusinessID, req.BranchID, req.SaleKey, req.AmountCents)
+		if err != nil {
+			serverErr(w)
+			return
+		}
+		if prev != nil {
+			if prev.Status == "open" { // pudo cambiar mientras tanto
+				if now, err := a.syncCharge(ctx, p.BusinessID, *prev); err == nil {
+					prev = &now
+				}
+			}
+			// aprobado aunque ya tenga venta: si la venta se guardó y la respuesta no llegó, el reintento la devuelve por su token
+			if (prev.Status == "open" || prev.Status == "approved") && !prev.Refunded {
+				writeJSON(w, http.StatusOK, prev)
+				return
+			}
+			attempt = last + 1
+		}
+	}
+	if err := a.assertTerminalFree(ctx, p.BusinessID, req.BranchID); err != nil {
+		if !writeFail(w, err) {
+			serverErr(w)
+		}
+		return
+	}
 	// Mercado Pago solo acepta letras, dígitos, "-" y "_" en la referencia externa
 	ref := "mie_" + strconv.FormatInt(p.BusinessID, 36) + "_" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	// con la misma clave Mercado Pago devuelve la misma orden: un reintento no duplica el cobro aunque la app no la alcanzara a guardar
+	idem := ""
+	if req.SaleKey != "" {
+		sum := sha256.Sum256([]byte(fmt.Sprintf("%d|%d|%s|%d|%d", p.BusinessID, req.BranchID, req.SaleKey, req.AmountCents, attempt)))
+		idem = hex.EncodeToString(sum[:])
+	}
 	body := map[string]any{
 		"type": "point", "external_reference": ref, "description": "Cobro Barbella",
 		"transactions": map[string]any{"payments": []map[string]string{{"amount": cents(req.AmountCents)}}},
 		"config":       map[string]any{"point": map[string]string{"terminal_id": terminal}},
 	}
+	var headers map[string]string
+	if idem != "" {
+		headers = map[string]string{"X-Idempotency-Key": idem}
+	}
 	var order struct {
 		ID string `json:"id"`
 	}
-	if err := a.mpCall(ctx, token, http.MethodPost, "/v1/orders", nil, body, &order); err != nil || order.ID == "" {
+	if err := a.mpCall(ctx, token, http.MethodPost, "/v1/orders", headers, body, &order); err != nil || order.ID == "" {
 		var me *mpError
 		if errors.As(err, &me) && regexp.MustCompile(`(?i)already has an order|en espera|already_queued|queued_order`).MatchString(me.Msg+" "+me.Code) {
-			writeErr(w, http.StatusConflict, "la terminal tiene un cobro pendiente: termínalo o cancélalo en la terminal")
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "la terminal tiene un cobro pendiente: termínalo o cancélalo en la terminal", "code": "terminal_busy"})
 			return
 		}
 		if err == nil {
@@ -747,12 +788,83 @@ func (a *API) pointCharge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := a.DB.Exec(ctx,
-		`INSERT INTO mp_charges (id, business_id, branch_id, amount_cents, external_ref, created_by) VALUES ($1, $2, $3, $4, $5, $6)`,
-		order.ID, p.BusinessID, req.BranchID, req.AmountCents, ref, p.UserID); err != nil {
+		`INSERT INTO mp_charges (id, business_id, branch_id, amount_cents, external_ref, created_by, sale_key, attempt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		 ON CONFLICT (id) DO NOTHING`,
+		order.ID, p.BusinessID, req.BranchID, req.AmountCents, ref, p.UserID, req.SaleKey, attempt); err != nil {
 		serverErr(w)
 		return
 	}
 	writeJSON(w, http.StatusCreated, chargeOut{ID: order.ID, Status: "open", AmountCents: req.AmountCents})
+}
+
+// latestSaleCharge: el último cobro de esa venta por ese monto y cuántos intentos lleva (nil si no hay).
+func (a *API) latestSaleCharge(ctx context.Context, bizID, branchID int64, saleKey string, amount int) (*chargeOut, int, error) {
+	var c chargeOut
+	var sale *int64
+	var attempt int
+	err := a.DB.QueryRow(ctx,
+		`SELECT id, status, amount_cents, sale_id, detail, refunded_at IS NOT NULL, attempt FROM mp_charges
+		 WHERE business_id = $1 AND branch_id = $2 AND sale_key = $3 AND amount_cents = $4 ORDER BY attempt DESC LIMIT 1`,
+		bizID, branchID, saleKey, amount).Scan(&c.ID, &c.Status, &c.AmountCents, &sale, &c.Detail, &c.Refunded, &attempt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, nil
+	}
+	c.Used = sale != nil
+	return &c, attempt, err
+}
+
+const (
+	terminalBusyWindow = 30 * time.Minute // cobros más viejos que esto ya vencieron en Mercado Pago
+	abandonedAfter     = 300              // segundos: la pantalla de cobro espera menos que esto, así que pasado este tiempo nadie lo atiende
+)
+
+// assertTerminalFree revisa los cobros recientes de la sucursal que siguen abiertos: si ya se resolvieron los cierra; si lleva
+// tiempo abandonado lo cancela; si sigue vigente avisa en lugar de mandar otro cobro a la misma terminal.
+func (a *API) assertTerminalFree(ctx context.Context, bizID, branchID int64) error {
+	rows, err := a.DB.Query(ctx,
+		`SELECT id, amount_cents, extract(epoch FROM now() - created_at)::int FROM mp_charges
+		 WHERE business_id = $1 AND branch_id = $2 AND status = 'open' AND created_at > now() - $3::interval ORDER BY created_at`,
+		bizID, branchID, fmt.Sprintf("%d seconds", int(terminalBusyWindow.Seconds())))
+	if err != nil {
+		return err
+	}
+	type openCharge struct {
+		id          string
+		amount, age int
+	}
+	var open []openCharge
+	for rows.Next() {
+		var c openCharge
+		if err := rows.Scan(&c.id, &c.amount, &c.age); err != nil {
+			rows.Close()
+			return err
+		}
+		open = append(open, c)
+	}
+	rows.Close()
+	for _, o := range open {
+		c, err := a.loadCharge(ctx, bizID, o.id)
+		if err != nil {
+			return err
+		}
+		if now, err := a.syncCharge(ctx, bizID, c); err == nil {
+			c = now
+		}
+		if c.Status != "open" {
+			continue
+		}
+		if o.age >= abandonedAfter {
+			if now, err := a.cancelOpenCharge(ctx, bizID, c); err == nil && now.Status != "open" {
+				continue
+			}
+		}
+		mins := o.age / 60
+		if mins < 1 {
+			mins = 1
+		}
+		return &httpFail{http.StatusConflict, fmt.Sprintf("La terminal sigue mostrando un cobro de $%s (de hace %d min). Termínalo o cancélalo en la terminal y vuelve a intentar.", cents(o.amount), mins), "terminal_busy"}
+	}
+	return nil
 }
 
 func (a *API) loadCharge(ctx context.Context, bizID int64, id string) (chargeOut, error) {
@@ -781,6 +893,22 @@ func (f *flexFloat) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// approvalConfirmAfter: un pago que figura aprobado en la orden antes de que esta cierre solo se acepta si sigue igual después de esto.
+const approvalConfirmAfter = 5 * time.Second
+
+// settleApproved acredita un cobro: si lo cobrado es exactamente lo pedido queda aprobado; si no, queda en error.
+func (a *API) settleApproved(ctx context.Context, c chargeOut, paid float64, payID string) chargeOut {
+	if int(paid*100+0.5) != c.AmountCents {
+		c.Detail = "El monto cobrado en la terminal no coincide con la cuenta."
+		a.setCharge(ctx, c.ID, "error", c.Detail)
+		c.Status = "error"
+		return c
+	}
+	a.DB.Exec(ctx, `UPDATE mp_charges SET status = 'approved', mp_payment_id = $2 WHERE id = $1 AND status = 'open'`, c.ID, payID)
+	c.Status = "approved"
+	return c
+}
+
 // syncCharge pregunta a Mercado Pago qué pasó con el cobro y lo actualiza. Es idempotente.
 func (a *API) syncCharge(ctx context.Context, bizID int64, c chargeOut) (chargeOut, error) {
 	if c.Status != "open" {
@@ -795,6 +923,7 @@ func (a *API) syncCharge(ctx context.Context, bizID int64, c chargeOut) (chargeO
 		Transactions struct {
 			Payments []struct {
 				ID         string    `json:"id"`
+				Status     string    `json:"status"`
 				Amount     flexFloat `json:"amount"`
 				PaidAmount flexFloat `json:"paid_amount"`
 			} `json:"payments"`
@@ -803,31 +932,48 @@ func (a *API) syncCharge(ctx context.Context, bizID int64, c chargeOut) (chargeO
 	if err := a.mpCall(ctx, token, http.MethodGet, "/v1/orders/"+url.PathEscape(c.ID), nil, nil, &order); err != nil {
 		return c, providerFail(err)
 	}
-	switch strings.ToLower(order.Status) {
+	st := strings.ToLower(order.Status)
+	c.MPStatus = st
+	var paid float64
+	payID := c.ID
+	payStatus := ""
+	if len(order.Transactions.Payments) > 0 {
+		pay := order.Transactions.Payments[0]
+		paid = float64(pay.PaidAmount)
+		if paid == 0 {
+			paid = float64(pay.Amount)
+		}
+		if pay.ID != "" {
+			payID = pay.ID
+		}
+		payStatus = strings.ToLower(pay.Status)
+	}
+	switch st {
 	case "processed":
-		var paid float64
-		payID := c.ID
-		if len(order.Transactions.Payments) > 0 {
-			pay := order.Transactions.Payments[0]
-			paid = float64(pay.PaidAmount)
-			if paid == 0 {
-				paid = float64(pay.Amount)
-			}
-			if pay.ID != "" {
-				payID = pay.ID
-			}
-		}
-		if int(paid*100+0.5) != c.AmountCents {
-			c.Detail = "El monto cobrado en la terminal no coincide con la cuenta."
-			a.setCharge(ctx, c.ID, "error", c.Detail)
-			c.Status = "error"
-			return c, nil
-		}
-		a.DB.Exec(ctx, `UPDATE mp_charges SET status = 'approved', mp_payment_id = $2 WHERE id = $1 AND status = 'open'`, c.ID, payID)
-		c.Status = "approved"
+		return a.settleApproved(ctx, c, paid, payID), nil
 	case "failed", "canceled", "cancelled", "expired":
 		a.setCharge(ctx, c.ID, "canceled", "")
 		c.Status = "canceled"
+	case "action_required":
+		c.Detail = "Mercado Pago pide confirmar el pago en la terminal. Revisa la terminal: si el cliente ya pagó, el cobro aparecerá en Caja, en «Cobros con tarjeta sin venta»."
+		a.setCharge(ctx, c.ID, "review", c.Detail)
+		c.Status = "review"
+	default:
+		// el pago puede figurar aprobado antes de que la orden cierre: se acepta solo si el monto es exacto y sigue aprobado
+		// en una segunda revisión unos segundos después
+		approved := (payStatus == "approved" || payStatus == "processed" || payStatus == "accredited") && int(paid*100+0.5) == c.AmountCents
+		var seen *time.Time
+		if err := a.DB.QueryRow(ctx, `SELECT approved_seen_at FROM mp_charges WHERE id = $1`, c.ID).Scan(&seen); err != nil {
+			return c, err
+		}
+		switch {
+		case !approved && seen != nil:
+			a.DB.Exec(ctx, `UPDATE mp_charges SET approved_seen_at = NULL WHERE id = $1`, c.ID)
+		case approved && seen == nil:
+			a.DB.Exec(ctx, `UPDATE mp_charges SET approved_seen_at = $2 WHERE id = $1`, c.ID, a.now())
+		case approved && a.now().Sub(*seen) >= approvalConfirmAfter:
+			return a.settleApproved(ctx, c, paid, payID), nil
+		}
 	}
 	return c, nil
 }
@@ -852,11 +998,32 @@ func (a *API) pointChargeStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, c)
 }
 
+// cancelOpenCharge pide a Mercado Pago cancelar un cobro abierto. Con la orden ya en la pantalla de la terminal, Mercado
+// Pago solo la cancela con el encabezado indicado. Solo se marca cancelado si Mercado Pago aceptó: si no, la terminal todavía lo tiene.
+func (a *API) cancelOpenCharge(ctx context.Context, bizID int64, c chargeOut) (chargeOut, error) {
+	token, err := a.mpToken(ctx, bizID)
+	if err != nil {
+		return c, err
+	}
+	cancelErr := a.mpCall(ctx, token, http.MethodPost, "/v1/orders/"+url.PathEscape(c.ID)+"/cancel",
+		map[string]string{"x-allow-cancelable-status": "at_terminal"}, nil, nil)
+	if c, err = a.syncCharge(ctx, bizID, c); err != nil {
+		return c, err
+	}
+	if c.Status == "open" {
+		if cancelErr != nil {
+			log.Printf("cancelar cobro %s: %v", c.ID, cancelErr)
+			return c, fail(http.StatusConflict, "no se pudo cancelar en la terminal: cancélalo también en la terminal o intenta de nuevo")
+		}
+		a.setCharge(ctx, c.ID, "canceled", "")
+		c.Status = "canceled"
+	}
+	return c, nil
+}
+
 func (a *API) pointChargeCancel(w http.ResponseWriter, r *http.Request) {
 	p := auth.FromContext(r.Context())
-	ctx := r.Context()
-	id := r.PathValue("id")
-	c, err := a.loadCharge(ctx, p.BusinessID, id)
+	c, err := a.loadCharge(r.Context(), p.BusinessID, r.PathValue("id"))
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeErr(w, http.StatusNotFound, "cobro no encontrado")
 		return
@@ -869,31 +1036,11 @@ func (a *API) pointChargeCancel(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "ese cobro ya no está pendiente")
 		return
 	}
-	token, err := a.mpToken(ctx, p.BusinessID)
-	if err != nil {
+	if c, err = a.cancelOpenCharge(r.Context(), p.BusinessID, c); err != nil {
 		if !writeFail(w, err) {
 			serverErr(w)
 		}
 		return
-	}
-	// Con la orden ya en la pantalla de la terminal, Mercado Pago solo la cancela con este encabezado.
-	cancelErr := a.mpCall(ctx, token, http.MethodPost, "/v1/orders/"+url.PathEscape(id)+"/cancel",
-		map[string]string{"x-allow-cancelable-status": "at_terminal"}, nil, nil)
-	if c, err = a.syncCharge(ctx, p.BusinessID, c); err != nil {
-		if !writeFail(w, err) {
-			serverErr(w)
-		}
-		return
-	}
-	if c.Status == "open" {
-		// solo se marca cancelado si Mercado Pago aceptó: si no, la terminal todavía tiene el cobro
-		if cancelErr != nil {
-			log.Printf("cancelar cobro %s: %v", id, cancelErr)
-			writeErr(w, http.StatusConflict, "no se pudo cancelar en la terminal: cancélalo también en la terminal o intenta de nuevo")
-			return
-		}
-		a.setCharge(ctx, id, "canceled", "")
-		c.Status = "canceled"
 	}
 	writeJSON(w, http.StatusOK, c)
 }

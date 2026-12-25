@@ -25,7 +25,9 @@ type fakeMP struct {
 	orders     map[string]*fakeOrder
 	calls      []string
 	lastBody   map[string]any
-	busy       bool // la terminal ya tiene una orden en espera
+	busy       bool              // la terminal ya tiene una orden en espera
+	idem       map[string]string // clave de idempotencia → orden (Mercado Pago devuelve la misma orden con la misma clave)
+	lastIdem   string
 	refundFail string
 	cancelFail bool
 
@@ -66,6 +68,7 @@ type fakePay struct {
 
 type fakeOrder struct {
 	status, paid string
+	payStatus    string // estado del pago dentro de la orden (puede aprobarse antes de que la orden cierre)
 	refunded     int
 }
 
@@ -159,7 +162,17 @@ func newFakeMP(t *testing.T) *fakeMP {
 			return
 		}
 		json.NewDecoder(r.Body).Decode(&f.lastBody)
+		f.lastIdem = r.Header.Get("X-Idempotency-Key")
+		if f.idem == nil {
+			f.idem = map[string]string{}
+		}
+		if prev, ok := f.idem[f.lastIdem]; ok {
+			w.WriteHeader(http.StatusCreated)
+			json.NewEncoder(w).Encode(map[string]any{"id": prev, "status": f.orders[prev].status})
+			return
+		}
 		id := fmt.Sprintf("ORD%03d", len(f.orders)+1)
+		f.idem[f.lastIdem] = id
 		f.orders[id] = &fakeOrder{status: "created"}
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(map[string]any{"id": id, "status": "created"})
@@ -173,7 +186,11 @@ func newFakeMP(t *testing.T) *fakeMP {
 		}
 		payments := []map[string]any{}
 		if o.paid != "" {
-			payments = append(payments, map[string]any{"id": "PAY-" + r.PathValue("id"), "amount": o.paid, "paid_amount": o.paid})
+			p := map[string]any{"id": "PAY-" + r.PathValue("id"), "amount": o.paid, "paid_amount": o.paid}
+			if o.payStatus != "" {
+				p["status"] = o.payStatus
+			}
+			payments = append(payments, p)
 		}
 		json.NewEncoder(w).Encode(map[string]any{"status": o.status, "transactions": map[string]any{"payments": payments}})
 	}))
@@ -348,6 +365,13 @@ func (f *fakeMP) set(id, status, paid string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.orders[id].status, f.orders[id].paid = status, paid
+}
+
+// setPay deja la orden en un estado y su pago en otro (el pago puede aprobarse antes de que la orden cierre).
+func (f *fakeMP) setPay(id, status, paid, payStatus string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.orders[id].status, f.orders[id].paid, f.orders[id].payStatus = status, paid, payStatus
 }
 
 func (f *fakeMP) mode() string {
@@ -661,6 +685,7 @@ func TestSaleWithTerminalPayment(t *testing.T) {
 	if r := m.saleWithTerminal(t, "NO-EXISTE", 15000); r.Status != 400 {
 		t.Fatalf("cobro inexistente: %d", r.Status)
 	}
+	m.mp.set(open, "canceled", "") // la terminal atiende un cobro a la vez: el pendiente se cierra antes de mandar otro
 	// aprobado por otro monto: se rechaza y el cobro queda libre (la venta falló completa)
 	wrong := m.approved(t, 10000)
 	if r := m.saleWithTerminal(t, wrong, 15000); r.Status != 400 {

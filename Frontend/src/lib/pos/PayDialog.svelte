@@ -4,15 +4,11 @@
   import Icon from '$lib/Icon.svelte';
   import { api } from '$lib/api.js';
   import { money, toCents, toPesos } from '$lib/format.js';
-  import { createChargeMemory } from './chargeMemory.js';
 
   // «Cobrar venta»: elige cómo paga el cliente lo que falta (due) y arma los pagos para /api/sales.
   // El anticipo y las sesiones de paquete ya vienen descontados en `due`; aquí solo se cobra el resto.
-  // saleKey identifica la venta del ticket: se conserva al reintentar y cambia cuando la venta se registra.
+  // saleKey identifica la venta del ticket: el servidor la usa para retomar el cobro que ya mandó en lugar de mandar otro.
   let { open = $bindable(false), due = 0, items = 0, branchId, saleKey, point, onpay } = $props();
-
-  // no se limpia al cerrar la ventana: reabrirla en el mismo ticket tampoco debe cobrar dos veces
-  const sent = createChargeMemory();
 
   const METHODS = [
     ['cash', 'Efectivo', 'wallet'],
@@ -30,12 +26,17 @@
   let busy = $state(false);
   let phase = $state('idle'); // idle | waiting
   let notice = $state('');
+  let hint = $state(''); // qué hacer si la terminal tarda o no muestra el cobro
   let chargeId = $state(''); // el cobro ya enviado a la terminal (vacío mientras se envía)
   // cada intento de cobro tiene su número: al cancelar o cerrar el número cambia y el intento viejo se retira solo
   let run = 0;
   let abort = null;
 
-  const TERMINAL_WAIT_MS = 3 * 60 * 1000; // lo que se espera a que el cliente pague en la terminal
+  const TERMINAL_WAIT_MS = 4 * 60 * 1000; // lo que se espera a que el cliente pague en la terminal
+  const ON_TERMINAL_WAIT_MS = 90 * 1000; // más tiempo si el cobro ya se ve en la terminal y no se puede cancelar desde aquí
+  const NO_SHOW_HINT =
+    'La terminal todavía no muestra el cobro. Enciende su pantalla y, en «Inicia la operación desde el sistema de punto de venta», toca «Actualizar». Si está en otra pantalla (Servicios, Ajustes o una confirmación anterior), regrésala al inicio.';
+  const ON_TERMINAL_HINT = 'La terminal ya muestra el cobro: si quieres cancelarlo, hazlo desde la terminal. No repitas el cobro hasta que se resuelva.';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // las peticiones del navegador no tienen tiempo límite: sin esto una conexión colgada deja el cobro esperando para siempre
   const within = (promise, ms, message) => {
@@ -77,6 +78,7 @@
     manual = false;
     error = '';
     notice = '';
+    hint = '';
     busy = false;
     phase = 'idle';
     chargeId = '';
@@ -95,47 +97,58 @@
   async function chargeTerminal(mine) {
     phase = 'waiting';
     chargeId = '';
-    const key = `${saleKey}|${branchId}|${cardCents}`;
-    // si esta venta ya mandó un cobro que sigue vigente, se retoma en lugar de mandar otro
-    let sentId = await sent.reusable(key, (id) =>
-      within(api(`/api/payments/point/charges/${id}`), 15000, 'No pude revisar el cobro anterior en la terminal. Revisa tu conexión y vuelve a intentar.')
+    hint = '';
+    // el servidor retoma el cobro de esta venta si ya existe (reintento, recarga) y avisa si la terminal sigue ocupada
+    const c = await within(
+      api('/api/payments/point/charges', { method: 'POST', body: { branch_id: branchId, amount_cents: cardCents, sale_key: saleKey } }),
+      25000,
+      'La terminal no respondió. Revisa que esté prendida y con internet, y vuelve a intentar.'
     );
-    if (mine !== run) throw new Error('cancelado');
-    if (!sentId) {
-      const c = await within(
-        api('/api/payments/point/charges', { method: 'POST', body: { branch_id: branchId, amount_cents: cardCents } }),
-        25000,
-        'La terminal no respondió. Revisa que esté prendida y con internet, y vuelve a intentar.'
-      );
-      sentId = c.id;
-      sent.remember(key, sentId);
-    }
-    chargeId = sentId;
+    chargeId = c.id;
     if (mine !== run) {
       // se canceló mientras se enviaba: el cobro ya quedó en la terminal, hay que quitarlo
-      cancelRemote(sentId);
+      cancelRemote(c.id);
       throw new Error('cancelado');
     }
+    if (c.status === 'approved') return c.id; // ya estaba aprobado: no se vuelve a cobrar
     const started = Date.now();
+    let deadline = started + TERMINAL_WAIT_MS;
+    let extended = false;
     let fails = 0;
     while (mine === run) {
       await sleep(2000);
       if (mine !== run) break;
-      if (Date.now() - started > TERMINAL_WAIT_MS) {
-        cancelRemote(sentId);
-        throw new Error('Pasaron 3 minutos sin que se pagara en la terminal. Se canceló el cobro; vuelve a intentar.');
+      if (Date.now() > deadline) {
+        // se acabó el tiempo: se intenta cancelar. Si el cliente alcanzó a pagar, la venta SÍ se registra.
+        let res = null;
+        try {
+          res = await within(api(`/api/payments/point/charges/${c.id}/cancel`, { method: 'POST' }), 15000, 'sin respuesta');
+        } catch {
+          /* Mercado Pago no lo deja cancelar desde aquí: la terminal ya lo muestra */
+        }
+        if (res?.status === 'approved') return c.id;
+        if (res && res.status !== 'open') throw new Error('Pasaron 4 minutos sin que se pagara en la terminal. Se canceló el cobro; vuelve a intentar.');
+        if (!extended) {
+          // la terminal ya muestra el cobro y desde aquí no se puede cancelar: se espera un poco más por si el cliente termina de pagar
+          extended = true;
+          deadline = Date.now() + ON_TERMINAL_WAIT_MS;
+          hint = ON_TERMINAL_HINT;
+          continue;
+        }
+        throw new Error('La terminal sigue mostrando el cobro. Cancélalo desde la terminal. Si el cliente ya pagó, aparecerá en Caja, en «Cobros con tarjeta sin venta»; no repitas el cobro sin revisarlo.');
       }
       let s;
       try {
-        s = await within(api(`/api/payments/point/charges/${sentId}`), 10000, 'sin respuesta');
+        s = await within(api(`/api/payments/point/charges/${c.id}`), 10000, 'sin respuesta');
         fails = 0;
       } catch {
         if (++fails >= 5) throw new Error('Se perdió la conexión mientras se esperaba la terminal. Revisa en la terminal si el cobro se aprobó antes de volver a intentar.');
         continue;
       }
-      if (s.status === 'open') continue;
-      if (s.status === 'approved') return sentId;
-      throw new Error(s.detail || 'El cobro no se completó en la terminal.');
+      if (s.status === 'approved') return c.id;
+      if (s.status !== 'open') throw new Error(s.detail || 'El cobro no se completó en la terminal.');
+      if (s.mp_status === 'created' && Date.now() - started > 12000) hint = NO_SHOW_HINT;
+      else if (s.mp_status === 'at_terminal') hint = extended ? ON_TERMINAL_HINT : '';
     }
     throw new Error('cancelado');
   }
@@ -150,6 +163,7 @@
     phase = 'idle';
     chargeId = '';
     notice = 'Cobro cancelado. Puedes elegir otra forma de pago.';
+    hint = '';
     if (!id) return;
     try {
       await within(api(`/api/payments/point/charges/${id}/cancel`, { method: 'POST' }), 15000, 'sin respuesta');
@@ -238,6 +252,7 @@
           {#if phase !== 'idle'}
             <strong>{chargeId ? 'Pasa o inserta la tarjeta en la terminal' : 'Enviando el cobro a la terminal…'}</strong>
             <span>Cobrando {money(cardCents)}. Puedes cancelar si el cliente ya no paga.</span>
+            {#if hint}<span class="hint">{hint}</span>{/if}
             <button type="button" class="btn ghost sm" onclick={cancelTerminal}>Cancelar cobro</button>
           {:else if manual}
             <span>Cobra <b>{money(cardCents)}</b> en tu terminal y confirma cuando salga aprobado.</span>
@@ -322,6 +337,7 @@
   .point { display: grid; gap: 4px; justify-items: start; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.92rem; }
   .point.ok { border-color: var(--ok); background: var(--ok-soft); }
   .point.bad { border-color: var(--danger); background: var(--danger-soft); }
+  .hint { color: var(--muted); font-size: 0.85rem; }
   .note { margin: 0; color: var(--muted); font-size: 0.92rem; }
   .note b { color: var(--text); }
 

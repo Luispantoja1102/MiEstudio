@@ -20,7 +20,7 @@ const (
 
 type orphanCharge struct {
 	ID          string    `json:"id"`
-	Status      string    `json:"status"` // approved | error (cobró un monto distinto)
+	Status      string    `json:"status"` // approved | error (cobró un monto distinto) | review (pide confirmar en la terminal)
 	AmountCents int       `json:"amount_cents"`
 	Detail      string    `json:"detail,omitempty"`
 	CreatedBy   string    `json:"created_by"`
@@ -40,7 +40,7 @@ func (a *API) unconsumedCharges(w http.ResponseWriter, r *http.Request) {
 		`SELECT c.id, c.status, c.amount_cents, c.detail, COALESCE(u.name, ''), c.created_at
 		 FROM mp_charges c LEFT JOIN users u ON u.id = c.created_by
 		 WHERE c.business_id = $1 AND c.branch_id = $2 AND c.sale_id IS NULL AND c.refunded_at IS NULL
-		   AND c.status IN ('open', 'approved', 'error')
+		   AND c.status IN ('open', 'approved', 'error', 'review')
 		   AND c.created_at BETWEEN now() - interval '7 days' AND now() - interval '5 minutes'
 		 ORDER BY c.created_at DESC`, p.BusinessID, branchID)
 	if err != nil {
@@ -76,7 +76,7 @@ func (a *API) unconsumedCharges(w http.ResponseWriter, r *http.Request) {
 				c.Status, c.Detail = now.Status, now.Detail
 			}
 		}
-		if c.Status == "approved" || c.Status == "error" {
+		if c.Status == "approved" || c.Status == "error" || c.Status == "review" {
 			out = append(out, c)
 		}
 	}
@@ -117,7 +117,7 @@ func (a *API) refundUnconsumedCharge(w http.ResponseWriter, r *http.Request) {
 	case refunded:
 		writeErr(w, http.StatusConflict, "ese cobro ya se reembolsó")
 		return
-	case status != "approved" && status != "error":
+	case status != "approved" && status != "error" && status != "review":
 		writeErr(w, http.StatusConflict, "ese cobro no está aprobado, no hay nada que devolver")
 		return
 	}
