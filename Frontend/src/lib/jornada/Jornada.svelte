@@ -1,15 +1,19 @@
 <script>
-  // Landing «La jornada»: un día de trabajo en el local, de la primera cita al corte de caja.
-  // Tiene su propia dirección de arte (no sigue el tema claro/oscuro del panel): los colores salen de los materiales del oficio.
+  // Landing de Barbella. El hero (Recorrido) es el video que avanza con el scroll y no se toca; después del hero va la página
+  // de producto: qué es, para quién, cómo se ve por dentro, cuánto cuesta y cómo empezar. Paleta propia del oficio de la belleza.
   import '@fontsource-variable/archivo/wdth.css';
   import Logo from '$lib/Logo.svelte';
   import Recorrido from './Recorrido.svelte';
-  import Apertura from './Apertura.svelte';
-  import Madrugada from './Madrugada.svelte';
-  import Comprobante from './Comprobante.svelte';
-  import Oficios from './Oficios.svelte';
-  import Corte from './Corte.svelte';
-  import Cierre from './Cierre.svelte';
+  import Confianza from '$lib/sitio/Confianza.svelte';
+  import Problema from '$lib/sitio/Problema.svelte';
+  import Tour from '$lib/sitio/Tour.svelte';
+  import Lema from '$lib/sitio/Lema.svelte';
+  import Giros from '$lib/sitio/Giros.svelte';
+  import Pasos from '$lib/sitio/Pasos.svelte';
+  import Incluye from '$lib/sitio/Incluye.svelte';
+  import Precios from '$lib/sitio/Precios.svelte';
+  import Preguntas from '$lib/sitio/Preguntas.svelte';
+  import Final from '$lib/sitio/Final.svelte';
   import { onMount } from 'svelte';
 
   // La barra se pensó sobre el video oscuro. Al pasar sobre los capítulos claros (.despues) cambia a tinta sobre vidrio blanco para leerse;
@@ -23,7 +27,7 @@
     return () => io.disconnect();
   });
 
-  const links = [['Oficios', '#oficios'], ['Planes', '#planes'], ['Preguntas', '#preguntas']];
+  const links = [['Funciones', '#funciones'], ['Para quién', '#para-quien'], ['Precios', '#precios'], ['Preguntas', '#preguntas']];
 </script>
 
 <div class="jornada">
@@ -37,14 +41,18 @@
   </header>
   <main id="contenido">
     <Recorrido />
-    <!-- Todo lo posterior al video vive en un ámbito claro propio: el hero y la barra conservan sus tokens oscuros -->
+    <!-- Todo lo posterior al video vive en un ámbito claro propio (paleta de Barbella): el hero y la barra conservan sus tokens oscuros -->
     <div class="despues">
-      <Apertura />
-      <Madrugada />
-      <Comprobante />
-      <Oficios />
-      <Corte />
-      <Cierre />
+      <Confianza />
+      <Problema />
+      <Tour />
+      <Lema />
+      <Giros />
+      <Pasos />
+      <Incluye />
+      <Precios />
+      <Preguntas />
+      <Final />
     </div>
   </main>
 </div>
@@ -62,8 +70,8 @@
     --carta: #1a1b1e;             /* tarjetas y teléfono: un escalón sobre el fondo */
     --noche: #161a22;
     --luna: #c9d0dc;
-    --bermellon: #cf5444;
-    --bermellon-osc: #b3412f;
+    --bermellon: #c4485c;         /* vino de la marca en versión para fondo oscuro (botón del hero y de la barra) */
+    --bermellon-osc: #a83a4d;
     --cuero: #d49a7e;             /* el café del sillón, aclarado para leerse sobre oscuro */
     --esmalte: #d98e88;
     --eucalipto: #8fb29f;
@@ -98,9 +106,9 @@
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 12px 28px -14px rgb(0 0 0 / 0.6);
   }
   .barra.claro {
-    --tinta: #1c2f5c; --ink-rgb: 28 47 92; --ticket-rgb: 255 255 255;
-    background: rgb(255 255 255 / 0.78);
-    box-shadow: inset 0 0 0 1px rgb(28 47 92 / 0.14), 0 8px 24px -14px rgb(28 47 92 / 0.35);
+    --tinta: #1f1915; --ink-rgb: 31 25 21; --ticket-rgb: 255 252 248; --bermellon: #8b2e3c; --bermellon-osc: #74222f;
+    background: rgb(255 252 248 / 0.82);
+    box-shadow: inset 0 0 0 1px rgb(31 25 21 / 0.12), 0 8px 24px -14px rgb(31 25 21 / 0.3);
   }
   .barra { transition: background-color 200ms var(--ease), box-shadow 200ms var(--ease); }
   .barra :global(.logo) { gap: 8px; margin-right: 6px; }
@@ -110,53 +118,49 @@
   nav a, .entrar { padding: 7px 10px; border-radius: 8px; color: var(--tinta); text-decoration: none; font-weight: 500; font-size: 0.9rem; }
   nav a:hover, .entrar:hover { color: var(--tinta); background: rgb(var(--ink-rgb) / 0.06); }
 
-  /* Ámbito claro: papel marfil, tinta azul y el bermellón como único acento. Redefine los mismos nombres de token que usan los botones
-     y los componentes, así que todo lo que cae dentro se invierte solo, sin tocar .jornada (hero y barra). */
+  /* Ámbito claro con la paleta de Barbella: hueso y espresso como base, vino como único acento de acción,
+     rubor para superficies suaves y latón solo para detalles finos (números de paso, filetes). */
   .despues {
-    --tinta: #182544;
-    --tinta-suave: #4f5a73;
-    --ink-rgb: 24 37 68;
-    --ticket: #f6f2ea;           /* papel */
-    --ticket-rgb: 246 242 234;
-    --papel-2: #ede7da;          /* un escalón más hondo, para franjas */
-    --carta: #ffffff;            /* superficie de las piezas de producto */
-    --bermellon: #bd4636;        /* la marca, un punto más hondo para que el texto blanco pase AA */
-    --bermellon-osc: #a33a2b;
-    --cuero: #9a5836;
-    --esmalte: #b04a55;
-    --eucalipto: #3f7a62;
-    --miel: #9a6f14;
-    --s-barberia: #f2e4d8;
-    --s-unas: #f6dfe0;
-    --s-pestanas: #e3e8f2;
-    --s-spa: #dcede4;
-    /* tokens de la interfaz del panel, para reutilizar sus componentes (lib/ui, Receipt) */
+    --tinta: #1f1915;            /* espresso: texto */
+    --tinta-suave: #675d55;      /* 5.6:1 sobre hueso */
+    --ink-rgb: 31 25 21;
+    --ticket: #f6f0e8;           /* hueso: fondo */
+    --ticket-rgb: 246 240 232;
+    --papel-2: #efe6da;          /* franjas */
+    --carta: #fffcf8;            /* superficies */
+    --bermellon: #8b2e3c;        /* vino: acción (texto blanco 8.6:1) */
+    --bermellon-osc: #74222f;
+    --rubor: #f3e0d9;
+    --rubor-2: #ead0c6;
+    --laton: #9a7432;
+    --salvia: #4f7563;
+    --ambar: #9a6a12;
+    --noche: #1b1512;            /* bloques oscuros */
+    /* tokens de la interfaz del panel, para reutilizar sus componentes */
     --text: var(--tinta);
     --muted: var(--tinta-suave);
-    --border: rgb(var(--ink-rgb) / 0.14);
-    --surface: #ffffff;
-    --surface-2: #f0ebe0;
-    --radius: 8px;
-    --radius-sm: 6px;
-    --radius-xs: 4px;
+    --border: rgb(var(--ink-rgb) / 0.12);
+    --surface: var(--carta);
+    --surface-2: #f3ece2;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
     --accent: var(--bermellon);
-    --accent-soft: #f9e6e1;
+    --accent-soft: var(--rubor);
 
     background: var(--ticket);
     color: var(--tinta);
     color-scheme: light;
   }
-  .despues :global(.envoltura) { max-width: 1200px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
+  .despues :global(.envoltura) { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
   .despues :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  /* Rótulo de cada capítulo: la hora del día en que ocurre */
-  .despues :global(.kicker) { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tinta-suave); }
-  .despues :global(.kicker time) { font-family: var(--rotulo); font-stretch: 75%; font-size: 1.15rem; letter-spacing: 0.02em; color: var(--bermellon); font-variant-numeric: tabular-nums; }
-  .despues :global(.kicker::after) { content: ''; width: 36px; height: 1px; background: rgb(var(--ink-rgb) / 0.3); order: 1; }
-  .despues :global(.titulo) { margin: 0; font-family: var(--display); font-stretch: var(--ancho); font-weight: 700; font-size: clamp(2rem, 3.8vw, 3.4rem); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance; }
-  .despues :global(.ejemplo) { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; color: var(--tinta-suave); }
-  .despues :global(.puntos) { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-  .despues :global(.puntos li) { position: relative; padding-left: 20px; line-height: 1.45; }
-  .despues :global(.puntos li::before) { content: ''; position: absolute; left: 0; top: 0.7em; width: 9px; height: 2px; background: var(--bermellon); }
+  .despues :global(.rotulo) { margin: 0 0 16px; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bermellon); }
+  .despues :global(.titulo) { margin: 0; font-family: var(--display); font-stretch: var(--ancho); font-weight: 700; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.04; letter-spacing: -0.025em; text-wrap: balance; }
+  .despues :global(.entrada) { margin: 20px 0 0; max-width: 58ch; font-size: 1.125rem; line-height: 1.6; color: var(--tinta-suave); text-wrap: pretty; }
+  .despues :global(.ejemplo) { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--tinta-suave); }
+  /* entrada al aparecer (acción revelar): ascenso corto y pesado, nunca con listener de scroll */
+  .despues :global(.por-ver) { opacity: 0; transform: translateY(28px); transition: opacity 800ms var(--ease) var(--retraso, 0ms), transform 800ms var(--ease) var(--retraso, 0ms); }
+  .despues :global(.por-ver.visto) { opacity: 1; transform: none; }
 
   /* Botones de toda la landing */
   .jornada :global(.btn) {
