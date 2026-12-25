@@ -7,8 +7,8 @@
   import Surface from '$lib/ui/Surface.svelte';
 
   // Página pública con catálogo: el negocio la enciende, decide si muestra productos y escribe una presentación corta.
-  let form = $state({ enabled: false, show_products: true, intro: '' });
-  let info = $state({ path: '', visible_products: 0, booking_enabled: false });
+  let form = $state({ enabled: false, show_products: true, show_team: false, intro: '' });
+  let info = $state({ path: '', visible_products: 0, team_visible: 0, booking_enabled: false });
   let loading = $state(true);
   let busy = $state(false);
   let error = $state('');
@@ -18,8 +18,8 @@
   onMount(async () => {
     try {
       const r = await api('/api/catalog');
-      form = { enabled: r.enabled, show_products: r.show_products, intro: r.intro };
-      info = { path: r.path, visible_products: r.visible_products, booking_enabled: r.booking_enabled };
+      form = { enabled: r.enabled, show_products: r.show_products, show_team: r.show_team, intro: r.intro };
+      info = { path: r.path, visible_products: r.visible_products, team_visible: r.team_visible, booking_enabled: r.booking_enabled };
     } catch (e) {
       error = e.message;
     }
@@ -71,6 +71,12 @@
           <span><b>Mostrar productos</b><small>Solo salen los que marques «Mostrar en el catálogo público» en Inventario. Se ve el precio, la foto y si hay o está agotado; nunca el costo ni las existencias.</small></span>
         </label>
         <p class="meta">Ahora hay <b>{info.visible_products}</b> {info.visible_products === 1 ? 'producto visible' : 'productos visibles'}. <a href="/panel/inventario">Elegir en Inventario</a></p>
+
+        <label class="switch">
+          <input type="checkbox" bind:checked={form.show_team} />
+          <span><b>Mostrar al equipo y sus trabajos</b><small>Cada persona sube hasta 5 fotos de su trabajo en Ajustes → Mis trabajos (o el administrador, desde Equipo). Solo salen quienes ya tienen fotos, con un botón para agendar con ellos.</small></span>
+        </label>
+        <p class="meta">Ahora hay <b>{info.team_visible}</b> {info.team_visible === 1 ? 'persona con fotos' : 'personas con fotos'}. <a href="/panel/equipo">Ir a Equipo</a></p>
 
         <label class="field">Presentación (opcional)
           <textarea rows="3" maxlength="300" bind:value={form.intro} placeholder="Ej. Barbería en el centro. Cortes, barba y productos para el cuidado diario."></textarea>

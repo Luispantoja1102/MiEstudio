@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import HoursEditor from '$lib/HoursEditor.svelte';
+  import WorkPhotos from '$lib/WorkPhotos.svelte';
   import Modal from '$lib/Modal.svelte';
   import PageHeader from '$lib/ui/PageHeader.svelte';
   import Surface from '$lib/ui/Surface.svelte';
@@ -16,6 +17,7 @@
   let team = $state([]);
   let branches = $state([]);
   let hoursFor = $state(null); // id de la persona cuyo horario se edita
+  let worksFor = $state(null); // id de la persona cuyas fotos de trabajos se editan
   let loading = $state(true);
   let error = $state('');
   let showForm = $state(false);
@@ -134,6 +136,11 @@
                   {hoursFor === m.id ? 'Cerrar horario' : 'Horario'}
                 </button>
               {/if}
+              {#if m.bookable && m.active && planLimit('catalog') !== false}
+                <button class="btn ghost sm" aria-expanded={worksFor === m.id} onclick={() => (worksFor = worksFor === m.id ? null : m.id)}>
+                  {worksFor === m.id ? 'Cerrar trabajos' : 'Trabajos'}
+                </button>
+              {/if}
               {#if m.two_factor && !me}
                 <button class="btn ghost sm" onclick={() => resetTwoFactor(m)}>Quitar 2 pasos</button>
               {/if}
@@ -143,6 +150,7 @@
             </div>
           </div>
           {#if hoursFor === m.id}<HoursEditor member={m} {branches} />{/if}
+          {#if worksFor === m.id}<div class="worksbox"><p class="hint">Fotos de trabajos de {m.name}. Salen en la página pública si la encendiste con «Mostrar al equipo y sus trabajos».</p><WorkPhotos userId={m.id} /></div>{/if}
         </li>
       {/each}
     </ul>
@@ -187,6 +195,8 @@
 </Modal>
 
 <style>
+  .worksbox { margin-top: 12px; padding: 12px 0 4px; border-top: 1px solid var(--border); }
+  .worksbox .hint { margin: 0 0 10px; color: var(--muted); font-size: 0.88rem; }
   .notice { margin-bottom: 16px; }
   .team { list-style: none; margin: 0; padding: 0; }
   li { container-type: inline-size; border-bottom: 1px solid var(--border); padding: 16px 20px; }

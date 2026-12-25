@@ -74,6 +74,8 @@
       if (info.branches.length === 1) branchId = String(info.branches[0].id);
       // el correo de lista de espera trae el servicio, la sucursal y el día
       const q = page.url.searchParams;
+      // el catálogo público llega con la persona elegida (?persona=)
+      if (info.staff.some((p) => String(p.id) === q.get('persona'))) staffId = q.get('persona');
       const svc = info.services.find((s) => String(s.id) === q.get('service'));
       if (svc && info.branches.some((b) => String(b.id) === q.get('branch'))) {
         service = svc;

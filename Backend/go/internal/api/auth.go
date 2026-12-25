@@ -395,9 +395,9 @@ func (a *API) me(w http.ResponseWriter, r *http.Request) {
 		serverErr(w)
 		return
 	}
-	var twoFactor bool
-	a.DB.QueryRow(r.Context(), `SELECT totp_secret_enc IS NOT NULL FROM users WHERE id = $1`, p.UserID).Scan(&twoFactor)
-	out := map[string]any{"id": p.UserID, "name": name, "email": email, "username": username, "role": p.Role, "business": nil, "two_factor": twoFactor}
+	var twoFactor, bookable bool
+	a.DB.QueryRow(r.Context(), `SELECT totp_secret_enc IS NOT NULL, bookable FROM users WHERE id = $1`, p.UserID).Scan(&twoFactor, &bookable)
+	out := map[string]any{"id": p.UserID, "name": name, "email": email, "username": username, "role": p.Role, "bookable": bookable, "business": nil, "two_factor": twoFactor}
 	if p.BusinessID != 0 {
 		isOwner := p.Role == "admin" && a.isOwner(r.Context(), p.BusinessID, p.UserID)
 		out["business"] = map[string]any{

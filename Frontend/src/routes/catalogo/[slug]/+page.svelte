@@ -36,6 +36,25 @@
       <p class="cta"><a class="btn" href={info.booking.path}>Agendar cita</a></p>
     {/if}
 
+    {#if info.team.length}
+      <h2>Nuestro equipo</h2>
+      <div class="team">
+        {#each info.team as person (person.id)}
+          <section class="person" aria-label={person.name}>
+            <div class="phead">
+              <b>{person.name}</b>
+              {#if person.booking_path}<a class="btn ghost sm" href={person.booking_path}>Agendar con {person.name}</a>{/if}
+            </div>
+            <ul class="works">
+              {#each person.works as w (w)}
+                <li><a href={w} target="_blank" rel="noopener"><img src={w} alt="Trabajo de {person.name}" loading="lazy" decoding="async" /></a></li>
+              {/each}
+            </ul>
+          </section>
+        {/each}
+      </div>
+    {/if}
+
     {#if info.products.length}
       <h2>Productos <small>{plural(info.products.length, 'producto', 'productos')}</small></h2>
       <ul class="grid">
@@ -63,6 +82,14 @@
   .cta .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 28px; text-decoration: none; }
   h2 { font-size: 1.15rem; margin: 0 0 12px; display: flex; align-items: baseline; gap: 10px; }
   h2 small { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+  .team { display: grid; gap: 18px; margin-bottom: 28px; }
+  .person { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; }
+  .phead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; }
+  .phead b { font-size: 1.05rem; }
+  .phead .btn { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+  .works { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); }
+  .works li { aspect-ratio: 1; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2); }
+  .works img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
   .pcard { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
   .pcard.out { opacity: 0.7; }

@@ -17,6 +17,7 @@
   import Reserva from '../reserva/+page.svelte';
   import Suscripcion from '../suscripcion/+page.svelte';
   import Sucursales from './sucursales/+page.svelte';
+  import Trabajos from './trabajos/+page.svelte';
 
   const A = ['admin'];
   // Agrupado por lo que la persona busca, como en MiConsultorio.
@@ -51,6 +52,7 @@
     {
       title: 'Mi cuenta',
       items: [
+        { id: 'trabajos', label: 'Mis trabajos', desc: 'Hasta 5 fotos de tu trabajo para la página pública', icon: 'user-plus', component: Trabajos },
         { id: 'cuenta', label: 'Mi cuenta', desc: 'Contraseña, dos pasos y sesiones', icon: 'user', component: AccountSettings }
       ]
     }
@@ -67,7 +69,7 @@
   const groups = $derived(
     all.map((g) => ({
       ...g,
-      items: g.items.filter((i) => (i.id !== 'pagos' || hasMercadoPago()) && (i.id !== 'sucursales' || manyBranches) && (i.id !== 'impresora' || hasPos()) && (i.id !== 'formas' || hasPos()) && (i.id !== 'catalogo' || planLimit('catalog') !== false) && (i.id !== 'fidelidad' || hasPos()))
+      items: g.items.filter((i) => (i.id !== 'pagos' || hasMercadoPago()) && (i.id !== 'sucursales' || manyBranches) && (i.id !== 'impresora' || hasPos()) && (i.id !== 'formas' || hasPos()) && (i.id !== 'catalogo' || planLimit('catalog') !== false) && (i.id !== 'trabajos' || (session.me?.bookable && planLimit('catalog') !== false)) && (i.id !== 'fidelidad' || hasPos()))
     }))
   );
 
