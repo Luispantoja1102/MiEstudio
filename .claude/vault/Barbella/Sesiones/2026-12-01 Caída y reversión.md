@@ -24,3 +24,8 @@
 - Migración `037_pay_methods.sql` (`businesses.disabled_pay_methods`). `GET/PUT /api/pay-methods` (lectura para quien cobra, cambio solo administrador). `buildSale` rechaza una forma apagada (la terminal cuenta como tarjeta; el mixto se apaga aparte; anticipos y paquetes no se apagan). Siempre queda al menos una de efectivo, tarjeta o transferencia.
 - Pantalla: Ajustes → Dinero → «Formas de pago» (`routes/panel/ajustes/formas`) y `PayDialog` ofrece solo las encendidas (`lib/pos/payMethods.js`, con prueba de Node).
 - Pendiente del punto 4: devolución parcial (toca reportes, comisiones, sellos de lealtad y existencias: necesita decisiones) y Corte X.
+
+## 2026-12-25: catálogo público, etapa 1: fotos de productos (sin commit)
+- Pedido: página pública/catálogo (solo planes Crecimiento y Pro) con productos marcados como visibles (precio, foto, agotado/en existencia), fotos de trabajos por persona (hasta 5, activable en Ajustes), botón para agendar. Etapas: 1 fotos de productos en inventario y punto de venta; 2 página pública y su sección en Ajustes; 3 fotos de trabajos del equipo.
+- Etapa 1 hecha: migración `038_media.sql` (tabla `media` genérica, `products.photo_id`); `media.go` (`POST/DELETE /api/products/{id}/photo` solo administrador, `GET /api/media/{id}` de su negocio; JPG/PNG/WebP hasta 1.4 MB, guardadas en la base de datos como MiConsultorio). Pantalla: `PhotoCrop.svelte` (recorte cuadrado a 640 px), `ProductThumb.svelte`, foto en el formulario del inventario y mosaico con foto en la pestaña Productos de Cobrar.
+- Falta: bandera `catalog` en los planes, marca «visible en el catálogo» por producto, página pública (`/catalogo/{negocio}`), Ajustes y fotos del equipo.
