@@ -7,6 +7,7 @@
   import { onMount } from 'svelte';
   import { hasMercadoPago, hasPos, planLimit, session } from '$lib/session.svelte.js';
   import Equipo from '../equipo/+page.svelte';
+  import Catalogo from './catalogo/+page.svelte';
   import Fidelidad from './fidelidad/+page.svelte';
   import Formas from './formas/+page.svelte';
   import Impresora from './impresora/+page.svelte';
@@ -32,6 +33,7 @@
       title: 'Clientes',
       items: [
         { id: 'fidelidad', label: 'Tarjeta de lealtad', desc: 'Sellos y premio para tus clientes frecuentes', icon: 'user-plus', component: Fidelidad, roles: A },
+        { id: 'catalogo', label: 'Página pública', desc: 'Catálogo de productos y botón para agendar', icon: 'globe', component: Catalogo, roles: A },
         { id: 'reserva', label: 'Reservas en línea', desc: 'Tu página, anticipos y recordatorios', icon: 'globe', component: Reserva, roles: A },
         { id: 'mensajes', label: 'Mensajes a clientes', desc: 'Cumpleaños, reactivación y encuesta', icon: 'bell', component: Mensajes, roles: A },
         { id: 'privacidad', label: 'Privacidad y ARCO', desc: 'Aviso y solicitudes de tus clientes', icon: 'shield', component: Privacidad, roles: A }
@@ -65,7 +67,7 @@
   const groups = $derived(
     all.map((g) => ({
       ...g,
-      items: g.items.filter((i) => (i.id !== 'pagos' || hasMercadoPago()) && (i.id !== 'sucursales' || manyBranches) && (i.id !== 'impresora' || hasPos()) && (i.id !== 'formas' || hasPos()) && (i.id !== 'fidelidad' || hasPos()))
+      items: g.items.filter((i) => (i.id !== 'pagos' || hasMercadoPago()) && (i.id !== 'sucursales' || manyBranches) && (i.id !== 'impresora' || hasPos()) && (i.id !== 'formas' || hasPos()) && (i.id !== 'catalogo' || planLimit('catalog') !== false) && (i.id !== 'fidelidad' || hasPos()))
     }))
   );
 

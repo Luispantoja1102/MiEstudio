@@ -16,6 +16,7 @@ type product struct {
 	MinStock   int    `json:"min_stock"` // por debajo (o igual) es «poco stock»; 0 = sin aviso
 	Barcode    string `json:"barcode"`
 	Active     bool   `json:"active"`
+	Public     bool   `json:"public"`   // se publica en el catálogo público (si el negocio lo tiene encendido)
 	PhotoID    *int64 `json:"photo_id"` // foto vigente (se pide en /api/media/{id}); null = sin foto
 }
 
@@ -54,7 +55,7 @@ func validProduct(name string, price, stock int) string {
 func (a *API) listProducts(w http.ResponseWriter, r *http.Request) {
 	p := auth.FromContext(r.Context())
 	rows, err := a.DB.Query(r.Context(),
-		`SELECT id, name, price_cents, cost_cents, stock, min_stock, barcode, active, photo_id FROM products WHERE business_id = $1 ORDER BY name`, p.BusinessID)
+		`SELECT id, name, price_cents, cost_cents, stock, min_stock, barcode, active, public, photo_id FROM products WHERE business_id = $1 ORDER BY name`, p.BusinessID)
 	if err != nil {
 		serverErr(w)
 		return
@@ -64,7 +65,7 @@ func (a *API) listProducts(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var x product
 		var cost int
-		if err := rows.Scan(&x.ID, &x.Name, &x.PriceCents, &cost, &x.Stock, &x.MinStock, &x.Barcode, &x.Active, &x.PhotoID); err != nil {
+		if err := rows.Scan(&x.ID, &x.Name, &x.PriceCents, &cost, &x.Stock, &x.MinStock, &x.Barcode, &x.Active, &x.Public, &x.PhotoID); err != nil {
 			serverErr(w)
 			return
 		}
@@ -85,6 +86,7 @@ func (a *API) createProduct(w http.ResponseWriter, r *http.Request) {
 		Stock      int    `json:"stock"`
 		MinStock   int    `json:"min_stock"`
 		Barcode    string `json:"barcode"`
+		Public     bool   `json:"public"`
 	}
 	if !decode(w, r, &req) {
 		writeErr(w, http.StatusBadRequest, "solicitud inválida")
@@ -113,8 +115,8 @@ func (a *API) createProduct(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback(ctx)
 	var id int64
 	if err := tx.QueryRow(ctx,
-		`INSERT INTO products (business_id, name, price_cents, cost_cents, stock, min_stock, barcode) VALUES ($1, $2, $3, $4, 0, $5, $6) RETURNING id`,
-		p.BusinessID, req.Name, req.PriceCents, req.CostCents, req.MinStock, req.Barcode).Scan(&id); err != nil {
+		`INSERT INTO products (business_id, name, price_cents, cost_cents, stock, min_stock, barcode, public) VALUES ($1, $2, $3, $4, 0, $5, $6, $7) RETURNING id`,
+		p.BusinessID, req.Name, req.PriceCents, req.CostCents, req.MinStock, req.Barcode, req.Public).Scan(&id); err != nil {
 		if writeBarcodeTaken(w, err) {
 			return
 		}
@@ -148,6 +150,7 @@ func (a *API) updateProduct(w http.ResponseWriter, r *http.Request) {
 		MinStock   *int    `json:"min_stock"`
 		Barcode    *string `json:"barcode"`
 		Active     *bool   `json:"active"`
+		Public     *bool   `json:"public"`
 	}
 	if !decode(w, r, &req) {
 		writeErr(w, http.StatusBadRequest, "solicitud inválida")
@@ -190,9 +193,9 @@ func (a *API) updateProduct(w http.ResponseWriter, r *http.Request) {
 	tag, err := a.DB.Exec(r.Context(),
 		`UPDATE products SET name = COALESCE($3, name), price_cents = COALESCE($4, price_cents),
 		   cost_cents = COALESCE($5, cost_cents), active = COALESCE($6, active),
-		   min_stock = COALESCE($7, min_stock), barcode = COALESCE($8, barcode)
+		   min_stock = COALESCE($7, min_stock), barcode = COALESCE($8, barcode), public = COALESCE($9, public)
 		 WHERE id = $1 AND business_id = $2`,
-		id, p.BusinessID, req.Name, req.PriceCents, req.CostCents, req.Active, req.MinStock, req.Barcode)
+		id, p.BusinessID, req.Name, req.PriceCents, req.CostCents, req.Active, req.MinStock, req.Barcode, req.Public)
 	if err != nil {
 		if writeBarcodeTaken(w, err) {
 			return

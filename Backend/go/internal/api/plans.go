@@ -28,6 +28,7 @@ type Plan struct {
 	Deposits    bool   `json:"deposits"`     // anticipos por transferencia (con comprobante) en la reserva en línea
 	DepositsMP  bool   `json:"deposits_mp"`  // anticipos con Mercado Pago
 	Terminal    bool   `json:"terminal"`     // cobro con terminal de Mercado Pago
+	Catalog     bool   `json:"catalog"`      // página pública con catálogo de productos
 	Support     string `json:"support"`
 }
 
@@ -39,9 +40,9 @@ var planCatalog = []Plan{
 	{ID: "basico", Name: "Básico", Description: "Agenda y citas, con anticipo por transferencia", PriceMonth: 350, PriceYear: 3500,
 		MaxStaff: ptr(2), MaxBranches: 1, POS: false, Deposits: true, DepositsMP: false, Terminal: false, Support: "correo"},
 	{ID: "crecimiento", Name: "Crecimiento", Description: "Todo incluido: citas, caja, ventas, anticipos y más", PriceMonth: 700, PriceYear: 7000,
-		MaxStaff: ptr(6), MaxBranches: 1, POS: true, Deposits: true, DepositsMP: true, Terminal: true, Support: "prioritario"},
+		MaxStaff: ptr(6), MaxBranches: 1, POS: true, Deposits: true, DepositsMP: true, Terminal: true, Catalog: true, Support: "prioritario"},
 	{ID: "pro", Name: "Pro", Description: "Todo, con varias sucursales y equipos grandes", PriceMonth: 1200, PriceYear: 12000,
-		MaxStaff: nil, MaxBranches: 10, POS: true, Deposits: true, DepositsMP: true, Terminal: true, Support: "dedicado"},
+		MaxStaff: nil, MaxBranches: 10, POS: true, Deposits: true, DepositsMP: true, Terminal: true, Catalog: true, Support: "dedicado"},
 }
 
 // defaultPlan es el plan tal como lo define el código, sin los ajustes de la plataforma.
@@ -58,7 +59,7 @@ func defaultPlan(id string) (Plan, bool) {
 func (a *API) plans(ctx context.Context) []Plan {
 	out := make([]Plan, len(planCatalog))
 	copy(out, planCatalog)
-	rows, err := a.DB.Query(ctx, `SELECT plan_id, description, price_month, price_year, max_staff, max_branches, pos, deposits, deposits_mp, terminal, support FROM plan_settings`)
+	rows, err := a.DB.Query(ctx, `SELECT plan_id, description, price_month, price_year, max_staff, max_branches, pos, deposits, deposits_mp, terminal, catalog, support FROM plan_settings`)
 	if err != nil {
 		return out
 	}
@@ -66,7 +67,7 @@ func (a *API) plans(ctx context.Context) []Plan {
 	for rows.Next() {
 		var id string
 		var o Plan
-		if rows.Scan(&id, &o.Description, &o.PriceMonth, &o.PriceYear, &o.MaxStaff, &o.MaxBranches, &o.POS, &o.Deposits, &o.DepositsMP, &o.Terminal, &o.Support) != nil {
+		if rows.Scan(&id, &o.Description, &o.PriceMonth, &o.PriceYear, &o.MaxStaff, &o.MaxBranches, &o.POS, &o.Deposits, &o.DepositsMP, &o.Terminal, &o.Catalog, &o.Support) != nil {
 			continue
 		}
 		for i := range out {
@@ -208,7 +209,7 @@ func (a *API) posOnly(h http.HandlerFunc) http.HandlerFunc {
 // planFeatures es lo que la interfaz necesita saber del plan para mostrar u ocultar secciones.
 func (a *API) planFeatures(ctx context.Context, bizID int64) map[string]any {
 	pl := a.planOf(ctx, a.DB, bizID)
-	return map[string]any{"pos": pl.POS, "deposits": pl.Deposits, "deposits_mp": pl.DepositsMP, "terminal": pl.Terminal, "max_branches": pl.MaxBranches, "max_staff": pl.MaxStaff, "name": pl.Name}
+	return map[string]any{"pos": pl.POS, "deposits": pl.Deposits, "deposits_mp": pl.DepositsMP, "terminal": pl.Terminal, "catalog": pl.Catalog, "max_branches": pl.MaxBranches, "max_staff": pl.MaxStaff, "name": pl.Name}
 }
 
 // publicPlans es GET /api/plans: el catálogo de planes para la página de inicio, sin datos de ningún negocio.

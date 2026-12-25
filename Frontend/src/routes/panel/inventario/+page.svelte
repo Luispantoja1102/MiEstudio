@@ -5,7 +5,7 @@
   import ProductThumb from '$lib/ProductThumb.svelte';
   import { api } from '$lib/api.js';
   import { formatDate, money, toCents, toPesos } from '$lib/format.js';
-  import { session } from '$lib/session.svelte.js';
+  import { planLimit, session } from '$lib/session.svelte.js';
   import PageHeader from '$lib/ui/PageHeader.svelte';
   import Surface from '$lib/ui/Surface.svelte';
   import DataTable from '$lib/ui/DataTable.svelte';
@@ -21,7 +21,7 @@
   const admin = session.me.role === 'admin';
   const REASON = { initial: 'Existencia inicial', purchase: 'Compra', sale: 'Venta', void: 'Venta cancelada', adjustment: 'Ajuste', loss: 'Pérdida o merma' };
   const STATE = { out: ['Agotado', 'danger'], low: ['Poco stock', 'warning'], ok: ['Disponible', 'success'], off: ['Inactivo', 'neutral'] };
-  const EMPTY = { name: '', price: '', cost: '', stock: 0, min: 0, barcode: '' };
+  const EMPTY = { name: '', price: '', cost: '', stock: 0, min: 0, barcode: '', public: false };
 
   let products = $state([]);
   let loading = $state(true);
@@ -133,7 +133,7 @@
     formOpen = true;
   }
   function startEdit(p) {
-    form = { name: p.name, price: toPesos(p.price_cents), cost: toPesos(p.cost_cents ?? 0), stock: p.stock, min: p.min_stock, barcode: p.barcode };
+    form = { name: p.name, price: toPesos(p.price_cents), cost: toPesos(p.cost_cents ?? 0), stock: p.stock, min: p.min_stock, barcode: p.barcode, public: p.public };
     resetPhoto(p.photo_id);
     editing = p.id;
     error = '';
@@ -147,7 +147,7 @@
     if (Number.isNaN(price_cents) || Number.isNaN(cost_cents)) return (error = 'Escribe precios válidos, por ejemplo 150 o 150.50');
     busy = true;
     try {
-      const body = { name: form.name, price_cents, cost_cents, min_stock: Number(form.min) || 0, barcode: form.barcode.trim() };
+      const body = { name: form.name, price_cents, cost_cents, min_stock: Number(form.min) || 0, barcode: form.barcode.trim(), public: form.public };
       let id = editing;
       if (editing === null) id = (await api('/api/products', { method: 'POST', body: { ...body, stock: Number(form.stock) } })).id;
       else await api(`/api/products/${editing}`, { method: 'PATCH', body });
@@ -269,7 +269,8 @@
             <span class="withthumb">
               <ProductThumb name={row.name} photoId={row.photo_id} />
               <span><span class="name" class:off={!row.active}>{row.name}</span>
-              {#if row.barcode}<small class="code">{row.barcode}</small>{/if}</span>
+              {#if row.barcode}<small class="code">{row.barcode}</small>{/if}
+              {#if row.public}<small class="code">En el catálogo público</small>{/if}</span>
             </span>
           {:else if column.key === 'price'}
             {money(row.price_cents)}
@@ -326,6 +327,9 @@
       {/if}
       <label class="field">Existencia mínima <input type="number" min="0" step="1" bind:value={form.min} /><span class="hint">Avisa «poco stock» cuando llegue a esta cantidad. 0 = sin aviso.</span></label>
       <label class="field">Código de barras <input bind:value={form.barcode} maxlength="64" autocomplete="off" placeholder="Opcional" /><span class="hint">Con un lector, escanéalo en Cobrar para agregarlo al ticket.</span></label>
+      {#if planLimit('catalog') !== false}
+        <label class="check"><input type="checkbox" bind:checked={form.public} /> Mostrar en el catálogo público<span class="hint">Sale con su foto y precio en tu página pública, si la tienes encendida en Ajustes.</span></label>
+      {/if}
     </div>
     {#if editing !== null}<p class="hint">Para cambiar la existencia usa «Existencia» en la lista.</p>{/if}
     <div class="actions">

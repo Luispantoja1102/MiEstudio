@@ -37,7 +37,7 @@
     notice = error = '';
     editing = p.id;
     form = { description: p.description, price_month: p.price_month, price_year: p.price_year, unlimited: p.max_staff === null, max_staff: p.max_staff ?? 6,
-      max_branches: p.max_branches, pos: p.pos, deposits: p.deposits, deposits_mp: p.deposits_mp, terminal: p.terminal, support: p.support };
+      max_branches: p.max_branches, pos: p.pos, deposits: p.deposits, deposits_mp: p.deposits_mp, terminal: p.terminal, catalog: p.catalog, support: p.support };
     tick().then(() => {
       editBox?.scrollIntoView({ block: 'start' });
       editBox?.querySelector('input')?.focus();
@@ -52,7 +52,7 @@
       await api(`/api/platform/plans/${editing}`, {
         method: 'PUT',
         body: { description: form.description, price_month: +form.price_month, price_year: +form.price_year, max_staff: form.unlimited ? null : +form.max_staff,
-          max_branches: +form.max_branches, pos: form.pos, deposits: form.deposits, deposits_mp: form.deposits_mp, terminal: form.terminal, support: form.support }
+          max_branches: +form.max_branches, pos: form.pos, deposits: form.deposits, deposits_mp: form.deposits_mp, terminal: form.terminal, catalog: form.catalog, support: form.support }
       });
       notice = 'Plan guardado. Ya se ve así en la página de inicio, en la suscripción de los negocios y en los cobros nuevos.';
       editing = null;
@@ -91,6 +91,7 @@
     { id: 'dep', label: 'Anticipo por transferencia', get: (p) => si(p.deposits) },
     { id: 'mp', label: 'Anticipo con Mercado Pago', get: (p) => si(p.deposits_mp) },
     { id: 'term', label: 'Cobro con terminal', get: (p) => si(p.terminal) },
+    { id: 'cat', label: 'Página pública con catálogo', get: (p) => si(p.catalog) },
     { id: 'sup', label: 'Soporte', get: (p) => supportLabel[p.support] ?? p.support },
     { id: 'use', label: 'Negocios en uso', get: (p) => p.businesses },
     { id: 'pay', label: 'Negocios pagando', get: (p) => p.paying },
@@ -138,6 +139,7 @@
               <label class="check"><input type="checkbox" bind:checked={form.deposits} /> Anticipos por transferencia (con comprobante)</label>
               <label class="check"><input type="checkbox" bind:checked={form.deposits_mp} /> Anticipos con Mercado Pago</label>
               <label class="check"><input type="checkbox" bind:checked={form.terminal} /> Cobro con terminal de Mercado Pago</label>
+              <label class="check"><input type="checkbox" bind:checked={form.catalog} /> Página pública con catálogo de productos</label>
             </FormSection>
             <FormSection title="Soporte">
               <label class="field">Nivel de soporte

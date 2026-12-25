@@ -5,7 +5,7 @@
   // Marco de las páginas públicas (sin sesión): encabezado y un contenedor angosto. Sin selector de tema; solo el tema que fijó el negocio.
   // brand: muestra la inicial del negocio como monograma (páginas de reserva)
   // businessTheme: tema que fijó el negocio ('auto' deja elegir a quien visita)
-  let { title = '', subtitle = '', brand = false, businessTheme = 'auto', children } = $props();
+  let { title = '', subtitle = '', brand = false, businessTheme = 'auto', wide = false, children } = $props();
   $effect(() => {
     if (businessTheme && businessTheme !== 'auto') return forceTheme(businessTheme);
   });
@@ -13,7 +13,7 @@
 
 <svelte:head><title>{title ? `${title} · Barbella` : 'Barbella'}</title></svelte:head>
 <Header />
-<main class="wrap">
+<main class="wrap" class:wide>
   {#if title && brand}
     <div class="id">
       <span class="mark" aria-hidden="true">{title.trim().charAt(0).toUpperCase()}</span>
@@ -30,6 +30,7 @@
 </main>
 
 <style>
+  .wrap.wide { max-width: 960px; }
   .wrap { width: 100%; max-width: 640px; margin: 0 auto; padding: 28px 16px 72px; }
   h1 { font-size: 1.75rem; line-height: 1.2; margin-bottom: 0.3em; overflow-wrap: anywhere; }
   .id { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 1.5rem; }
