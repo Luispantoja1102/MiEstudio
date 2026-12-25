@@ -436,6 +436,13 @@ func (a *API) buildSale(ctx context.Context, tx pgx.Tx, p *auth.Principal, req s
 	if payTotal != total+req.TipCents {
 		return 0, fail(http.StatusBadRequest, fmt.Sprintf("los pagos ($%s) deben cubrir exactamente el total más la propina ($%s)", cents(payTotal), cents(total+req.TipCents)))
 	}
+	off, err := loadDisabledPayMethods(ctx, tx, bizID)
+	if err != nil {
+		return 0, err
+	}
+	if err := checkPayMethodsOn(off, req.Payments); err != nil {
+		return 0, err
+	}
 	seenCharges := map[string]bool{}
 	var depositID int64
 	// cada canje paga una unidad de un servicio de la venta que el paquete cubre

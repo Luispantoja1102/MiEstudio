@@ -4,18 +4,16 @@
   import Icon from '$lib/Icon.svelte';
   import { api } from '$lib/api.js';
   import { money, toCents, toPesos } from '$lib/format.js';
+  import { PAY_METHODS, defaultMethod, visibleMethods } from './payMethods.js';
 
   // «Cobrar venta»: elige cómo paga el cliente lo que falta (due) y arma los pagos para /api/sales.
   // El anticipo y las sesiones de paquete ya vienen descontados en `due`; aquí solo se cobra el resto.
   // saleKey identifica la venta del ticket: el servidor la usa para retomar el cobro que ya mandó en lugar de mandar otro.
-  let { open = $bindable(false), due = 0, items = 0, branchId, saleKey, point, onpay } = $props();
+  let { open = $bindable(false), due = 0, items = 0, branchId, saleKey, point, disabled = [], onpay } = $props();
 
-  const METHODS = [
-    ['cash', 'Efectivo', 'wallet'],
-    ['card', 'Tarjeta', 'card'],
-    ['transfer', 'Transferencia', 'receipt'],
-    ['split', 'Mixto', 'percent']
-  ];
+  // solo las formas de pago que el negocio dejó encendidas en Ajustes
+  const ICONS = { cash: 'wallet', card: 'card', transfer: 'receipt', split: 'percent' };
+  const methods = $derived(visibleMethods(PAY_METHODS, disabled));
 
   let method = $state('cash');
   let received = $state('');
@@ -71,7 +69,7 @@
     wasOpen = open;
   });
   function reset() {
-    method = 'cash';
+    method = defaultMethod(PAY_METHODS, disabled);
     received = '';
     cardPart = '';
     reference = '';
@@ -232,10 +230,10 @@
       <p class="note">El anticipo o el paquete cubren la venta completa. Confirma para registrarla.</p>
     {:else}
       <div class="methods" role="radiogroup" aria-label="Forma de pago">
-        {#each METHODS as [id, label, icon]}
-          <button type="button" role="radio" aria-checked={method === id} class="method" class:on={method === id} disabled={locked} onclick={() => pick(id)}>
-            <Icon name={icon} size={20} />
-            <span>{label}</span>
+        {#each methods as m (m.id)}
+          <button type="button" role="radio" aria-checked={method === m.id} class="method" class:on={method === m.id} disabled={locked} onclick={() => pick(m.id)}>
+            <Icon name={ICONS[m.id]} size={20} />
+            <span>{m.label}</span>
           </button>
         {/each}
       </div>

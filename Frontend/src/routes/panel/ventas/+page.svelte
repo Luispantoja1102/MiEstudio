@@ -33,6 +33,7 @@
   let staff = $state([]);
   let appts = $state([]);
   let point = $state({ ok: false, message: '', code: '' });
+  let disabledMethods = $state([]); // formas de pago apagadas en Ajustes
   let cats = $state([]); // categorías de servicios
   let catPick = $state('all'); // all | none | id
   let tab = $state('services');
@@ -84,15 +85,17 @@
     ready = false;
     const branchId = branches.id;
     if (!branchId) return (ready = true);
-    const [c, s, p, a, st, pk, ct] = await Promise.all([
+    const [c, s, p, a, st, pk, ct, pm] = await Promise.all([
       api(`/api/cash/current?branch_id=${branchId}`),
       api('/api/services'),
       api('/api/products'),
       api('/api/agenda?' + new URLSearchParams({ branch_id: branchId, date: todayIn(tz) })),
       api(`/api/payments/point/status?branch_id=${branchId}`),
       api('/api/packages'),
-      api('/api/service-categories')
+      api('/api/service-categories'),
+      api('/api/pay-methods')
     ]);
+    disabledMethods = pm.disabled;
     packages = pk;
     cats = ct;
     cash = c.session;
@@ -757,7 +760,7 @@
     </div>
   </div>
 
-  <PayDialog bind:open={payOpen} due={Math.max(toPay, 0)} {items} branchId={branches.id} saleKey={token} {point} onpay={sell} />
+  <PayDialog bind:open={payOpen} due={Math.max(toPay, 0)} {items} branchId={branches.id} saleKey={token} {point} disabled={disabledMethods} onpay={sell} />
 
   <Modal bind:open={discOpen} title="Descuento">
     <form onsubmit={applyDiscount} class="mini-form">
