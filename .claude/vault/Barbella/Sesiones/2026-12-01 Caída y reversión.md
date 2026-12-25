@@ -35,3 +35,9 @@
 - `catalog.go`: `GET/PUT /api/catalog` (solo administrador, exige plan con catálogo) y públicas `GET /api/public/{slug}/catalog` y `/media/{id}` (404 si está apagada, el plan no la incluye o el negocio no está en uso; las fotos solo de productos activos y marcados; sin costo ni existencias, solo «en existencia/agotado»). Independiente de la reserva en línea; el botón «Agendar cita» sale solo si la reserva está encendida.
 - Pantalla: Ajustes → Página pública (`ajustes/catalogo`), casilla «Mostrar en el catálogo público» por producto, página `/catalogo/{negocio}`, interruptor en Planes de la plataforma.
 - Falta: etapa 3 (fotos de trabajos por persona, activable en Ajustes).
+
+## 2026-12-25: catálogo público, etapa 3: fotos de trabajos del equipo (sin commit)
+- Migración `040_works.sql` (`catalog_settings.show_team`). `works.go`: `GET/POST /api/works`, `DELETE /api/works/{id}` (`media.kind = 'work'`, hasta 5 por persona; la persona sube las suyas y el administrador las de cualquiera; solo quienes están en agenda y activos; exige plan con catálogo). `/api/me` ahora trae `bookable`.
+- Público: `team` en `GET /api/public/{slug}/catalog` (solo activos, en agenda y con al menos una foto; sin correo ni comisión; `booking_path` = `/reservar/{slug}?persona={id}` si la reserva está encendida) y las fotos por `/media/{id}`. La reserva preselecciona a la persona con `?persona=`.
+- Pantalla: `WorkPhotos.svelte`, Ajustes → Mis trabajos (quien atiende), botón «Trabajos» en Equipo (administrador), interruptor «Mostrar al equipo y sus trabajos» en Ajustes → Página pública, sección «Nuestro equipo» en `/catalogo/{negocio}`.
+- Con esto queda completo el pedido del catálogo público (etapas 1 a 3).
