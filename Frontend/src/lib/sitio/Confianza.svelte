@@ -21,7 +21,7 @@
 </section>
 
 <style>
-  .confianza { border-bottom: 1px solid var(--border); background: var(--carta); }
+  .confianza { border-bottom: 1px solid var(--linea); background: var(--carta); }
   ul { list-style: none; margin: 0 auto; display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 12px 24px; padding-top: 24px; padding-bottom: 24px; }
   li { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; color: var(--tinta); }
   svg { flex: none; fill: none; stroke: var(--bermellon); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

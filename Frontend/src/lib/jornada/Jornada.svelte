@@ -2,6 +2,7 @@
   // Landing de Barbella. El hero (Recorrido) es el video que avanza con el scroll y no se toca; después del hero va la página
   // de producto: qué es, para quién, cómo se ve por dentro, cuánto cuesta y cómo empezar. Paleta propia del oficio de la belleza.
   import '@fontsource-variable/archivo/wdth.css';
+  import '@fontsource-variable/geist/wght.css';
   import Logo from '$lib/Logo.svelte';
   import Recorrido from './Recorrido.svelte';
   import Confianza from '$lib/sitio/Confianza.svelte';
@@ -118,49 +119,62 @@
   nav a, .entrar { padding: 7px 10px; border-radius: 8px; color: var(--tinta); text-decoration: none; font-weight: 500; font-size: 0.9rem; }
   nav a:hover, .entrar:hover { color: var(--tinta); background: rgb(var(--ink-rgb) / 0.06); }
 
-  /* Ámbito claro con la paleta de Barbella: hueso y espresso como base, vino como único acento de acción,
-     rubor para superficies suaves y latón solo para detalles finos (números de paso, filetes). */
+  /* Ámbito claro: neutro limpio (no beige), tarjetas blancas con borde y sombra, vino como acento de acción.
+     Tipografía Geist para leer; el hero conserva Archivo. */
   .despues {
-    --tinta: #1f1915;            /* espresso: texto */
-    --tinta-suave: #675d55;      /* 5.6:1 sobre hueso */
-    --ink-rgb: 31 25 21;
-    --ticket: #f6f0e8;           /* hueso: fondo */
-    --ticket-rgb: 246 240 232;
-    --papel-2: #efe6da;          /* franjas */
-    --carta: #fffcf8;            /* superficies */
+    --tinta: #111114;
+    --tinta-suave: #5c5c66;      /* 6.4:1 sobre el fondo */
+    --ink-rgb: 17 17 20;
+    --ticket: #f4f4f6;           /* fondo de página */
+    --ticket-rgb: 244 244 246;
+    --papel-2: #ebebef;          /* franjas */
+    --carta: #ffffff;            /* tarjetas */
     --bermellon: #8b2e3c;        /* vino: acción (texto blanco 8.6:1) */
     --bermellon-osc: #74222f;
-    --rubor: #f3e0d9;
-    --rubor-2: #ead0c6;
-    --laton: #9a7432;
-    --salvia: #4f7563;
+    --rubor: #fbeef0;
+    --rubor-2: #f1d3d8;
+    --laton: #a07a2c;
+    --salvia: #2f7a5b;
     --ambar: #9a6a12;
-    --noche: #1b1512;            /* bloques oscuros */
-    /* tokens de la interfaz del panel, para reutilizar sus componentes */
+    --noche: #141416;
+    --linea: rgb(17 17 20 / 0.09);
+    --sombra: 0 1px 2px rgb(17 17 20 / 0.05), 0 4px 12px -2px rgb(17 17 20 / 0.06), 0 16px 40px -16px rgb(17 17 20 / 0.14);
+    --sombra-alta: 0 1px 2px rgb(17 17 20 / 0.06), 0 12px 24px -8px rgb(17 17 20 / 0.12), 0 40px 80px -24px rgb(17 17 20 / 0.28);
+    --display: 'Geist Variable', system-ui, sans-serif;
+    --texto: 'Geist Variable', system-ui, sans-serif;
+    --rotulo: 'Geist Variable', system-ui, sans-serif;
+    --ancho: 100%;
+    /* tokens de la interfaz del panel */
     --text: var(--tinta);
     --muted: var(--tinta-suave);
-    --border: rgb(var(--ink-rgb) / 0.12);
+    --border: var(--linea);
     --surface: var(--carta);
-    --surface-2: #f3ece2;
+    --surface-2: #f1f1f4;
     --radius: 12px;
     --radius-sm: 8px;
     --radius-xs: 6px;
     --accent: var(--bermellon);
     --accent-soft: var(--rubor);
 
+    font-family: var(--texto);
     background: var(--ticket);
     color: var(--tinta);
     color-scheme: light;
   }
   .despues :global(.envoltura) { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
   .despues :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .despues :global(.rotulo) { margin: 0 0 16px; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bermellon); }
-  .despues :global(.titulo) { margin: 0; font-family: var(--display); font-stretch: var(--ancho); font-weight: 700; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.04; letter-spacing: -0.025em; text-wrap: balance; }
-  .despues :global(.entrada) { margin: 20px 0 0; max-width: 58ch; font-size: 1.125rem; line-height: 1.6; color: var(--tinta-suave); text-wrap: pretty; }
-  .despues :global(.ejemplo) { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--tinta-suave); }
-  /* entrada al aparecer (acción revelar): ascenso corto y pesado, nunca con listener de scroll */
-  .despues :global(.por-ver) { opacity: 0; transform: translateY(28px); transition: opacity 800ms var(--ease) var(--retraso, 0ms), transform 800ms var(--ease) var(--retraso, 0ms); }
-  .despues :global(.por-ver.visto) { opacity: 1; transform: none; }
+  .despues :global(.rotulo) { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 4px 12px 4px 8px; border-radius: 999px; background: var(--carta); box-shadow: 0 0 0 1px var(--linea), 0 1px 2px rgb(17 17 20 / 0.05); font-size: 0.8125rem; font-weight: 500; color: var(--tinta); }
+  .despues :global(.rotulo::before) { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--bermellon); }
+  .despues :global(.titulo) { margin: 0; font-family: var(--display); font-weight: 600; font-size: clamp(2rem, 4.2vw, 3.5rem); line-height: 1.05; letter-spacing: -0.035em; text-wrap: balance; }
+  .despues :global(.entrada) { margin: 16px 0 0; max-width: 58ch; font-size: 1.125rem; line-height: 1.6; color: var(--tinta-suave); text-wrap: pretty; }
+  .despues :global(.ejemplo) { margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--tinta-suave); }
+  .despues :global(.tarjeta) { background: var(--carta); border: 1px solid var(--linea); border-radius: 20px; box-shadow: var(--sombra); }
+  .despues :global(.por-ver) { opacity: 0; transform: translateY(28px); filter: blur(6px); transition: opacity 800ms var(--ease) var(--retraso, 0ms), transform 800ms var(--ease) var(--retraso, 0ms), filter 800ms var(--ease) var(--retraso, 0ms); }
+  .despues :global(.por-ver.visto) { opacity: 1; transform: none; filter: none; }
+  .despues :global(a.btn) { font-weight: 600; border-radius: 12px; box-shadow: 0 1px 2px rgb(17 17 20 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.14); }
+  .despues :global(a.btn:hover) { transform: translateY(-1px); box-shadow: 0 6px 16px -6px rgb(139 46 60 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.14); }
+  .despues :global(a.btn-linea) { background: var(--carta); color: var(--tinta); box-shadow: 0 0 0 1px var(--linea), 0 1px 2px rgb(17 17 20 / 0.06); }
+  .despues :global(a.btn-linea:hover) { background: var(--carta); color: var(--tinta); box-shadow: 0 0 0 1px rgb(17 17 20 / 0.2), 0 6px 16px -8px rgb(17 17 20 / 0.25); }
 
   /* Botones de toda la landing */
   .jornada :global(.btn) {

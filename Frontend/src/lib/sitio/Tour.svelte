@@ -50,7 +50,7 @@
             onclick={() => elegir(i)}
             onkeydown={teclas}
           >
-            <span class="num">0{i + 1}</span>
+            <span class="orden">0{i + 1}</span>
             <span class="nom">{p.nombre}</span>
           </button>
         {/each}
@@ -131,7 +131,7 @@
                 </div>
               {:else}
                 <div class="m reportes">
-                  <div class="kpis">
+                  <div class="cifras">
                     <div><span>Vendido esta semana</span><b>$16,720</b><small class="sube">+8.4 % vs anterior</small></div>
                     <div><span>Ocupación</span><b>78.6 %</b><small>de horas disponibles</small></div>
                     <div><span>Clientes que regresan</span><b>61.3 %</b><small>en 60 días</small></div>
@@ -153,16 +153,16 @@
 </section>
 
 <style>
-  .tour { padding: clamp(64px, 9vw, 120px) 0; background: var(--papel-2); }
+  .tour { padding: clamp(64px, 9vw, 120px) 0; background: var(--carta); border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
   header { max-width: 680px; }
   .cuerpo { margin-top: 48px; display: grid; gap: 40px; }
 
-  .pestanas { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: rgb(var(--ink-rgb) / 0.05); justify-self: start; }
+  .pestanas { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--linea); justify-self: start; }
   .pestanas button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: var(--tinta-suave); font: inherit; font-size: 1rem; font-weight: 600; text-align: left; cursor: pointer; transition: background-color 300ms var(--ease), color 300ms var(--ease); }
   .pestanas button:hover { color: var(--tinta); background: rgb(var(--ink-rgb) / 0.05); }
   .pestanas button.on { color: var(--tinta); background: var(--carta); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 0.06), 0 8px 24px -16px rgb(var(--ink-rgb) / 0.4); }
-  .num { font-family: var(--rotulo); font-stretch: 80%; font-size: 0.875rem; color: var(--laton); font-variant-numeric: tabular-nums; }
-  .on .num { color: var(--bermellon); }
+  .orden { font-family: var(--rotulo); font-stretch: 80%; font-size: 0.875rem; color: var(--laton); font-variant-numeric: tabular-nums; }
+  .on .orden { color: var(--bermellon); }
 
   .panel { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 64px; align-items: center; outline: none; animation: aparecer 500ms var(--ease); }
   @keyframes aparecer { from { opacity: 0; transform: translateY(8px); } }
@@ -172,11 +172,11 @@
   .texto li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 10px; height: 10px; border-radius: 3px; background: var(--rubor-2); box-shadow: inset 0 0 0 2px var(--bermellon); }
 
   /* ventana de producto */
-  .pantalla { position: relative; padding: 8px; border-radius: 20px; background: var(--carta); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 0.06), 0 30px 60px -30px rgb(var(--ink-rgb) / 0.35); }
+  .pantalla { position: relative; padding: 8px; border-radius: 20px; background: var(--carta); border: 1px solid var(--linea); box-shadow: var(--sombra-alta); }
   .marco { display: flex; align-items: center; gap: 6px; padding: 8px 12px 12px; }
-  .punto { width: 10px; height: 10px; border-radius: 50%; background: var(--surface-2); }
+  .punto { width: 10px; height: 10px; border-radius: 50%; background: #e4e4e8; }
   .url { margin-left: 12px; font-size: 0.75rem; color: var(--tinta-suave); }
-  .m { border-radius: 12px; background: var(--ticket); padding: 16px; min-height: 340px; }
+  .m { border-radius: 12px; background: var(--ticket); border: 1px solid var(--linea); padding: 16px; min-height: 340px; }
   .pie { position: absolute; right: 20px; bottom: -28px; }
   .c1 { --c: var(--bermellon); } .c2 { --c: var(--salvia); } .c3 { --c: var(--laton); }
 
@@ -248,12 +248,12 @@
   .wa p { margin: 0; line-height: 1.45; }
 
   /* reportes */
-  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .kpis div { padding: 12px; border-radius: 12px; background: var(--carta); box-shadow: 0 0 0 1px var(--border); display: grid; gap: 2px; }
-  .kpis span { font-size: 0.75rem; color: var(--tinta-suave); }
-  .kpis b { font-family: var(--display); font-stretch: var(--ancho); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-  .kpis small { font-size: 0.6875rem; color: var(--tinta-suave); }
-  .kpis small.sube { color: var(--salvia); font-weight: 600; }
+  .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cifras div { padding: 12px; border-radius: 12px; background: var(--carta); box-shadow: 0 0 0 1px var(--border); display: grid; gap: 2px; }
+  .cifras span { font-size: 0.75rem; color: var(--tinta-suave); }
+  .cifras b { font-family: var(--display); font-stretch: var(--ancho); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .cifras small { font-size: 0.6875rem; color: var(--tinta-suave); }
+  .cifras small.sube { color: var(--salvia); font-weight: 600; }
   .barras { margin-top: 16px; height: 200px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; align-items: end; padding: 12px; border-radius: 12px; background: var(--carta); box-shadow: 0 0 0 1px var(--border); }
   .b { height: 100%; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 4px; }
   .b i { width: 100%; max-width: 40px; align-self: end; border-radius: 6px; background: var(--rubor-2); }
@@ -274,7 +274,7 @@
     .ahora { left: 38px; top: calc(28px + var(--y) * 72px); }
     .ahora span { left: -38px; }
     .cita { padding: 4px 5px; font-size: 0.6875rem; }
-    .kpis { grid-template-columns: 1fr; }
+    .cifras { grid-template-columns: 1fr; }
     .barras { height: 160px; gap: 6px; }
   }
   @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }

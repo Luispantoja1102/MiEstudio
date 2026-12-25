@@ -5,13 +5,15 @@
 </script>
 
 <section class="final" aria-labelledby="t-final">
-  <div class="envoltura" use:revelar>
+  <div class="envoltura">
+  <div class="caja" use:revelar>
     <h2 id="t-final" class="titulo">Mañana abres con la agenda llena.</h2>
     <p class="entrada">Crea tu cuenta, da de alta tus servicios y comparte tu enlace hoy mismo. 14 días con todo incluido, sin tarjeta.</p>
     <div class="acciones">
       <a class="btn" href="/registro">Crear mi cuenta gratis</a>
       <a class="link" href="/login">Ya tengo cuenta</a>
     </div>
+  </div>
   </div>
 </section>
 
@@ -29,9 +31,10 @@
 </footer>
 
 <style>
-  .final { padding: clamp(80px, 12vw, 160px) 0; background: var(--bermellon); color: #fff; --tinta: #fff; }
-  .final .envoltura .titulo { max-width: 14ch; font-size: clamp(2.5rem, 6vw, 4.5rem); }
-  .final .envoltura .entrada { color: rgb(255 255 255 / 0.85); }
+  .final { padding: clamp(48px, 8vw, 96px) 0; background: var(--carta); }
+  .caja { position: relative; overflow: hidden; padding: clamp(40px, 7vw, 96px); border-radius: 28px; background: var(--bermellon); color: #fff; --tinta: #fff; box-shadow: var(--sombra-alta), inset 0 1px 0 rgb(255 255 255 / 0.12); }
+  .final .caja .titulo { max-width: 14ch; font-size: clamp(2.25rem, 5.5vw, 4rem); color: #fff; }
+  .final .caja .entrada { color: rgb(255 255 255 / 0.85); }
   .acciones { margin-top: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; }
   .final .acciones .btn { background: #fff; color: var(--bermellon); }
   .final .acciones .btn:hover { background: var(--rubor); }

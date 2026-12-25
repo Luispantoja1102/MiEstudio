@@ -52,7 +52,7 @@
     <div class="planes" use:revelar={{ retraso: 100 }}>
       {#each plans as p (p.id)}
         <article class="plan" class:fuerte={fuerte(p)} aria-label="Plan {p.name}">
-          {#if fuerte(p)}<span class="marca">Recomendado para salones con equipo</span>{/if}
+          {#if fuerte(p)}<span class="marca">El más elegido por salones</span>{/if}
           <h3>{p.name}</h3>
           <p class="desc">{p.description}</p>
           <p class="precio">
@@ -75,20 +75,19 @@
   .precios { padding: clamp(64px, 9vw, 120px) 0; }
   .cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px; }
   .cab > div:first-child { max-width: 680px; }
-  .periodo { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-2); }
+  .periodo { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--linea); }
   .periodo button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-suave); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 300ms var(--ease), color 300ms var(--ease); }
   .periodo button.on { background: var(--carta); color: var(--tinta); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 0.1); }
   .periodo span { font-size: 0.75rem; color: var(--salvia); }
 
-  .planes { margin-top: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 20px; background: var(--carta); box-shadow: 0 0 0 1px var(--border); overflow: hidden; }
-  .plan { position: relative; display: grid; grid-template-rows: auto auto auto auto 1fr auto; padding: 40px 24px 24px; }
-  .plan + .plan { box-shadow: inset 1px 0 0 var(--border); }
-  .plan.fuerte { background: var(--rubor); box-shadow: inset 0 3px 0 var(--bermellon); }
-  .marca { position: absolute; top: 14px; left: 24px; right: 24px; font-size: 0.75rem; font-weight: 600; color: var(--bermellon); }
-  h3 { margin: 0; font-family: var(--display); font-stretch: var(--ancho); font-size: 1.5rem; letter-spacing: -0.015em; }
+  .planes { margin-top: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  .plan { position: relative; display: grid; grid-template-rows: auto auto auto auto 1fr auto; padding: 24px; border-radius: 20px; background: var(--carta); border: 1px solid var(--linea); box-shadow: var(--sombra); }
+  .plan.fuerte { background: #17171a; color: #f4f4f5; border-color: #17171a; box-shadow: var(--sombra-alta); --tinta-suave: #a1a1aa; --ink-rgb: 244 244 245; --salvia: #6fcf9f; }
+  .marca { position: absolute; top: -12px; left: 24px; padding: 4px 10px; border-radius: 999px; background: var(--bermellon); color: #fff; font-size: 0.75rem; font-weight: 600; box-shadow: 0 4px 12px -4px rgb(139 46 60 / 0.6); }
+  h3 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
   .desc { margin: 8px 0 0; min-height: 3em; font-size: 0.875rem; line-height: 1.5; color: var(--tinta-suave); }
   .precio { margin: 24px 0 0; display: flex; align-items: baseline; gap: 4px; }
-  .precio b { font-family: var(--display); font-stretch: var(--ancho); font-size: 2.25rem; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .precio b { font-family: var(--display); font-stretch: var(--ancho); font-size: 2.25rem; font-weight: 600; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
   .precio span { color: var(--tinta-suave); }
   .nota { margin: 6px 0 0; font-size: 0.8125rem; color: var(--tinta-suave); }
   ul { list-style: none; margin: 24px 0; padding: 0; display: grid; gap: 10px; align-content: start; font-size: 0.875rem; }
@@ -96,16 +95,13 @@
   li::before { content: ''; position: absolute; left: 0; top: 0.45em; width: 12px; height: 7px; border-left: 2px solid var(--salvia); border-bottom: 2px solid var(--salvia); transform: rotate(-45deg) translate(1px, -1px); }
   li.no { color: rgb(var(--ink-rgb) / 0.4); }
   li.no::before { width: 10px; height: 0; border-left: 0; border-bottom: 2px solid rgb(var(--ink-rgb) / 0.3); transform: none; top: 0.65em; }
-  .plan :global(.btn) { width: 100%; min-height: 48px; }
+  .plan a.btn { width: 100%; min-height: 48px; }
+  .plan.fuerte a.btn { background: #fff; color: var(--bermellon); }
   @media (max-width: 1060px) {
-    .planes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .plan:nth-child(3) { box-shadow: inset 0 1px 0 var(--border); }
-    .plan:nth-child(4) { box-shadow: inset 1px 0 0 var(--border), inset 0 1px 0 var(--border); }
-    .plan.fuerte { box-shadow: inset 0 3px 0 var(--bermellon); }
+    .planes { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 24px; }
   }
   @media (max-width: 620px) {
     .planes { grid-template-columns: 1fr; }
-    .plan + .plan, .plan:nth-child(3), .plan:nth-child(4) { box-shadow: inset 0 1px 0 var(--border); }
     .desc { min-height: 0; }
   }
 </style>
