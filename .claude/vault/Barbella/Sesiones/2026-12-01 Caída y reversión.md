@@ -19,3 +19,8 @@
 - `action_required` pasa a `review` y se ve en Caja; un pago aprobado antes de cerrarse la orden se acepta tras una segunda revisión (5 s). `mpCall` ya no pisa la clave de idempotencia que se le pasa.
 - `PayDialog`: manda `sale_key`, espera 4 min (+90 s si ya está en la terminal) y muestra avisos. Se eliminó `chargeMemory.js` (el servidor lo hace mejor).
 - Probado con pruebas nuevas (`mp_robust_test.go`), batería completa, actualización con datos y revisión en pantalla con Mercado Pago simulado. Sin terminal real. Si se recarga la página con un cobro ya aprobado, el ticket nuevo no sabe de él: queda en la lista de Caja.
+
+## 2026-12-25: formas de pago configurables (punto 4a, sin commit)
+- Migración `037_pay_methods.sql` (`businesses.disabled_pay_methods`). `GET/PUT /api/pay-methods` (lectura para quien cobra, cambio solo administrador). `buildSale` rechaza una forma apagada (la terminal cuenta como tarjeta; el mixto se apaga aparte; anticipos y paquetes no se apagan). Siempre queda al menos una de efectivo, tarjeta o transferencia.
+- Pantalla: Ajustes → Dinero → «Formas de pago» (`routes/panel/ajustes/formas`) y `PayDialog` ofrece solo las encendidas (`lib/pos/payMethods.js`, con prueba de Node).
+- Pendiente del punto 4: devolución parcial (toca reportes, comisiones, sellos de lealtad y existencias: necesita decisiones) y Corte X.
