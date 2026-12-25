@@ -16,6 +16,7 @@ type product struct {
 	MinStock   int    `json:"min_stock"` // por debajo (o igual) es «poco stock»; 0 = sin aviso
 	Barcode    string `json:"barcode"`
 	Active     bool   `json:"active"`
+	PhotoID    *int64 `json:"photo_id"` // foto vigente (se pide en /api/media/{id}); null = sin foto
 }
 
 // validStock revisa la existencia mínima y el código de barras (único por negocio; vacío = sin código).
@@ -53,7 +54,7 @@ func validProduct(name string, price, stock int) string {
 func (a *API) listProducts(w http.ResponseWriter, r *http.Request) {
 	p := auth.FromContext(r.Context())
 	rows, err := a.DB.Query(r.Context(),
-		`SELECT id, name, price_cents, cost_cents, stock, min_stock, barcode, active FROM products WHERE business_id = $1 ORDER BY name`, p.BusinessID)
+		`SELECT id, name, price_cents, cost_cents, stock, min_stock, barcode, active, photo_id FROM products WHERE business_id = $1 ORDER BY name`, p.BusinessID)
 	if err != nil {
 		serverErr(w)
 		return
@@ -63,7 +64,7 @@ func (a *API) listProducts(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var x product
 		var cost int
-		if err := rows.Scan(&x.ID, &x.Name, &x.PriceCents, &cost, &x.Stock, &x.MinStock, &x.Barcode, &x.Active); err != nil {
+		if err := rows.Scan(&x.ID, &x.Name, &x.PriceCents, &cost, &x.Stock, &x.MinStock, &x.Barcode, &x.Active, &x.PhotoID); err != nil {
 			serverErr(w)
 			return
 		}

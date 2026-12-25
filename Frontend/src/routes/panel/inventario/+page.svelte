@@ -1,6 +1,8 @@
 <script>
   import { onMount } from 'svelte';
   import Modal from '$lib/Modal.svelte';
+  import PhotoCrop from '$lib/PhotoCrop.svelte';
+  import ProductThumb from '$lib/ProductThumb.svelte';
   import { api } from '$lib/api.js';
   import { formatDate, money, toCents, toPesos } from '$lib/format.js';
   import { session } from '$lib/session.svelte.js';
@@ -36,6 +38,37 @@
   let formOpen = $state(false);
   let editing = $state(null);
   let form = $state({ ...EMPTY });
+
+  // foto: lo elegido se sube al guardar (el producto nuevo aún no tiene id)
+  let photoFile = $state(null); // archivo que se está encuadrando
+  let photoBlob = $state(null); // foto ya encuadrada, pendiente de subir
+  let photoPreview = $state(''); // vista previa de photoBlob
+  let currentPhoto = $state(null); // foto que ya tiene el producto
+  let dropPhoto = $state(false); // quitar la que tiene
+  function pickPhoto(e) {
+    photoFile = e.currentTarget.files?.[0] ?? null;
+    e.currentTarget.value = '';
+  }
+  function photoDone(blob) {
+    photoFile = null;
+    photoBlob = blob;
+    dropPhoto = false;
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    photoPreview = URL.createObjectURL(blob);
+  }
+  function resetPhoto(current = null) {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    photoFile = photoBlob = null;
+    photoPreview = '';
+    dropPhoto = false;
+    currentPhoto = current;
+  }
+  function removePhoto() {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    photoBlob = null;
+    photoPreview = '';
+    dropPhoto = currentPhoto !== null;
+  }
 
   // existencia
   let stockOpen = $state(false);
@@ -94,12 +127,14 @@
   // ── alta y edición
   function startNew() {
     form = { ...EMPTY };
+    resetPhoto();
     editing = null;
     error = '';
     formOpen = true;
   }
   function startEdit(p) {
     form = { name: p.name, price: toPesos(p.price_cents), cost: toPesos(p.cost_cents ?? 0), stock: p.stock, min: p.min_stock, barcode: p.barcode };
+    resetPhoto(p.photo_id);
     editing = p.id;
     error = '';
     formOpen = true;
@@ -113,8 +148,23 @@
     busy = true;
     try {
       const body = { name: form.name, price_cents, cost_cents, min_stock: Number(form.min) || 0, barcode: form.barcode.trim() };
-      if (editing === null) await api('/api/products', { method: 'POST', body: { ...body, stock: Number(form.stock) } });
+      let id = editing;
+      if (editing === null) id = (await api('/api/products', { method: 'POST', body: { ...body, stock: Number(form.stock) } })).id;
       else await api(`/api/products/${editing}`, { method: 'PATCH', body });
+      // el producto ya quedó guardado; si la foto falla, se avisa sin perder lo demás
+      try {
+        if (photoBlob) {
+          const fd = new FormData();
+          fd.append('file', photoBlob, 'foto.jpg');
+          await api(`/api/products/${id}/photo`, { method: 'POST', body: fd });
+        } else if (dropPhoto) await api(`/api/products/${id}/photo`, { method: 'DELETE' });
+      } catch (err) {
+        await load();
+        editing = id;
+        currentPhoto = products.find((x) => x.id === id)?.photo_id ?? null;
+        photoBlob = null;
+        return (error = 'El producto se guardó, pero la foto no: ' + err.message);
+      }
       formOpen = false;
       await load();
     } catch (err) {
@@ -216,8 +266,11 @@
       <DataTable caption="Productos y existencias" {columns} rows={shown.slice(0, limit)}>
         {#snippet cell({ row, column })}
           {#if column.key === 'name'}
-            <span class="name" class:off={!row.active}>{row.name}</span>
-            {#if row.barcode}<small class="code">{row.barcode}</small>{/if}
+            <span class="withthumb">
+              <ProductThumb name={row.name} photoId={row.photo_id} />
+              <span><span class="name" class:off={!row.active}>{row.name}</span>
+              {#if row.barcode}<small class="code">{row.barcode}</small>{/if}</span>
+            </span>
           {:else if column.key === 'price'}
             {money(row.price_cents)}
             {#if row.cost_cents !== undefined}<small class="code">costo {money(row.cost_cents)}</small>{/if}
@@ -254,6 +307,16 @@
 <Modal bind:open={formOpen} title={editing === null ? 'Nuevo producto' : 'Editar producto'}>
   <form onsubmit={save}>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
+    <div class="photo">
+      <ProductThumb name={form.name} src={photoPreview || (dropPhoto ? null : currentPhoto ? `/api/media/${currentPhoto}` : null)} size={96} />
+      <div class="photo-acts">
+        <label class="btn ghost sm filebtn">{photoBlob || (currentPhoto && !dropPhoto) ? 'Cambiar foto' : 'Agregar foto'}
+          <input type="file" accept="image/jpeg,image/png,image/webp" onchange={pickPhoto} />
+        </label>
+        {#if photoBlob || (currentPhoto && !dropPhoto)}<button type="button" class="btn ghost sm" onclick={removePhoto}>Quitar foto</button>{/if}
+        <span class="hint">Opcional. Sale en el punto de venta y, si lo activas, en tu catálogo público.</span>
+      </div>
+    </div>
     <div class="form-grid">
       <label class="field">Nombre <input bind:value={form.name} required /></label>
       <label class="field">Precio de venta (MXN) <input inputmode="decimal" bind:value={form.price} placeholder="120.00" required /></label>
@@ -271,6 +334,8 @@
     </div>
   </form>
 </Modal>
+
+<PhotoCrop file={photoFile} ondone={photoDone} oncancel={() => (photoFile = null)} />
 
 <Modal bind:open={stockOpen} title={target ? `Existencia · ${target.name}` : 'Existencia'}>
   {#if target}
@@ -310,6 +375,13 @@
 <style>
   .notice { margin-bottom: 16px; }
   .name { display: inline-block; min-width: 150px; font-weight: 600; }
+  .withthumb { display: flex; align-items: center; gap: 12px; }
+  .photo { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .photo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .photo-acts .hint { flex-basis: 100%; margin: 0; }
+  .filebtn { position: relative; display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+  .filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .filebtn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   :global(.search input[type='search']) { padding-left: 38px !important; }
   .name.off { color: var(--muted); }
   .code { display: block; color: var(--muted); font-size: 0.8rem; }

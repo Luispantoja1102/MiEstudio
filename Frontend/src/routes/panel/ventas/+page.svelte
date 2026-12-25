@@ -16,6 +16,7 @@
   import { branches, loadBranches } from '$lib/branch.svelte.js';
   import { fmtTime, todayIn } from '$lib/time.js';
   import { session } from '$lib/session.svelte.js';
+  import ProductThumb from '$lib/ProductThumb.svelte';
   import { page } from '$app/state';
 
   const tz = session.me.business.timezone || 'America/Tijuana';
@@ -513,6 +514,7 @@
             </p>
             {#each results as x, i (x.kind + x.id)}
               <button type="button" class="item" class:active={i === hit} role="option" aria-selected={i === hit} disabled={isOut(x)} onclick={() => pick(x)}>
+                {#if x.kind === 'product'}<ProductThumb name={x.name} photoId={x.photo_id} size={44} />{/if}
                 <span class="grow">
                   <b>{x.name}</b>
                   <small>{x.kind === 'service' ? `Servicio · ${x.duration_min} min` : x.kind === 'product' ? (x.stock < 1 ? 'Producto · agotado' : `Producto · ${x.stock} en existencia`) + (x.barcode ? ` · ${x.barcode}` : '') : `Paquete · ${x.sessions} sesiones`}</small>
@@ -575,10 +577,11 @@
               {/each}
             </div>
           {:else}
-            <div class="items">
+            <div class="items" class:tiles={tab === 'products'}>
               {#each shown as it (it.id)}
                 {@const kind = tab === 'services' ? 'service' : 'product'}
-                <button type="button" class="item" disabled={tab === 'products' && it.stock < 1} onclick={() => (tab === 'services' ? addService(it) : addProduct(it))}>
+                <button type="button" class="item" class:tile={tab === 'products'} disabled={tab === 'products' && it.stock < 1} onclick={() => (tab === 'services' ? addService(it) : addProduct(it))}>
+                  {#if tab === 'products'}<ProductThumb name={it.name} photoId={it.photo_id} fill />{/if}
                   <span class="grow">
                     <b>{it.name}</b>
                     <small class:low={tab === 'products' && it.stock < 1}>{tab === 'products' ? (it.stock < 1 ? 'Agotado' : `${it.stock} en existencia`) : `${it.duration_min} min`}</small>
@@ -826,6 +829,12 @@
   .none-box p { margin: 0; }
   .items { display: grid; }
   .items .head { margin: 0 0 4px; }
+  /* productos: mosaico con foto, como en MiTiendita */
+  .items.tiles { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 10px; }
+  .item.tile { flex-direction: column; align-items: stretch; gap: 6px; padding: 0 0 10px; min-height: 0; text-align: left; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); position: relative; }
+  .item.tile:last-child { border-bottom: 1px solid var(--border); }
+  .item.tile .grow, .item.tile .price { padding: 0 10px; }
+  .item.tile .in-ticket { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
   .item {
     display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px; text-align: left; font: inherit; color: var(--text);
     background: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; cursor: pointer;
