@@ -29,3 +29,9 @@
 - Pedido: página pública/catálogo (solo planes Crecimiento y Pro) con productos marcados como visibles (precio, foto, agotado/en existencia), fotos de trabajos por persona (hasta 5, activable en Ajustes), botón para agendar. Etapas: 1 fotos de productos en inventario y punto de venta; 2 página pública y su sección en Ajustes; 3 fotos de trabajos del equipo.
 - Etapa 1 hecha: migración `038_media.sql` (tabla `media` genérica, `products.photo_id`); `media.go` (`POST/DELETE /api/products/{id}/photo` solo administrador, `GET /api/media/{id}` de su negocio; JPG/PNG/WebP hasta 1.4 MB, guardadas en la base de datos como MiConsultorio). Pantalla: `PhotoCrop.svelte` (recorte cuadrado a 640 px), `ProductThumb.svelte`, foto en el formulario del inventario y mosaico con foto en la pestaña Productos de Cobrar.
 - Falta: bandera `catalog` en los planes, marca «visible en el catálogo» por producto, página pública (`/catalogo/{negocio}`), Ajustes y fotos del equipo.
+
+## 2026-12-25: catálogo público, etapa 2 (sin commit)
+- Migración `039_catalog.sql`: `plan_settings.catalog`, `products.public`, tabla `catalog_settings`. Bandera `catalog` del plan: Crecimiento y Pro (editable en Plataforma → Planes).
+- `catalog.go`: `GET/PUT /api/catalog` (solo administrador, exige plan con catálogo) y públicas `GET /api/public/{slug}/catalog` y `/media/{id}` (404 si está apagada, el plan no la incluye o el negocio no está en uso; las fotos solo de productos activos y marcados; sin costo ni existencias, solo «en existencia/agotado»). Independiente de la reserva en línea; el botón «Agendar cita» sale solo si la reserva está encendida.
+- Pantalla: Ajustes → Página pública (`ajustes/catalogo`), casilla «Mostrar en el catálogo público» por producto, página `/catalogo/{negocio}`, interruptor en Planes de la plataforma.
+- Falta: etapa 3 (fotos de trabajos por persona, activable en Ajustes).
