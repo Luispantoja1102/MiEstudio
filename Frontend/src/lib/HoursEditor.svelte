@@ -1,4 +1,5 @@
 <script>
+  import Icon from '$lib/Icon.svelte';
   import { onMount } from 'svelte';
   import { api } from '$lib/api.js';
   import { WEEKDAYS } from '$lib/time.js';
@@ -71,7 +72,7 @@
                     <select bind:value={b.branch_id} aria-label="Sucursal {WEEKDAYS[d]}">{#each branches as br (br.id)}<option value={br.id}>{br.name}</option>{/each}</select>
                   {/if}
                   {#if days[d].blocks.length > 1}
-                    <button class="btn ghost sm" onclick={() => days[d].blocks.splice(i, 1)} aria-label="Quitar tramo de {WEEKDAYS[d]}">Quitar</button>
+                    <button type="button" class="icon-btn" onclick={() => days[d].blocks.splice(i, 1)} aria-label="Quitar tramo de {WEEKDAYS[d]}"><Icon name="x" size={18} /></button>
                   {/if}
                 </div>
               {/each}
@@ -90,15 +91,15 @@
 </div>
 
 <style>
-  .hours { margin-top: 16px; padding: 20px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .hours { margin-top: 24px; }
   h4 { margin: 0 0 8px; font-size: 1rem; }
-  .week { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 16px; margin: 12px 0; }
-  .day { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .week { margin: 8px 0 12px; }
+  .day { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
   .day:last-child { border-bottom: 0; }
   .blocks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; }
-  .block { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .block { display: flex; align-items: center; gap: 8px; }
   .block input, .block select { width: auto; margin: 0; min-height: 44px; }
   .to { color: var(--muted); }
   .rest .day-name { color: var(--muted); }
-  @media (max-width: 520px) { .block { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); width: 100%; } .block select, .block .btn { grid-column: 1 / -1; width: 100%; } .block input { width: 100%; min-width: 0; } .day { grid-template-columns: 1fr; gap: 0; } .hours { padding: 14px; } }
+  @media (max-width: 520px) { .block { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; width: 100%; } .block select { grid-column: 1 / -1; width: 100%; } .block input { width: 100%; min-width: 0; } .day { grid-template-columns: 1fr; gap: 0; } }
 </style>

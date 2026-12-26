@@ -2,7 +2,7 @@
   import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import { api } from '$lib/api.js';
-  import InlineNotice from '$lib/ui/InlineNotice.svelte';
+  import Ajuste from '$lib/Ajuste.svelte';
 
   // Calendario privado: tus citas aparecen en Google Calendar (u otro calendario) al suscribirte a esta dirección.
   // Es de un solo sentido: Barbella publica tus citas y nunca lee tu calendario.
@@ -41,44 +41,26 @@
   }
 </script>
 
-<section class="card sec">
-  <h2>Calendario de citas {#if feed.enabled}<span class="badge">Activo</span>{:else}<span class="badge muted">Apagado</span>{/if}</h2>
-  <p class="meta">Mira tus citas en Google Calendar, junto con el resto de tu día. Solo salen tus citas; Barbella nunca lee tu calendario.</p>
-
-  {#if error}<InlineNotice tone="danger" message={error} />{/if}
-
+<Ajuste title="Citas en Google Calendar" value={feed.enabled ? 'Encendido' : 'Apagado'}>
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if !feed.enabled}
-    <button class="btn" disabled={busy} onclick={() => send('enable', false)}>{busy ? 'Activando…' : 'Activar mi calendario'}</button>
+    <p class="ayuda">Mira tus citas junto con el resto de tu día. Barbella nunca lee tu calendario.</p>
+    <button class="btn" disabled={busy} onclick={() => send('enable', false)}>{busy ? 'Activando…' : 'Activar'}</button>
   {:else}
     <label class="field">Dirección de tu calendario
-      <span class="row">
-        <input readonly value={url} onfocus={(e) => e.currentTarget.select()} aria-label="Dirección de tu calendario" />
-        <button class="btn ghost" onclick={copy}>{copied ? 'Copiada ✓' : 'Copiar'}</button>
-      </span>
+      <span class="row"><input readonly value={url} onfocus={(e) => e.currentTarget.select()} aria-label="Dirección de tu calendario" /><button type="button" class="btn ghost" onclick={copy}>{copied ? 'Copiada' : 'Copiar'}</button></span>
+      <span class="hint">Cópiala y pégala en <a href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener">Google Calendar → Desde URL</a>. Google puede tardar unas horas en mostrar cambios.</span>
     </label>
-    <ol class="steps">
-      <li>Copia la dirección.</li>
-      <li>En Google Calendar abre <a href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener">Otros calendarios → Desde URL</a> y pégala.</li>
-      <li>Tus citas aparecen en unos minutos y se actualizan solas (Google tarda hasta unas horas en refrescar).</li>
-    </ol>
-    {#if local}<p class="meta">Estás en un servidor local: Google Calendar solo puede leer la dirección cuando Barbella está publicado en internet.</p>{/if}
-    <label class="check">
-      <input type="checkbox" role="switch" checked={feed.show_names} disabled={busy} onchange={(e) => send('enable', e.currentTarget.checked)} />
-      Mostrar el nombre y teléfono de mis clientes en los eventos
-    </label>
-    <p class="meta">Apagado, cada evento dice solo «Cita · servicio». Prende esta opción solo si tu calendario es privado: la dirección la puede leer cualquiera que la tenga.</p>
+    {#if local}<p class="ayuda">En un servidor local Google no puede leer esta dirección.</p>{/if}
+    <label class="interruptor"><span><b>Mostrar nombre y teléfono del cliente</b><small>Enciéndelo solo si tu calendario es privado.</small></span><input type="checkbox" role="switch" checked={feed.show_names} disabled={busy} onchange={(e) => send('enable', e.currentTarget.checked)} /></label>
     <div class="form-actions">
       <button class="btn ghost" disabled={busy} onclick={rotate}>Cambiar dirección</button>
-      <button class="btn ghost" disabled={busy} onclick={() => send('disable')}>Apagar calendario</button>
+      <button class="btn quiet" disabled={busy} onclick={() => send('disable')}>Apagar</button>
     </div>
   {/if}
-</section>
+</Ajuste>
 
 <style>
-  .sec { margin-bottom: 1rem; }
-  h2 { font-size: 1.125rem; margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .row { display: flex; gap: 8px; align-items: center; }
-  .row input { flex: 1; min-width: 0; margin: 0; font-size: 0.85rem; }
-  .steps { margin: 0.5rem 0 1rem; padding-left: 1.2rem; display: grid; gap: 4px; font-size: 0.92rem; }
-  .check { min-height: 44px; display: flex; align-items: center; gap: 10px; margin: 0.75rem 0 0.25rem; font-size: 0.92rem; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 0.4rem; }
+  .row input { flex: 1; min-width: 0; margin: 0; }
 </style>

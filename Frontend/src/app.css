@@ -504,3 +504,17 @@ button.renglon { cursor: pointer; }
 .renglon b { font-weight: 600; overflow-wrap: anywhere; }
 .renglon small { display: block; color: var(--muted); font-size: 0.875rem; line-height: 1.4; }
 .renglon .der { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Ajustes: hoja de renglones (lib/Ajuste.svelte). La línea gruesa es la misma de la agenda. */
+.hoja { max-width: 60rem; border-top: 3px solid var(--ink-line, var(--text)); }
+.hoja .hoja { display: contents; }
+.hoja .ayuda { max-width: 62ch; margin: 0 0 16px; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
+.hoja .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.hoja textarea { width: 100%; resize: vertical; }
+.hoja .interruptor { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 48px; padding: 8px 0; cursor: pointer; }
+.hoja .interruptor + :not(.interruptor) { margin-top: 12px; }
+.hoja .interruptor b, .opcion b { display: block; font-size: 0.9375rem; font-weight: 500; }
+.hoja .interruptor small, .opcion small { display: block; color: var(--muted); font-size: 0.875rem; line-height: 1.4; }
+.opcion { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; cursor: pointer; }
+.opcion input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
+.opcion:has(:disabled) { opacity: 0.55; cursor: not-allowed; }

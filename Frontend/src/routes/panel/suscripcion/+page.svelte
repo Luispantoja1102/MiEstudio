@@ -6,10 +6,7 @@
   import { api } from '$lib/api.js';
   import { BILLING, PAY_METHODS, formatDay, money, pesos, plural } from '$lib/format.js';
   import { loadSession, session } from '$lib/session.svelte.js';
-  import PageHeader from '$lib/ui/PageHeader.svelte';
-  import Surface from '$lib/ui/Surface.svelte';
-  import MetricCard from '$lib/ui/MetricCard.svelte';
-  import StatusBadge from '$lib/ui/StatusBadge.svelte';
+  import Ajuste from '$lib/Ajuste.svelte';
   import DataTable from '$lib/ui/DataTable.svelte';
   import SegmentedControl from '$lib/ui/SegmentedControl.svelte';
   import InlineNotice from '$lib/ui/InlineNotice.svelte';
@@ -50,7 +47,7 @@
         checking = false;
         notice = '¡Listo! Recibimos tu pago y tu suscripción está vigente.';
         await Promise.all([load(), loadSession()]);
-        history.replaceState(null, '', '/panel/suscripcion');
+        history.replaceState(null, '', '?s=suscripcion');
         return;
       }
     } catch (e) {
@@ -74,14 +71,14 @@
         checking = false;
         notice = '¡Listo! Autorizaste el cobro automático. Mercado Pago cobrará cada mes y tu suscripción se renovará sola.';
         await Promise.all([load(), loadSession()]);
-        history.replaceState(null, '', '/panel/suscripcion');
+        history.replaceState(null, '', '?s=suscripcion');
         return;
       }
       if (c.status === 'cancelled') {
         checking = false;
         notice = 'La suscripción no se completó. Puedes intentarlo de nuevo cuando quieras.';
         await load();
-        history.replaceState(null, '', '/panel/suscripcion');
+        history.replaceState(null, '', '?s=suscripcion');
         return;
       }
     } catch (e) {
@@ -141,7 +138,6 @@
 
   const lim = (n) => (n === null ? 'Sin límite' : n);
   const state = $derived(b ? BILLING[b.billing_state] : ['', '']);
-  const TONE = { trialing: 'info', active: 'success', trial_expired: 'danger', past_due: 'danger', suspended: 'danger', pending: 'warning' };
   const yn = (v) => (v ? 'Sí' : 'No');
   const FEATURES = [
     { id: 'staff', label: 'Personas en agenda', get: (p) => lim(p.max_staff) },
@@ -171,107 +167,48 @@
   const sub = $derived(b?.subscription ?? null);
   const subOn = $derived(sub?.status === 'authorized');
   const nextCharge = $derived(b ? (b.billing_state === 'trialing' ? b.trial_ends_at : b.current_period_end) : null);
+  const vigencia = $derived.by(() => {
+    if (!b) return '';
+    if (b.billing_state === 'trialing') return `prueba gratis hasta el ${formatDay(b.trial_ends_at)}`;
+    if (b.billing_state === 'trial_expired') return `la prueba terminó el ${formatDay(b.trial_ends_at)}`;
+    if (b.billing_state === 'past_due') return `venció el ${formatDay(b.current_period_end)}; tienes ${plural(b.grace_days, 'día', 'días')} de gracia`;
+    return b.current_period_end ? `vigente hasta el ${formatDay(b.current_period_end)}` : 'activo sin vencimiento';
+  });
+  const deTope = (n, max, uno, varios) => (max === null ? plural(n, uno, varios) : `${n} de ${plural(max, uno, varios)}`);
+  const pasado = $derived(b && ((b.plan.max_staff !== null && b.usage.staff > b.plan.max_staff) || b.usage.branches > b.plan.max_branches));
+  const planDe = $derived(b?.plans.find((x) => x.id === sub?.plan)?.name ?? sub?.plan);
 </script>
 
-<PageHeader title="Suscripción" description="Tu plan, tu vigencia y tus pagos." />
-
-{#if error}<div class="gap"><InlineNotice tone="danger" message={error} /></div>{/if}
-{#if notice}<div class="gap"><InlineNotice tone="success" message={notice} /></div>{/if}
-{#if checking}<div class="gap"><InlineNotice tone="info" message="Confirmando tu pago con Mercado Pago…" /></div>{/if}
+{#if error}<InlineNotice tone="danger" message={error} />{/if}
+{#if notice}<InlineNotice tone="success" message={notice} />{/if}
+{#if checking}<InlineNotice tone="info" message="Confirmando tu pago con Mercado Pago…" />{/if}
 
 {#if !b}
   {#if !error}<LoadingState />{/if}
 {:else}
-  {#if b.billing_state === 'trial_expired'}
-    <div class="gap"><InlineNotice tone="warning" message="Tu prueba terminó. Elige un plan para seguir usando Barbella." /></div>
-  {:else if b.billing_state === 'past_due'}
-    <div class="gap"><InlineNotice tone="warning" message="Tu pago está atrasado. Renueva tu plan para evitar la suspensión." /></div>
-  {/if}
-
-  <Surface>
-    <div class="now">
-      <div>
-        <StatusBadge label={state[0]} tone={TONE[b.billing_state] ?? 'neutral'} />
-        <h2 class="plan-name">Plan {b.plan.name}</h2>
-      </div>
-      <div class="when">
-        {#if b.billing_state === 'trialing'}
-          <span class="lbl">Prueba gratis hasta</span><strong>{formatDay(b.trial_ends_at)}</strong>
-        {:else if b.billing_state === 'trial_expired'}
-          <span class="lbl">Tu prueba terminó el</span><strong>{formatDay(b.trial_ends_at)}</strong>
-        {:else if b.current_period_end}
-          <span class="lbl">{b.billing_state === 'past_due' ? 'Venció el' : 'Vigente hasta'}</span><strong>{formatDay(b.current_period_end)}</strong>
-        {:else}
-          <span class="lbl">Vigencia</span><strong>Activo sin vencimiento</strong>
-        {/if}
-        {#if b.billing_state === 'past_due'}<span class="lbl">Tienes {plural(b.grace_days, 'día', 'días')} de gracia después de la fecha de vencimiento.</span>{/if}
-      </div>
-    </div>
-  </Surface>
-
-  <div class="metrics usage">
-    <MetricCard label="Personas en agenda" value="{b.usage.staff} / {lim(b.plan.max_staff)}" hint={b.plan.max_staff !== null && b.usage.staff > b.plan.max_staff ? 'Superas el límite de tu plan' : ''} />
-    <MetricCard label="Sucursales" value="{b.usage.branches} / {b.plan.max_branches}" hint={b.usage.branches > b.plan.max_branches ? 'Superas el límite de tu plan' : ''} />
-    <MetricCard label="Clientes" value={b.usage.clients} />
-  </div>
-
+  <Ajuste title="Plan {b.plan.name}" value={`${state[0]}: ${vigencia}`.replace(/^Activ[oa]: /, '').replace(/^./, (c) => c.toUpperCase())} />
+  <Ajuste title="Lo que usas" value={`${deTope(b.usage.staff, b.plan.max_staff, 'persona', 'personas')} en agenda, ${deTope(b.usage.branches, b.plan.max_branches, 'sucursal', 'sucursales')} y ${plural(b.usage.clients, 'cliente', 'clientes')}${pasado ? '. Superas el límite de tu plan' : ''}`} />
   {#if sub}
-    <div class="gap-top">
-      <Surface>
-        <div class="now subnow" aria-label="Cobro automático">
-          {#if sub.status === 'authorized'}
-            <div>
-              <StatusBadge label="Cobro automático activo" tone="success" />
-              <h2 class="sub-title">{money(sub.amount_cents)} {sub.months === 12 ? 'cada año' : 'cada mes'}</h2>
-              <p class="meta">Plan {b.plans.find((x) => x.id === sub.plan)?.name ?? sub.plan}. {#if sub.promo_left > 0}Promoción: te quedan {sub.promo_left} {sub.promo_left === 1 ? 'cobro' : 'cobros'} a este precio; después serán {money(sub.full_amount_cents)} al mes. {/if}{#if nextCharge}Próximo cobro alrededor del {formatDay(nextCharge)}. {/if}Mercado Pago cobra solo y tu suscripción se renueva.</p>
-            </div>
-          {:else if sub.status === 'paused'}
-            <div>
-              <StatusBadge label="Pausada" tone="warning" />
-              <h2 class="sub-title">Mercado Pago pausó el cobro</h2>
-              <p class="meta">Suele pasar cuando la tarjeta fue rechazada. Entra a Mercado Pago para reactivarla o vuelve a suscribirte con otra tarjeta.</p>
-            </div>
-          {:else}
-            <div>
-              <StatusBadge label="Pendiente" tone="warning" />
-              <h2 class="sub-title">Falta autorizar el cobro</h2>
-              <p class="meta">Empezaste una suscripción pero no la terminaste en Mercado Pago. Elige el plan otra vez para continuar.</p>
-            </div>
-          {/if}
-          <button class="btn ghost" disabled={!!busy} onclick={cancelSubscription}>{busy === 'cancel' ? 'Cancelando…' : 'Cancelar cobro automático'}</button>
-        </div>
-      </Surface>
-    </div>
+    <Ajuste title="Cobro automático" value={sub.status === 'authorized' ? `${money(sub.amount_cents)} ${sub.months === 12 ? 'cada año' : 'cada mes'}` : sub.status === 'paused' ? 'En pausa: Mercado Pago no pudo cobrar' : 'Falta autorizarlo en Mercado Pago'}>
+      <p class="ayuda">{#if sub.status === 'authorized'}Plan {planDe}. {#if sub.promo_left > 0}Te quedan {plural(sub.promo_left, 'cobro', 'cobros')} a este precio; después serán {money(sub.full_amount_cents)} al mes. {/if}{#if nextCharge}Próximo cobro alrededor del {formatDay(nextCharge)}.{/if}{:else if sub.status === 'paused'}Suele pasar cuando la tarjeta fue rechazada. Reactívala en Mercado Pago o vuelve a suscribirte con otra.{:else}No terminaste la suscripción. Elige el plan otra vez para continuar.{/if}</p>
+      <button class="btn ghost" disabled={!!busy} onclick={cancelSubscription}>{busy === 'cancel' ? 'Cancelando…' : 'Cancelar cobro automático'}</button>
+    </Ajuste>
   {/if}
-
-  <h2 class="sec">{needsPlan ? 'Elige tu plan' : 'Compara planes'}</h2>
-  {#if !b.online}
-    <div class="gap"><InlineNotice tone="warning" message="El pago en línea no está habilitado en este momento. Puedes pagar por transferencia y la plataforma registrará tu pago." /></div>
-  {/if}
-  {#if b.online}
-    <div class="gap">
-      <SegmentedControl label="Frecuencia del cobro automático" bind:value={interval} options={[{ value: 'month', label: 'Mensual' }, { value: 'year', label: 'Anual (2 meses gratis)' }]} />
-    </div>
-    {#if promoOn}<div class="gap"><InlineNotice tone="info" message="Promoción de lanzamiento: tus primeros 3 cobros mensuales son a 1/3 del precio. Después pagas el precio normal." /></div>{/if}
-    <label class="field payer">
-      Correo de tu cuenta de Mercado Pago (opcional)
-      <input type="email" bind:value={payerEmail} placeholder="el mismo con el que entras a Mercado Pago" autocomplete="email" />
-      <span class="hint">Si lo dejas vacío usamos el de tu usuario. Para suscribirte debes entrar a Mercado Pago con este correo.</span>
-    </label>
-  {/if}
-  <Surface padding="flush">
+  <Ajuste ancho title={needsPlan ? 'Elige tu plan' : 'Cambiar de plan'} value={`Desde ${pesos(Math.min(...b.plans.map((p) => p.price_month)))} al mes`} open={needsPlan}>
+    {#if b.online}
+      <div class="modo"><SegmentedControl label="Frecuencia del cobro automático" bind:value={interval} options={[{ value: 'month', label: 'Mensual' }, { value: 'year', label: 'Anual (2 meses gratis)' }]} /></div>
+      {#if promoOn}<p class="ayuda">Promoción de lanzamiento: tus primeros 3 cobros mensuales son a 1/3 del precio.</p>{/if}
+      <label class="field payer">Correo de tu cuenta de Mercado Pago (opcional)
+        <input type="email" bind:value={payerEmail} autocomplete="email" /><span class="hint">Si lo dejas vacío usamos el de tu usuario.</span></label>
+    {:else}
+      <p class="ayuda">El pago en línea no está habilitado por ahora. Puedes pagar por transferencia y la plataforma registrará tu pago.</p>
+    {/if}
     <DataTable caption="Comparación de planes" columns={planCols} rows={planRows} cell={planCell} />
-  </Surface>
-  <p class="meta note">{#if b.online}Cobro automático cada mes o cada año con tu tarjeta; cancelas cuando quieras. {/if}Con la suscripción, el primer cobro es al terminar tu prueba o tu periodo vigente, así no pagas dos veces. Al pagar un mes o un año suelto, el periodo se suma al que ya tengas vigente (tarjeta, transferencia o efectivo en tiendas, por Mercado Pago). El año cuesta 10 meses: te ahorras 2.</p>
-
-  <h2 class="sec">Historial de pagos</h2>
+    {#if b.online}<p class="ayuda nota">El primer cobro automático es al terminar tu prueba o tu periodo vigente, así no pagas dos veces. Un mes o un año suelto se suma a lo que ya tengas; el año cuesta 10 meses.</p>{/if}
+  </Ajuste>
   {#if b.payments.length}
-    <Surface padding="flush">
-      <DataTable caption="Historial de pagos" columns={payCols} rows={b.payments} cell={payCell} />
-    </Surface>
-  {:else}
-    <div class="empty">Aún no hay pagos.</div>
-  {/if}
+    <Ajuste ancho title="Pagos" value={`El último, de ${money(b.payments[0].amount_cents)}, el ${formatDay(b.payments[0].created_at)}`}><DataTable caption="Historial de pagos" columns={payCols} rows={b.payments} cell={payCell} /></Ajuste>
+  {:else}<Ajuste title="Pagos" value="Aún no hay" />{/if}
 {/if}
 
 {#snippet planCell({ row, column })}
@@ -304,22 +241,11 @@
 {/snippet}
 
 <style>
-  .gap { margin-bottom: 16px; }
-  .now { display: flex; flex-wrap: wrap; gap: 16px 40px; justify-content: space-between; align-items: flex-end; }
-  .plan-name { margin: 12px 0 0; font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.02em; }
-  .when { display: grid; gap: 4px; }
-  .when strong { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums lining-nums; }
-  .lbl { color: var(--muted); font-size: 0.9rem; }
-  .usage { margin-top: 16px; }
-  .sec { font-size: 1.25rem; margin: 2.25rem 0 1rem; }
-  .fl { font-weight: 500; }
+  .modo { margin-bottom: 16px; }
+  .payer { max-width: 30rem; }
+  .fl { font-weight: 500; white-space: nowrap; }
   .price { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
   .pay { display: grid; gap: 8px; min-width: 190px; }
-  .gap-top { margin-top: 16px; }
-  .sub-title { margin: 12px 0 4px; font-size: 1.5rem; line-height: 1.15; letter-spacing: -0.01em; }
-  .subnow { align-items: center; }
-  .subnow p { max-width: 60ch; }
-  .payer { max-width: 480px; }
-  .meta { color: var(--muted); font-size: 0.88rem; margin: 0; }
-  .note { margin-top: 12px; }
+  .meta { color: var(--muted); font-size: 0.88rem; }
+  .nota { margin-top: 16px; }
 </style>

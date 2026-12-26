@@ -1,21 +1,17 @@
 <script>
-  import { confirmar } from '$lib/avisos.svelte.js';
+  import { avisar, confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { api } from '$lib/api.js';
   import { branches, loadBranches } from '$lib/branch.svelte.js';
   import { planLimit, session } from '$lib/session.svelte.js';
-  import PageHeader from '$lib/ui/PageHeader.svelte';
-  import Surface from '$lib/ui/Surface.svelte';
-  import StatusBadge from '$lib/ui/StatusBadge.svelte';
+  import Ajuste from '$lib/Ajuste.svelte';
   import InlineNotice from '$lib/ui/InlineNotice.svelte';
-  import DataTable from '$lib/ui/DataTable.svelte';
 
   let status = $state(null);
   let terminals = $state([]);
   let choice = $state({}); // branch_id -> terminal_id
   let error = $state('');
-  let notice = $state('');
   let busy = $state(false);
 
   async function load() {
@@ -35,7 +31,7 @@
     if (session.me.role !== 'admin') return goto('/panel');
     // resultado del regreso desde Mercado Pago (?mp=ok | ?mp=error&reason=…)
     const back = new URLSearchParams(location.search);
-    if (back.get('mp') === 'ok') notice = 'Cuenta de Mercado Pago conectada.';
+    if (back.get('mp') === 'ok') avisar('Cuenta de Mercado Pago conectada');
     if (back.get('mp') === 'error') error = REASONS[back.get('reason')] ?? REASONS.unknown;
     if (back.has('mp')) history.replaceState(null, '', '?s=pagos');
     try {
@@ -61,11 +57,10 @@
 
   async function run(fn, ok) {
     error = '';
-    notice = '';
     busy = true;
     try {
       await fn();
-      notice = ok;
+      avisar(ok);
       await load();
     } catch (e) {
       error = e.message;
@@ -76,80 +71,43 @@
 
   const register = (b) => run(() => api('/api/payments/mercadopago/terminals', { method: 'PUT', body: { branch_id: b.id, terminal_id: choice[b.id] } }), `Terminal registrada en ${b.name}.`);
   const disconnect = async () => (await confirmar({ title: '¿Desconectar Mercado Pago?', text: 'Dejarás de poder cobrar con la terminal.', action: 'Desconectar', danger: true })) && run(() => api('/api/payments/mercadopago', { method: 'DELETE' }), 'Cuenta desconectada.');
-  const columns = [
-    { key: 'branch', label: 'Sucursal' },
-    { key: 'current', label: 'Terminal actual' },
-    { key: 'pick', label: 'Cambiar a' },
-    { key: 'act', label: '' }
-  ];
   const labelOf = (id) => status?.terminals.find((t) => t.branch_id === id)?.label;
+  const puede = $derived(status?.enabled && (status.connected || status.oauth_available));
 </script>
 
-<PageHeader title="Pagos" description="Cobra con tu terminal Mercado Pago Point desde la pantalla de cobro." />
-
-<div class="stack">
-  {#if error}<InlineNotice tone="danger" message={error} />{/if}
-  {#if notice}<InlineNotice tone="success" message={notice} />{/if}
-
-  {#if status && !status.enabled}
-    <Surface title="Mercado Pago" description="Cobro con terminal Point">
-      <div class="state"><StatusBadge label="No habilitado" tone="warning" /></div>
-      <p class="meta">Este servidor aún no puede guardar la conexión con Mercado Pago. Pide a quien administra la plataforma que lo configure.</p>
-    </Surface>
-  {:else if status}
-    <Surface title="Cuenta de Mercado Pago">
-      {#snippet actions()}
-        {#if status.connected}
-          <StatusBadge label="Conectada" tone="success" />
-        {:else}
-          <StatusBadge label="Sin conectar" tone="neutral" />
-        {/if}
-      {/snippet}
+{#if error}<InlineNotice tone="danger" message={error} />{/if}
+{#if status}
+  {#if !puede}
+    <Ajuste title="Mercado Pago" value="No disponible todavía en la plataforma" />
+  {:else}
+    <Ajuste id="pagos" title="Mercado Pago" value={status.connected ? 'Cuenta conectada' : 'Sin conectar'}>
       {#if status.connected}
-        <p class="meta">Cuenta conectada con Mercado Pago.</p>
         <div class="form-actions">
-          {#if status.oauth_available}<button class="btn ghost sm" onclick={connectOAuth} disabled={busy}>Volver a conectar</button>{/if}
-          <button class="btn ghost sm" onclick={disconnect} disabled={busy}>Desconectar</button>
+          {#if status.oauth_available}<button class="btn ghost" onclick={connectOAuth} disabled={busy}>Volver a conectar</button>{/if}
+          <button class="btn quiet" onclick={disconnect} disabled={busy}>Desconectar</button>
         </div>
       {:else}
-        {#if status.oauth_available}
-          <p class="meta">Te llevaremos a Mercado Pago para que autorices a Barbella a cobrar con tu terminal. No compartimos tu contraseña.</p>
-          <button class="btn" onclick={connectOAuth} disabled={busy}>{busy ? 'Redirigiendo…' : 'Conectar con Mercado Pago'}</button>
-        {:else}
-          <p class="meta">La conexión con Mercado Pago aún no está habilitada en este servidor. Pide a quien administra la plataforma que la active.</p>
-        {/if}
+        <p class="ayuda">Cobra anticipos y con tu terminal. Mercado Pago te pedirá autorizar a Barbella; nunca vemos tu contraseña.</p>
+        <button class="btn" onclick={connectOAuth} disabled={busy}>{busy ? 'Abriendo…' : 'Conectar con Mercado Pago'}</button>
       {/if}
-    </Surface>
-
-    {#if status.connected && planLimit('terminal') !== false}
-      <Surface title="Terminal por sucursal" description="Al registrarla, la terminal pasa a modo punto de venta: solo cobra lo que envía Barbella." padding="flush">
-        {#if terminals.length === 0}<div class="pad"><InlineNotice tone="info" message="No encontramos terminales en tu cuenta de Mercado Pago." /></div>{/if}
-        <DataTable caption="Terminal de cobro por sucursal" {columns} rows={branches.list}>
-          {#snippet cell({ row: b, column })}
-            {#if column.key === 'branch'}
-              <b>{b.name}</b>
-            {:else if column.key === 'current'}
-              {#if labelOf(b.id)}<StatusBadge label={labelOf(b.id)} tone="success" />{:else}<span class="meta">Sin terminal</span>{/if}
-            {:else if column.key === 'pick'}
-              <select bind:value={choice[b.id]} aria-label="Terminal de {b.name}">
-                <option value={undefined}>Elige una terminal</option>
-                {#each terminals as t (t.id)}<option value={t.id}>{t.external_pos_id || t.id}</option>{/each}
-              </select>
-            {:else}
-              <button class="btn sm" disabled={!choice[b.id] || busy} onclick={() => register(b)}>Registrar</button>
-            {/if}
-          {/snippet}
-        </DataTable>
-      </Surface>
-    {/if}
+    </Ajuste>
   {/if}
-</div>
+  {#if status.connected && planLimit('terminal') !== false}
+    <Ajuste title="Terminal de cobro" value={branches.list.map((b) => labelOf(b.id)).filter(Boolean).join(', ') || 'Sin terminal'}>
+      {#if terminals.length === 0}<p class="ayuda">No encontramos terminales en tu cuenta de Mercado Pago.</p>{:else}<p class="ayuda">Al registrarla, la terminal solo cobra lo que envía Barbella.</p>{/if}
+      {#each branches.list as b (b.id)}
+        <div class="term">
+          <label class="field">{b.name}
+            <select bind:value={choice[b.id]}><option value={undefined}>Elige una terminal</option>{#each terminals as t (t.id)}<option value={t.id}>{t.external_pos_id || t.id}</option>{/each}</select>
+          </label>
+          <button class="btn ghost" disabled={!choice[b.id] || busy} onclick={() => register(b)}>Registrar</button>
+        </div>
+      {/each}
+    </Ajuste>
+  {/if}
+{/if}
 
 <style>
-  .stack { display: grid; gap: 16px; max-width: 880px; }
-  .state { margin-bottom: 12px; }
-  .meta { margin: 0 0 12px; }
-  .pad { padding: 0 24px 16px; }
-  select { width: auto; min-width: 180px; margin: 0; min-height: 44px; }
-  .btn.sm { min-height: 44px; }
+  .term { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin-bottom: 16px; }
+  .term .field { margin: 0; }
 </style>

@@ -3,14 +3,14 @@
   import { session } from '$lib/session.svelte.js';
 
   // Pestañas de una sección del menú (por ejemplo Cobros: Cobrar · Caja · Historial · Servicios · Inventario).
-  // tabs: [{ label, href, roles?, also?, exact? }]; se ocultan las que el rol no puede ver; con una sola no se muestra la barra.
+  // tabs: [{ label, href, roles?, also?, exact?, on? }]; se ocultan las que el rol no puede ver; con una sola no se muestra la barra.
   let { tabs, label = 'Secciones' } = $props();
   const shown = $derived(tabs.filter((t) => !t.roles || t.roles.includes(session.me?.role)));
-  const current = (t) => [t.href, ...(t.also ?? [])].some((h) => page.url.pathname === h || (!t.exact && page.url.pathname.startsWith(h + '/')));
+  const current = (t) => t.on ?? [t.href, ...(t.also ?? [])].some((h) => page.url.pathname === h || (!t.exact && page.url.pathname.startsWith(h + '/')));
   // en celular la fila se desliza: la pestaña abierta siempre queda a la vista
   let nav = $state();
   $effect(() => {
-    page.url.pathname;
+    page.url.href;
     const on = nav?.querySelector('.on');
     if (on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
   });
