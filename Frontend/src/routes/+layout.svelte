@@ -1,6 +1,5 @@
 <script>
   import '@fontsource-variable/figtree/wght.css';
-  import '@fontsource/molle/400-italic.css';
   import '../app.css';
   import UpdateBanner from '$lib/UpdateBanner.svelte';
   import LegalModal from '$lib/legal/LegalModal.svelte';

@@ -13,7 +13,7 @@
     <header>
       <h2 id="t-pasos" class="titulo">Empieza a usarlo hoy mismo.</h2>
       <a class="btn" href="/registro">Crear mi cuenta gratis</a>
-      <p>14 días con todo incluido, sin tarjeta y sin instalar nada.</p>
+      <p>14 días gratis, sin tarjeta y sin instalar nada.</p>
     </header>
     <ol>
       {#each pasos as p, i}

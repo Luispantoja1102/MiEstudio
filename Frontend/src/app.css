@@ -183,7 +183,6 @@
   --card-shadow: none;
   --font-body: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-heading: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-letra: 'Molle', 'Figtree Variable', cursive;   /* el rótulo: solo titulares enormes, nunca controles ni datos */
   /* estados y bordes de control */
   --success: #1d6b36;
   --success-soft: #def3e3;

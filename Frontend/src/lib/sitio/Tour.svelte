@@ -2,10 +2,10 @@
   // El producto por dentro con capturas reales del negocio de demostración (static/img/panel, se regeneran con el panel).
   // Una pestaña por tarea del día; en celular se muestra la captura de celular.
   const partes = [
-    { id: 'agenda', nombre: 'La agenda', texto: 'Una columna por persona. Se agenda desde cualquier hueco libre y el sistema impide que dos citas se encimen.' },
+    { id: 'agenda', nombre: 'La agenda', texto: 'Una columna por persona. Cada quien con su horario, y el sistema impide que dos citas se encimen.' },
     { id: 'reserva', nombre: 'La reserva', texto: 'Lo que ven tus clientes: eligen servicio, persona y hora desde tu enlace, sin crear cuenta.' },
     { id: 'cobro', nombre: 'El cobro', texto: 'Servicios, productos y paquetes en el mismo ticket, con efectivo, tarjeta, transferencia o mixto.' },
-    { id: 'cliente', nombre: 'El cliente', texto: 'Datos de contacto, historial, paquetes y notas de cada servicio en una ficha.' },
+    { id: 'cliente', nombre: 'El cliente', texto: 'Datos de contacto, paquetes, permisos y notas de cada cliente en una ficha.' },
     { id: 'numeros', nombre: 'Los números', texto: 'Ventas por día, por persona y por método de pago, con la ocupación de la agenda.' }
   ];
   let actual = $state(0);

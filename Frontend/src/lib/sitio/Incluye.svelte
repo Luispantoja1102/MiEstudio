@@ -4,7 +4,7 @@
   const T = 'Todos los planes', C = 'Crecimiento', P = 'Pro';
   const carta = [
     ['Agenda', [['Agenda por profesional, con horarios y descansos', T], ['Página de reservas con tu enlace', T], ['Lista de espera para los huecos que se liberan', T], ['Anticipo por transferencia, con comprobante', T], ['Anticipo con Mercado Pago', C]]],
-    ['Clientes', [['Ficha con historial de visitas y notas', T], ['Recordatorios por correo y WhatsApp', T], ['Mensajes de cumpleaños y de reactivación', T], ['Encuesta después de cada cita', T], ['Tarjeta de sellos', C]]],
+    ['Clientes', [['Ficha con datos de contacto y notas', T], ['Recordatorios por correo y WhatsApp', T], ['Mensajes de cumpleaños y de reactivación', T], ['Encuesta después de cada cita', T], ['Tarjeta de sellos', C]]],
     ['Cobro', [['Venta de servicios, productos y paquetes', C], ['Efectivo, tarjeta, transferencia o mixto', C], ['Corte de caja con diferencia', C], ['Ticket en impresora térmica', C], ['Terminal Mercado Pago', C]]],
     ['El negocio', [['Comisiones por persona, servicio o producto', C], ['Inventario con existencia mínima', C], ['Reportes de ventas, ocupación y clientes que regresan', C], ['Página pública con tus productos', C], ['Hasta 10 sucursales', P]]]
   ];
