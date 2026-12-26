@@ -1,5 +1,5 @@
-# Decisión: logo nuevo, una «B» hecha con tijeras
+# Decisión: logo nuevo, poste de barbería en vino y rosa
 
-- **Contexto:** El logo anterior era un bigote azul con un punto, demasiado de barbería y ajeno a salones, uñas, pestañas y spas.
-- **Decisión:** Nuevo símbolo: una «B» blanca sobre cuadro vino `#8b2e3c`. El trazo vertical es la hoja de unas tijeras con punta, el tornillo va en rosa `#e7a2ad` y las dos curvas son los aros de los dedos. La palabra «Barbella» va en Geist seminegrita. Un solo dibujo en `Frontend/src/lib/Logo.svelte`, `static/favicon.svg` y `static/apple-touch-icon.png` (180 px).
-- **Consecuencias:** Todas las pantallas que usan `<Logo />` (landing, login, registro, panel, bienvenida) cambian solas. Los correos no llevan logo. El panel conserva su paleta azul y rojo: solo cambió el logo.
+- **Contexto:** El logo anterior era un bigote azul. Probamos una «B» hecha con tijeras y no gustó: no se leía como tijeras y Manuel no quería tijeras. Él eligió el poste de barbería como referencia y los colores vino y rosa de la landing.
+- **Decisión:** El símbolo es un poste de barbería con tapas espresso `#2a1a1d` y franjas diagonales vino `#8b2e3c` y rosa `#e7a2ad`, sobre un cuadro blanco con borde suave. La palabra «Barbella» va en Geist seminegrita. Es un solo dibujo en `Frontend/src/lib/Logo.svelte`, `static/favicon.svg` y `static/apple-touch-icon.png` (180 px), sin `clipPath` para que no choquen ids al repetirse en una página.
+- **Consecuencias:** Cambian solas todas las pantallas que usan `<Logo />`: landing, login, registro, panel y bienvenida. Los correos no llevan logo. El panel conserva su paleta.
