@@ -57,7 +57,7 @@
   .pie { padding: 64px 0 32px; background: var(--noche); color: #efe6dc; }
   .cols { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 40px; }
   .marca p { margin: 16px 0 0; max-width: 36ch; font-size: 0.875rem; line-height: 1.6; color: #b9ada2; }
-  .pie :global(.logo) { color: #efe6dc; }
+  .pie :global(.logo) { --logo: #efe6dc; color: #efe6dc; }
   h3 { margin: 0 0 12px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #c9a86a; }
   nav { display: grid; align-content: start; gap: 2px; }
   nav a { display: inline-flex; align-items: center; min-height: 36px; color: #efe6dc; text-decoration: none; font-size: 0.875rem; }

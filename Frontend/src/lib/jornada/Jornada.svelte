@@ -115,7 +115,9 @@
   }
   .barra { transition: background-color 200ms var(--ease), box-shadow 200ms var(--ease); }
   .barra :global(.logo) { gap: 8px; margin-right: 6px; }
-  .barra :global(.mark) { width: 30px; height: 30px; border-radius: 8px; }
+  .barra { --logo: #fff; }
+  .barra.claro { --logo: #8b2e3c; }
+  .barra :global(.mark svg) { width: 30px; height: 30px; }
   .barra :global(.word) { font-size: 1.125rem; color: var(--tinta); }
   nav { display: flex; }
   nav a, .entrar { padding: 7px 10px; border-radius: 8px; color: var(--tinta); text-decoration: none; font-weight: 500; font-size: 0.9rem; }

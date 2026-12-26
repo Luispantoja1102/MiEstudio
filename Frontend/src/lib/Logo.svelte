@@ -1,16 +1,17 @@
 <script>
-  // Logo de Barbella: el poste de barbería con franjas vino y rosa, sobre un cuadro blanco. Mismo dibujo en
+  // Logo de Barbella: una hoja de agenda con bigote (el bigote es un hueco, deja ver el fondo). Mismo dibujo en
   // static/favicon.svg y static/apple-touch-icon.png.
   // href: a dónde lleva el logo. Dentro de la plataforma debe volver al panel, no a la página de inicio.
-  // onDark: solo cambia el color de la palabra; el cuadro blanco se ve igual sobre cualquier fondo.
+  // onDark: símbolo y palabra en claro. Otra opción es definir --logo en el contenedor (así lo hacen la barra y el pie).
   import '@fontsource-variable/geist/wght.css';
   let { href = '/', onDark = false } = $props();
 </script>
 
 <a class="logo" class:on-dark={onDark} {href} aria-label="Barbella, inicio">
   <span class="mark" aria-hidden="true">
-    <svg viewBox="0 0 32 32" width="34" height="34">
-      <g transform="translate(16 16) scale(1.12) translate(-16 -16)"><rect x="11.4" y="9.6" width="9.2" height="12.8" fill="#fff"/><path d="M11.4 10.4L20.6 6.8V9.1L11.4 12.7Z" fill="#8b2e3c"/><path d="M11.4 13.9L20.6 10.3V12.6L11.4 16.2Z" fill="#e7a2ad"/><path d="M11.4 17.4L20.6 13.8V16.1L11.4 19.7Z" fill="#8b2e3c"/><path d="M11.4 20.9L20.6 17.3V19.6L11.4 23.2Z" fill="#e7a2ad"/><path d="M11.4 24.4L20.6 20.8V23.1L11.4 26.7Z" fill="#8b2e3c"/><path d="M13.2 10.4v11.2" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".9"/><rect x="8" y="2" width="16" height="7.6" fill="#fff"/><rect x="8" y="22.4" width="16" height="8" fill="#fff"/><rect x="11.4" y="9.6" width="9.2" height="12.8" fill="none" stroke="#2a1a1d" stroke-width="1"/><path d="M11.2 7.6a4.8 4.4 0 0 1 9.6 0Z" fill="#2a1a1d"/><circle cx="14.4" cy="5.6" r=".9" fill="#fff" opacity=".85"/><rect x="9.8" y="7.4" width="12.4" height="2.4" rx="1.2" fill="#2a1a1d"/><rect x="9.8" y="22.2" width="12.4" height="2.4" rx="1.2" fill="#2a1a1d"/><path d="M11.2 24.4a4.8 4.4 0 0 0 9.6 0Z" fill="#2a1a1d"/></g>
+    <svg viewBox="0 0 32 32" width="34" height="34" fill="none">
+      <path fill="currentColor" fill-rule="evenodd" d="M10 5.5h12a6.5 6.5 0 0 1 6.5 6.5v10a6.5 6.5 0 0 1-6.5 6.5H10A6.5 6.5 0 0 1 3.5 22V12A6.5 6.5 0 0 1 10 5.5ZM16 16.18C16.84 14.64 18.38 14.07 19.85 14.71C21.67 15.47 22.51 17.44 24.05 17.44C25.03 17.44 25.66 16.8 25.87 15.76C26.36 18.55 24.4 21 21.25 21C18.8 21 16.91 20.02 16 18.62C15.09 20.02 13.2 21 10.75 21C7.6 21 5.64 18.55 6.13 15.76C6.34 16.8 6.97 17.44 7.95 17.44C9.49 17.44 10.33 15.47 12.15 14.71C13.62 14.07 15.16 14.64 16 16.18Z" />
+      <path stroke="currentColor" stroke-width="3.3" stroke-linecap="round" d="M10.65 4.15v4M21.35 4.15v4" />
     </svg>
   </span>
   <span class="word">Barbella</span>
@@ -18,15 +19,7 @@
 
 <style>
   .logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
-  .mark {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: #fff;
-    box-shadow: inset 0 0 0 1px rgb(42 26 29 / 0.14), 0 1px 2px rgb(42 26 29 / 0.16);
-  }
+  .mark { display: grid; place-items: center; color: var(--logo, #8b2e3c); }
   .word { font-family: 'Geist Variable', system-ui, sans-serif; font-weight: 600; font-size: 1.3rem; letter-spacing: -0.04em; }
-  .on-dark { color: #f8f6f2; }
+  .on-dark { --logo: #f8f6f2; color: #f8f6f2; }
 </style>

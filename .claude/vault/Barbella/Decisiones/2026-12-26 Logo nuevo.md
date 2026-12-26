@@ -1,5 +1,5 @@
-# Decisión: logo nuevo, poste de barbería en vino y rosa
+# Decisión: logo nuevo, una agenda con bigote
 
-- **Contexto:** El logo anterior era un bigote azul. Probamos una «B» hecha con tijeras y no gustó: no se leía como tijeras y Manuel no quería tijeras. Él eligió el poste de barbería como referencia y los colores vino y rosa de la landing.
-- **Decisión:** El símbolo es un poste de barbería con tapas espresso `#2a1a1d` y franjas diagonales vino `#8b2e3c` y rosa `#e7a2ad`, sobre un cuadro blanco con borde suave. La palabra «Barbella» va en Geist seminegrita. Es un solo dibujo en `Frontend/src/lib/Logo.svelte`, `static/favicon.svg` y `static/apple-touch-icon.png` (180 px), sin `clipPath` para que no choquen ids al repetirse en una página.
-- **Consecuencias:** Cambian solas todas las pantallas que usan `<Logo />`: landing, login, registro, panel y bienvenida. Los correos no llevan logo. El panel conserva su paleta.
+- **Contexto:** El logo anterior era un bigote azul suelto. Se probaron una «B» de tijeras y un poste de barbería, y no gustaron. Manuel pidió algo propio, minimalista y con un bigote discreto, en vino y rosa; de siete propuestas eligió la de la agenda.
+- **Decisión:** El símbolo es una hoja de calendario con dos aros y un bigote recortado (es un hueco, deja ver el fondo). Va en vino `#8b2e3c` sobre claro y en blanco sobre oscuro, con la variable `--logo`. La palabra «Barbella» va en Geist seminegrita. Mismo dibujo en `Frontend/src/lib/Logo.svelte`, `static/favicon.svg` y `static/apple-touch-icon.png` (180 px), estos dos en blanco sobre cuadro vino.
+- **Consecuencias:** Cambian solas todas las pantallas que usan `<Logo />`. Un contenedor oscuro nuevo debe definir `--logo` en claro (ya lo hacen la barra del hero, el pie y el tema oscuro). Los correos no llevan logo.
