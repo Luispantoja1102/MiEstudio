@@ -1,6 +1,6 @@
 <section class="final" aria-labelledby="t-final">
   <h2 id="t-final" class="letra"><span>Empieza</span> <span>hoy</span></h2>
-  <p>Crea tu cuenta, registra tus servicios y comparte tu enlace. 14 días con todo incluido, sin tarjeta.</p>
+  <p>Crea tu cuenta, registra tus servicios y comparte tu enlace. 14 días gratis, sin tarjeta.</p>
   <div class="acciones"><a class="btn" href="/registro">Crear mi cuenta gratis</a><a class="link" href="/login">Ya tengo cuenta</a></div>
 </section>
 

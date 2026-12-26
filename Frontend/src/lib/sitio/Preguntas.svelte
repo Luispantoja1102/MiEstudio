@@ -1,7 +1,7 @@
 <script>
   import { revelar } from './revelar.js';
   const faqs = [
-    ['¿Necesito tarjeta para probarlo?', 'No. Tienes 14 días para usar todo con tus propios clientes y decides después si contratas un plan.'],
+    ['¿Necesito tarjeta para probarlo?', 'No. Pruebas 14 días gratis con tus propios clientes y decides después si contratas un plan.'],
     ['¿Mis clientes tienen que instalar algo?', 'No. Reservan desde un enlace, en el navegador de su celular, sin crear cuenta.'],
     ['¿Y si el cliente no llega?', 'El anticipo aparta el horario. Si cancela a tiempo se le devuelve; si no llega, tú decides conservarlo. Además le llega un recordatorio por correo y WhatsApp antes de su cita.'],
     ['¿Cómo me pagan el anticipo?', 'Con Mercado Pago, o por transferencia: tu cliente sube su comprobante y tú lo confirmas desde la agenda.'],

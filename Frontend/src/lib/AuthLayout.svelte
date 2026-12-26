@@ -1,61 +1,91 @@
 <script>
+  import '@fontsource-variable/figtree/wght.css';
   import { legalLink } from '$lib/legal/legal.svelte.js';
   import Logo from '$lib/Logo.svelte';
 
-  // title + accent forman el titular: accent va en la misma línea, con color de acento
-  let { title, accent = '', subtitle = '', wide = false, children } = $props();
+  // Acceso: a un lado el turquesa de la landing con sus fotos enmarcadas, al otro el formulario.
+  // title + accent forman el titular. lado: contenido bajo las fotos; sin él, dos columnas de fotos llenan el panel.
+  let { title, accent = '', subtitle = '', wide = false, lado, children } = $props();
+  const fotos = [['navaja', 'masaje', 'maquillaje'], ['unas', 'corte', 'facial']];
 </script>
 
 <div class="auth" class:wide>
   <aside class="brand">
     <Logo />
-    <p class="phrase">Cada corte, cada tinte y cada cobro, en una sola agenda.</p>
-    <p class="kinds">Barberías · Estéticas · Spas · Uñas · Pestañas</p>
+    {#if lado}
+      <div class="fila">{#each ['navaja', 'unas', 'facial'] as f}<img src="/img/galeria/{f}.jpg" alt="" />{/each}</div>
+      <div class="lado">{@render lado()}</div>
+    {:else}
+      <div class="muro">{#each fotos as columna}<div>{#each columna as f}<img src="/img/galeria/{f}.jpg" alt="" width="640" height="854" />{/each}</div>{/each}</div>
+    {/if}
   </aside>
 
   <main>
     <div class="box">
       <header>
-        <h1>{title}{#if accent}{" "}<em>{accent}</em>{/if}</h1>
+        <h1>{title}{#if accent}{" "}{accent}{/if}</h1>
         {#if subtitle}<p class="sub">{subtitle}</p>{/if}
       </header>
       {@render children()}
     </div>
-    <p class="legal"><a href="/terminos" onclick={(e) => legalLink(e, 'terminos')}>Términos</a><span aria-hidden="true">·</span><a href="/privacidad" onclick={(e) => legalLink(e, 'privacidad')}>Aviso de privacidad</a></p>
+    <p class="legal"><a href="/terminos" onclick={(e) => legalLink(e, 'terminos')}>Términos</a><a href="/privacidad" onclick={(e) => legalLink(e, 'privacidad')}>Aviso de privacidad</a></p>
   </main>
 </div>
 
 <style>
-  .auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr; grid-template-rows: auto 1fr; background: var(--bg); }
-
-  /* panel de marca: claro y plano; en móvil solo queda el logo como encabezado */
-  .brand { display: flex; flex-direction: column; align-items: flex-start; padding: 16px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
-  .phrase, .kinds { display: none; }
-
-  main { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 20px; padding: 24px 16px 32px; min-width: 0; }
-  .box { width: 100%; max-width: 432px; padding: 24px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .wide .box { max-width: 624px; }
-  h1 { font-size: 1.75rem; line-height: 1.1; margin: 0 0 0.4rem; }
-  h1 em { font-style: normal; color: var(--accent); }
-  .sub { color: var(--muted); font-size: 0.95rem; margin: 0 0 1.5rem; }
-  header { margin-bottom: 0.25rem; }
-  .legal { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; font-size: 0.82rem; color: var(--muted); margin: 0; }
-  .legal a { color: inherit; display: inline-flex; align-items: center; min-height: 44px; }
-  .legal a:hover { color: var(--text); }
-
-  @media (min-width: 480px) {
-    main { padding-top: 40px; }
-    .box { padding: 32px; }
-    h1 { font-size: 2rem; }
+  /* Los colores de la landing viven aquí: el panel conserva los suyos (app.css). */
+  .auth {
+    --campo: #12bfae; --tinta: #00312c;
+    --bg: #fff; --surface: #fff; --surface-2: #eaf6f4; --text: #00312c; --muted: #45645f; --border: #cde4df;
+    --accent: #00766a; --accent-hover: #005c53; --accent-soft: #cdeeea; --control-border: #7d9d97;
+    --info: #00534b; --info-soft: #e0f4f1; --logo: var(--tinta);
+    --font-body: 'Figtree Variable', system-ui, sans-serif; --font-heading: var(--font-body);
+    --radius-sm: 12px;
+    min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr;
+    background: var(--surface); color: var(--text); font-family: var(--font-body); accent-color: var(--accent); caret-color: var(--accent);
   }
+  .auth :global(.btn) { min-height: 48px; font-weight: 700; }
+  .auth :global(.btn.lg) { min-height: 54px; }
+  .auth :global(.btn:not(.ghost)) { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+  .auth :global(.btn:not(.ghost):hover) { background: #00524a; border-color: #00524a; }
+  .auth :global(.btn.ghost) { border: 2px solid var(--tinta); }
+  .auth :global(input:not([type='checkbox']):not([type='radio'])), .auth :global(select) { min-height: 52px; font-size: 1rem; }
+  .auth :global(.field) { font-size: 1rem; font-weight: 600; }
+  .auth :global(.field .hint) { font-size: 0.875rem; }
+
+  .auth :global(.error)::first-letter { text-transform: uppercase; }
+
+  /* en celular la marca queda como la barra de la landing */
+  .brand { background: var(--campo); color: var(--tinta); display: flex; align-items: center; min-height: 64px; padding: 0 16px; border-bottom: 3px solid var(--tinta); }
+  .brand :global(.logo) { min-height: 44px; }
+  .brand :global(.word) { font-family: var(--font-body); font-weight: 800; font-size: 1.375rem; letter-spacing: -0.03em; color: var(--tinta); }
+  .fila, .lado, .muro { display: none; }
+  .fila img, .muro img { width: 100%; object-fit: cover; border: 6px solid #fff; border-radius: 22px; }
+
+  main { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 32px; padding: 36px 16px 16px; min-width: 0; }
+  .box { width: 100%; max-width: 420px; }
+  .wide .box { max-width: 560px; }
+  h1 { margin: 0 0 8px; font-size: clamp(2.125rem, 3.6vw, 2.75rem); font-weight: 800; line-height: 1.04; letter-spacing: -0.035em; }
+  .sub { margin: 0 0 28px; font-size: 1.0625rem; line-height: 1.5; color: var(--muted); }
+  .legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin: 0; font-size: 0.875rem; }
+  .legal a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; }
+  .legal a:hover { color: var(--text); text-decoration: underline; }
 
   @media (min-width: 900px) {
-    .auth { grid-template-columns: minmax(20rem, 0.8fr) minmax(0, 1.2fr); grid-template-rows: 1fr; }
-    .wide.auth { grid-template-columns: minmax(18rem, 0.65fr) minmax(0, 1.35fr); }
-    .brand { position: sticky; top: 0; height: 100vh; height: 100dvh; justify-content: space-between; padding: 40px 48px; border-bottom: 0; border-right: 1px solid var(--border); }
-    .phrase { display: block; max-width: 20ch; margin: 0; font-family: var(--font-heading); font-size: clamp(1.9rem, 2.8vw, 2.6rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
-    .kinds { display: block; margin: 0; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-    main { justify-content: center; padding: 40px 24px; }
-    .box { padding: 40px; }
+    .auth { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr; }
+    .brand { position: sticky; top: 0; height: 100vh; height: 100dvh; flex-direction: column; align-items: stretch; padding: 32px clamp(32px, 3.4vw, 56px) 0; border: 0; overflow: clip; }
+    .brand :global(.logo) { position: relative; z-index: 1; align-self: flex-start; }
+    .brand :global(.mark svg) { width: 40px; height: 40px; }
+    .brand :global(.word) { font-size: 1.625rem; }
+    /* la columna izquierda empieza bajo el logo y la derecha viene desde arriba: las fotos salen por los bordes, como en la galería */
+    .muro { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 0 clamp(32px, 3.4vw, 56px); }
+    .muro div { display: grid; gap: 20px; align-content: start; padding-top: 108px; }
+    .muro div + div { padding-top: 0; margin-top: -14svh; }
+    .muro img { height: auto; }
+    .fila { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 32px 0 36px; }
+    .fila img { height: 100%; min-height: 0; }
+    .lado { display: block; }
+    main { padding: 48px 32px 16px; }
+    .box { margin: auto 0; }
   }
 </style>
