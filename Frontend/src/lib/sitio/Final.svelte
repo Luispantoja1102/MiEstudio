@@ -6,7 +6,7 @@
 
 <section class="final" aria-labelledby="t-final">
   <div class="envoltura">
-  <div class="caja" use:revelar>
+  <div class="caja sd-entra">
     <div class="foto" aria-hidden="true"><img src="/img/galeria/interior2.jpg" alt="" width="640" height="854" loading="lazy" decoding="async" /></div>
     <div class="texto">
     <h2 id="t-final" class="titulo">Mañana abres con la agenda llena.</h2>

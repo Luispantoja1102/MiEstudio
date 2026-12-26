@@ -19,7 +19,7 @@
 
     <ul class="rejilla">
       {#each giros as g, i}
-        <li class="g {g.id}" use:revelar={{ retraso: i * 70 }}>
+        <li class="g {g.id} {i < 2 ? 'sd-izq' : 'sd-der'}" use:revelar={{ retraso: i * 70 }}>
           <div class="foto">
             <img src="/img/giros/{g.id}.jpg" alt={g.foto} width="1200" height="806" loading="lazy" decoding="async" />
             <span class="dato">{g.dato}</span>
@@ -36,7 +36,7 @@
 </section>
 
 <style>
-  .giros { padding: clamp(64px, 9vw, 120px) 0; }
+  .giros { padding: clamp(64px, 9vw, 120px) 0; overflow-x: clip; }
   header { max-width: 680px; }
   .rejilla { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
   .g { grid-column: span 2; display: flex; flex-direction: column; padding: 8px; border-radius: 20px; border: 1px solid rgb(17 17 20 / 0.06); box-shadow: var(--sombra); transition: transform 500ms var(--ease), box-shadow 500ms var(--ease); }

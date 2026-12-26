@@ -15,7 +15,7 @@
     </header>
     <ol>
       {#each pasos as p, i}
-        <li class="tarjeta" use:revelar={{ retraso: i * 90 }}>
+        <li class="tarjeta {i === 0 ? 'sd-baja' : i === 2 ? 'sd-sube' : ''}" use:revelar={{ retraso: i * 90 }}>
           <div class="vista" aria-hidden="true">
             {#if p.muestra}
               <div class="mini">{#each p.muestra as [n, dur, pr]}<div class="fila"><b>{n}</b><span>{dur}</span><span>{pr}</span></div>{/each}</div>

@@ -19,7 +19,7 @@
     </header>
     <div class="grupos">
       {#each grupos as [t, items], i}
-        <div class="g tarjeta" use:revelar={{ retraso: (i % 3) * 80 }}>
+        <div class="g tarjeta {i % 3 === 0 ? 'sd-baja' : i % 3 === 2 ? 'sd-sube' : ''}" use:revelar={{ retraso: (i % 3) * 80 }}>
           <h3>{t}</h3>
           <ul>{#each items as it}<li>{it}</li>{/each}</ul>
         </div>
@@ -33,7 +33,7 @@
   .g { padding: 24px; background: var(--ticket); box-shadow: none; transition: box-shadow 500ms var(--ease), background-color 500ms var(--ease); }
   .g:hover { background: var(--carta); box-shadow: var(--sombra); }
   header { max-width: 680px; }
-  .grupos { margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grupos { margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 16px; }
   h3 { margin: 0 0 16px; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   li { position: relative; padding-left: 24px; font-size: 0.9375rem; line-height: 1.45; color: var(--tinta); }

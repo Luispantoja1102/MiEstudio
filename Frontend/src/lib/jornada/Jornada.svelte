@@ -162,6 +162,7 @@
     background: var(--ticket);
     color: var(--tinta);
     color-scheme: light;
+    overflow-x: clip;            /* las derivas horizontales no generan scroll lateral (clip no rompe sticky ni view()) */
   }
   .despues :global(.envoltura) { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
   .despues :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -171,6 +172,26 @@
   .despues :global(.entrada) { margin: 16px 0 0; max-width: 58ch; font-size: 1.125rem; line-height: 1.6; color: var(--tinta-suave); text-wrap: pretty; }
   .despues :global(.ejemplo) { margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--tinta-suave); }
   .despues :global(.tarjeta) { background: var(--carta); border: 1px solid var(--linea); border-radius: 20px; box-shadow: var(--sombra); }
+  /* Movimiento ligado al scroll (como la galería). Usa translate/scale sueltos para no chocar con el transform de revelar.
+     sd-izq / sd-der: deriva horizontal; sd-sube / sd-baja: parallax vertical; sd-entra: se acerca al entrar. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .despues :global(:is(.sd-izq, .sd-der, .sd-sube, .sd-baja, .titulo)) { animation: linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+      .despues :global(.sd-izq) { animation-name: sd-izq; }
+      .despues :global(.sd-der) { animation-name: sd-der; }
+      .despues :global(.sd-sube) { animation-name: sd-sube; }
+      .despues :global(.sd-baja) { animation-name: sd-baja; }
+      .despues :global(.titulo) { animation-name: sd-titulo; animation-range: entry 0% cover 40%; }
+      .despues :global(.sd-entra) { animation: sd-entra linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+      @media (max-width: 860px) { .despues :global(:is(.sd-sube, .sd-baja)) { animation: none; } }
+    }
+  }
+  @keyframes -global-sd-izq { from { translate: 5% 0; } to { translate: -5% 0; } }
+  @keyframes -global-sd-der { from { translate: -5% 0; } to { translate: 5% 0; } }
+  @keyframes -global-sd-sube { from { translate: 0 48px; } to { translate: 0 -48px; } }
+  @keyframes -global-sd-baja { from { translate: 0 -24px; } to { translate: 0 24px; } }
+  @keyframes -global-sd-titulo { from { translate: -6% 0; opacity: 0.2; } to { translate: 0 0; opacity: 1; } }
+  @keyframes -global-sd-entra { from { scale: 0.9; opacity: 0.5; } to { scale: 1; opacity: 1; } }
   .despues :global(.por-ver) { opacity: 0; transform: translateY(28px); filter: blur(6px); transition: opacity 800ms var(--ease) var(--retraso, 0ms), transform 800ms var(--ease) var(--retraso, 0ms), filter 800ms var(--ease) var(--retraso, 0ms); }
   .despues :global(.por-ver.visto) { opacity: 1; transform: none; filter: none; }
   .despues :global(a.btn) { font-weight: 600; border-radius: 12px; box-shadow: 0 1px 2px rgb(17 17 20 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.14); }

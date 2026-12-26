@@ -18,7 +18,7 @@
     </header>
 
     <div class="par">
-      <div class="lado hoy" use:revelar>
+      <div class="lado hoy sd-baja" use:revelar>
         <h3><span class="etq gris">Hoy</span>Libreta, WhatsApp y calculadora</h3>
         <ul>
           {#each filas as [antes], i}
@@ -26,7 +26,7 @@
           {/each}
         </ul>
       </div>
-      <div class="lado con tarjeta" use:revelar={{ retraso: 120 }}>
+      <div class="lado con tarjeta sd-sube" use:revelar={{ retraso: 120 }}>
         <h3><span class="etq vino">Con Barbella</span>Todo en un solo lugar</h3>
         <ul>
           {#each filas as [, ahora], i}

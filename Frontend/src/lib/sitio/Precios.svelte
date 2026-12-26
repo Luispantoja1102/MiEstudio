@@ -51,7 +51,7 @@
 
     <div class="planes">
       {#each plans as p, i (p.id)}
-        <article use:revelar={{ retraso: i * 110 }} class="plan" class:fuerte={fuerte(p)} aria-label="Plan {p.name}">
+        <article use:revelar={{ retraso: i * 110 }} class="plan {i % 2 ? 'sd-sube' : 'sd-baja'}" class:fuerte={fuerte(p)} aria-label="Plan {p.name}">
           {#if fuerte(p)}<span class="marca">El más elegido por salones</span>{/if}
           <h3>{p.name}</h3>
           <p class="desc">{p.description}</p>

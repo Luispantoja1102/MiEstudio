@@ -24,7 +24,7 @@
 
 <section class="lema" aria-label="Lo que cambia con Barbella">
   <div class="envoltura">
-    <p class="frase" bind:this={raiz}>
+    <p class="frase sd-der" bind:this={raiz}>
       <span class="sr">{frase}</span>
       <span aria-hidden="true">{#each palabras as w}<span class="p">{w}</span>{' '}{/each}</span>
     </p>
@@ -32,7 +32,7 @@
 </section>
 
 <style>
-  .lema { padding: clamp(80px, 12vw, 160px) 0; }
+  .lema { padding: clamp(80px, 12vw, 160px) 0; overflow-x: clip; }
   .frase { margin: 0; max-width: 18ch; font-family: var(--display); font-stretch: var(--ancho); font-weight: 700; font-size: clamp(2.25rem, 6vw, 4.5rem); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; }
   .p { color: rgb(var(--ink-rgb) / 0.22); transition: color 900ms var(--ease); }
   :global(.p.on) { color: var(--tinta); }
