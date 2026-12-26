@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  // Lo primero después del video: el rótulo al centro y el día impreso sobre el color, dos citas a cada lado.
+  // Portada: el rótulo al centro y el día impreso sobre el color, dos citas a cada lado.
   // Al aparecer, el reverso blanco pasa de la primera cita a la que sigue, una sola vez: así se lee la agenda de Barbella.
   const citas = [
     ['10:00', 'Adrián Ruiz', 'Corte y barba con Lalo'],
@@ -31,7 +31,7 @@
 <section class="orden" aria-labelledby="t-orden" bind:this={raiz}>
   {@render lado(0)}
   <div class="centro">
-    <h2 id="t-orden" class="letra"><span>Todo</span> <span>en orden</span></h2>
+    <h1 id="t-orden" class="letra"><span>Todo</span> <span>en orden</span></h1>
     <p>Agenda, reservas en línea, anticipos y caja para barberías, estéticas, uñas, pestañas y spas.</p>
     <a class="btn" href="/registro">Probar 14 días gratis</a>
     <small>Sin tarjeta. Cancelas cuando quieras.</small>
@@ -41,9 +41,10 @@
 </section>
 
 <style>
-  .orden { position: relative; display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(220px, 300px); gap: 24px; align-items: center; max-width: 1440px; margin: 0 auto; padding: clamp(96px, 11vw, 168px) clamp(16px, 3.4vw, 48px) clamp(72px, 8vw, 120px); }
-  .centro { text-align: center; }
-  .centro .letra.letra { margin-bottom: clamp(48px, 6.4vw, 96px); }
+  .orden { position: relative; display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(220px, 300px); gap: 24px; align-items: center; max-width: 1800px; min-height: 100svh; margin: 0 auto; padding: clamp(96px, 13vh, 144px) clamp(16px, 3.4vw, 48px) 72px; }
+  .centro { container-type: inline-size; text-align: center; }
+  /* el rótulo mide lo que mide su columna: nunca toca las citas */
+  .centro .letra.letra { font-size: min(23.5cqi, 15rem, 27svh); margin-bottom: 0.52em; }
   .centro p { margin: 0 auto 28px; max-width: 34ch; font-size: clamp(1.125rem, 1.6vw, 1.375rem); font-weight: 600; line-height: 1.4; text-wrap: balance; }
   small { display: block; margin-top: 14px; font-size: 0.9375rem; font-weight: 500; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
@@ -53,9 +54,9 @@
   li.sigue { background: var(--activo); color: var(--activo-tx); border-color: var(--activo); border-radius: 18px; }
   .ejemplo { position: absolute; left: clamp(16px, 3.4vw, 48px); bottom: 24px; }
   @media (max-width: 1000px) {
-    .orden { grid-template-columns: 1fr 1fr; gap: 16px; }
+    .orden { min-height: 0; align-items: start; grid-template-columns: 1fr 1fr; gap: 16px; }
     .centro { grid-column: 1 / -1; order: -1; margin-bottom: 40px; }
-    .centro .letra.letra { font-size: clamp(4.5rem, 21.5vw, 11rem); margin-bottom: clamp(48px, 13vw, 96px); }
+    .centro .letra.letra { font-size: min(23.5cqi, 13rem); }
   }
   @media (max-width: 520px) { li { padding: 16px 14px 18px; font-size: 0.9375rem; } li strong { font-size: 1.0625rem; } li b { font-size: 1.875rem; } }
 </style>

@@ -35,7 +35,7 @@ all-in-one (agenda + cash + inventory + deposits) instead of separate tools.
 - 14-day free trial, no card. The year charges 10 months.
 - Deposits by bank transfer: only the owner confirms the receipt. Mercado Pago deposits confirm on their own.
 - Real Mercado Pago charges, email and WhatsApp delivery are not proven in production yet. Do not claim results from them.
-- The landing hero (`Recorrido.svelte` video and copy) is approved by the owner: do not change it.
+- The landing opens with «Todo en orden» (`Orden.svelte`), chosen by the owner to replace the video hero (`Recorrido.svelte`, kept in the repo but unused).
 - Two themes are required across the product: light and dark. Today the panel only ships light (`theme.svelte.js` forces it); dark is pending.
 
 ## Brand Commitments

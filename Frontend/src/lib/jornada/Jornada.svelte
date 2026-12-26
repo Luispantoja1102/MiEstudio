@@ -1,11 +1,9 @@
 <script>
-  // Landing de Barbella. El hero (Recorrido) es el video que avanza con el scroll y no se toca; después del hero va la página
-  // de producto: qué es, para quién, cómo se ve por dentro, cuánto cuesta y cómo empezar. Paleta propia del oficio de la belleza.
+  // Landing de Barbella: portada «Todo en orden» y, debajo, la página de producto. Cada sección vive en lib/sitio.
   import '@fontsource-variable/archivo/wdth.css';
   import '@fontsource-variable/figtree/wght.css';
   import '@fontsource/molle/400-italic.css';
   import Logo from '$lib/Logo.svelte';
-  import Recorrido from './Recorrido.svelte';
   import Tour from '$lib/sitio/Tour.svelte';
   import Orden from '$lib/sitio/Orden.svelte';
   import Galeria from '$lib/sitio/Galeria.svelte';
@@ -15,18 +13,6 @@
   import Precios from '$lib/sitio/Precios.svelte';
   import Preguntas from '$lib/sitio/Preguntas.svelte';
   import Final from '$lib/sitio/Final.svelte';
-  import { onMount } from 'svelte';
-
-  // La barra se pensó sobre el video oscuro. Al pasar sobre los capítulos claros (.despues) cambia a tinta sobre vidrio blanco para leerse;
-  // sobre el hero conserva exactamente su aspecto.
-  let claro = $state(false);
-  onMount(() => {
-    const el = document.querySelector('.despues');
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => (claro = e.isIntersecting), { rootMargin: '-30px 0px -90% 0px' });
-    io.observe(el);
-    return () => io.disconnect();
-  });
 
   const links = [['Funciones', '#funciones'], ['Para quién', '#para-quien'], ['Precios', '#precios'], ['Preguntas', '#preguntas']];
 </script>
@@ -34,15 +20,13 @@
 <div class="jornada">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <!-- Barra pequeña, fija arriba a la izquierda -->
-  <header class="barra" class:claro>
+  <header class="barra claro">
     <Logo />
     <nav aria-label="Secciones">{#each links as [l, h]}<a href={h}>{l}</a>{/each}</nav>
     <a class="entrar" href="/login">Entrar</a>
     <a class="btn btn-chico" href="/registro">Probar gratis</a>
   </header>
   <main id="contenido">
-    <Recorrido />
-    <!-- Todo lo posterior al video vive en un ámbito claro propio (turquesa de Barbella): el hero y la barra conservan sus tokens oscuros -->
     <div class="despues">
       <Orden />
       <Galeria />
