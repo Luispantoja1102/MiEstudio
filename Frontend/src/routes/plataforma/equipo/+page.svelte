@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import Modal from '$lib/Modal.svelte';
   import { api } from '$lib/api.js';
@@ -71,7 +72,7 @@
   }
 
   async function resetTwoFactor(m) {
-    if (!confirm(`¿Quitar la verificación en dos pasos a ${m.name}?`)) return;
+    if (!(await confirmar({ title: `¿Quitar la verificación en dos pasos a ${m.name}?`, action: 'Quitar' }))) return;
     error = flash = '';
     try {
       await api(`/api/platform/users/${m.id}/2fa-reset`, { method: 'POST' });

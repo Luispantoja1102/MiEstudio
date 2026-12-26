@@ -18,9 +18,9 @@
 {/if}
 
 <style>
-  .tabs { display: flex; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: color-mix(in srgb, var(--text) 6%, var(--bg)); border-radius: 12px; width: fit-content; margin-bottom: 18px; }
+  .tabs { display: flex; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: var(--surface-2); border-radius: 12px; width: fit-content; margin-bottom: 18px; }
   a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease), box-shadow var(--dur-ui) var(--ease); }
   a:hover { color: var(--text); }
-  a.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgb(17 17 20 / 0.1), 0 2px 8px -2px rgb(17 17 20 / 0.1); }
+  a.on, a.on:hover { background: var(--mark); color: var(--mark-ink); font-weight: 700; }
   @media (pointer: coarse) { a { min-height: 44px; } }
 </style>

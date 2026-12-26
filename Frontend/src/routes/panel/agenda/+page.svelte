@@ -164,7 +164,11 @@
     const d = page.url.searchParams.get('date');
     if (id && branchId) openFromLink(id, d);
     // «Nueva cita» desde cualquier pantalla: ?nueva=1
-    if (page.url.searchParams.has('nueva') && branchId) (goto('/panel/agenda', { replaceState: true, noScroll: true, keepFocus: true }), canBook && openNew());
+    if (page.url.searchParams.has('nueva') && branchId) {
+      const cid = page.url.searchParams.get('cliente');
+      goto('/panel/agenda', { replaceState: true, noScroll: true, keepFocus: true });
+      if (canBook) (cid ? api('/api/clients/' + Number(cid)).catch(() => null) : Promise.resolve(null)).then((client) => openNew({ client }));
+    }
   });
   async function openFromLink(id, d) {
     await goto('/panel/agenda', { replaceState: true, noScroll: true, keepFocus: true });
@@ -396,7 +400,7 @@
 </div>
 
 <Modal bind:open={newOpen} title="Nueva cita" side>
-  <NewAppointment {branchId} date={preset?.date ?? date} staff={preset?.staffId ?? null} time={preset?.time ?? ''} {tz} ondone={() => done('Cita agendada')} />
+  <NewAppointment {branchId} date={preset?.date ?? date} staff={preset?.staffId ?? null} time={preset?.time ?? ''} who={preset?.client ?? null} {tz} ondone={(d) => ((date = typeof d === 'string' ? d : date), done('Cita agendada'))} />
 </Modal>
 <Modal bind:open={blockOpen} title="Bloquear horario">
   <BlockForm staff={data?.staff ?? []} {date} {tz} selfId={role === 'staff' ? session.me.id : null} ondone={() => done('Horario bloqueado')} />
@@ -409,7 +413,7 @@
   /* cifras de ancho fijo en toda la agenda, para que horas y fechas se lean parejas */
   .canvas, .cal, .nav, .people, .daylist { font-variant-numeric: tabular-nums lining-nums; }
 
-  .canvas { overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+  .canvas { overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
   .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px 10px; }
   .nav, .opts { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .opts { gap: 8px; }
@@ -427,12 +431,13 @@
   .people { display: flex; align-items: center; gap: 6px; padding: 0 16px 14px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
   .people button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--muted); background: transparent; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease); }
   .people button:hover { color: var(--text); border-color: var(--control-border); }
-  .people button[aria-pressed='true'] { color: var(--surface); background: var(--c, var(--ink)); border-color: transparent; }
+  .people button[aria-pressed='true'] { color: var(--on-who); background: var(--c); border-color: transparent; font-weight: 600; }
+  .people button:first-child[aria-pressed='true'] { color: var(--mark-ink); background: var(--mark); }
   .canc { color: var(--muted); }
   .canc[aria-pressed='true'] { background: var(--surface-2); color: var(--text); }
   @media (pointer: coarse) { .people button { min-height: 44px; } }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c); }
-  .people [aria-pressed='true'] .dot { background: var(--surface); }
+  .people [aria-pressed='true'] .dot { background: var(--on-who); }
 
   /* lista: cada fila es un botón */
   .daylist { list-style: none; margin: 0; padding: 8px; }
@@ -466,27 +471,27 @@
   .dayhead span { font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
   .dayhead span::first-letter { text-transform: uppercase; }
   .dayhead b { display: grid; place-items: center; min-width: 32px; height: 32px; font-size: 1.0625rem; font-weight: 600; border-radius: 999px; }
-  .dayhead.today b { color: #fff; background: var(--accent); }
+  .dayhead.today b { color: var(--mark-ink); background: var(--mark); }
   .dayhead.today span { color: var(--accent); font-weight: 600; }
   .dayhead:hover { background: var(--surface-2); }
 
   .axis { position: sticky; left: 0; z-index: 4; background: var(--surface); }
   .axis span { position: absolute; right: 10px; transform: translateY(-50%); font-size: 0.78rem; color: var(--muted); }
   .axis span:first-child { transform: translateY(4px); }
-  .axis em { position: absolute; right: 4px; transform: translateY(-50%); padding: 2px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.75rem; font-style: normal; font-weight: 600; }
+  .axis em { position: absolute; right: 4px; transform: translateY(-50%); padding: 2px 7px; border-radius: 999px; background: var(--btn); color: var(--btn-ink); font-size: 0.75rem; font-style: normal; font-weight: 600; }
 
   .col { position: relative; border-left: 1px solid var(--border); background-image: repeating-linear-gradient(to bottom, var(--border) 0, var(--border) 1px, transparent 1px, transparent var(--hour)); }
   .col.book { cursor: cell; }
   .todaycol { background-color: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
-  .closed { position: absolute; left: 0; right: 0; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(17 17 20 / 0.035) 6px 7px), color-mix(in srgb, var(--bg) 75%, transparent); }
+  .closed { position: absolute; left: 0; right: 0; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--text) 5%, transparent) 6px 7px), color-mix(in srgb, var(--bg) 75%, transparent); }
   .off { position: absolute; top: 14px; left: 0; right: 0; text-align: center; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
-  .nowline { position: absolute; left: 0; right: 0; z-index: 3; height: 2px; background: var(--accent); pointer-events: none; }
+  .nowline { position: absolute; left: 0; right: 0; z-index: 3; height: 2px; background: var(--btn); pointer-events: none; }
   .ghost-slot { position: absolute; left: 4px; right: 4px; display: flex; padding: 5px 9px; border-radius: 10px; font-size: 0.8rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 40%, transparent); pointer-events: none; }
 
   /* la cita se tiñe con el color de quien atiende; el estado cambia la intensidad, no el color */
   .appt, .block { position: absolute; left: 4px; right: 4px; z-index: 1; overflow: hidden; display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; font: inherit; line-height: 1.3; text-align: left; color: var(--text); border: 0; border-radius: 10px; cursor: pointer; }
-  .appt { --who: var(--accent); --fondo: color-mix(in srgb, var(--who) 13%, var(--surface)); background: var(--fondo); box-shadow: inset 3px 0 0 var(--who), 0 0 0 1.5px var(--surface); transition: box-shadow var(--dur-ui) var(--ease), filter var(--dur-ui) var(--ease); }
-  .appt:hover { z-index: 4; box-shadow: inset 3px 0 0 var(--who), 0 0 0 1.5px var(--surface), 0 8px 20px -6px rgb(17 17 20 / 0.3); }
+  .appt { --who: var(--accent); --fondo: color-mix(in srgb, var(--who) 22%, var(--surface)); background: var(--fondo); box-shadow: 0 0 0 1.5px var(--surface); transition: box-shadow var(--dur-ui) var(--ease), filter var(--dur-ui) var(--ease); }
+  .appt:hover { z-index: 4; box-shadow: 0 0 0 1.5px var(--surface), 0 8px 20px -6px rgb(0 32 29 / 0.4); }
   .appt .t { font-size: 0.75rem; font-weight: 600; color: color-mix(in srgb, var(--who) 82%, var(--text)); }
   .appt .n { font-size: 0.875rem; font-weight: 600; letter-spacing: -0.01em; }
   .appt .n, .appt .m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -499,19 +504,20 @@
   .appt.tight { padding: 4px 7px; }
   .appt.tight .n { font-size: 0.8rem; }
   .appt.tight em { display: none; }
-  .appt.completed, .appt.no_show { --fondo: var(--surface-2); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--who) 40%, var(--surface)), 0 0 0 1.5px var(--surface); }
+  .appt.completed, .appt.no_show { --fondo: var(--surface-2); box-shadow: 0 0 0 1.5px var(--surface); }
   .appt.completed .n, .appt.no_show .n, .appt.completed .t, .appt.no_show .t { color: var(--muted); font-weight: 500; }
   .appt.no_show .n { text-decoration: line-through; }
   .appt.pending_payment { background: repeating-linear-gradient(135deg, var(--fondo) 0 8px, var(--surface) 8px 12px); }
-  .appt.action em { background: var(--warn); color: #fff; }
-  .appt.arrived em { background: var(--success); color: #fff; }
+  .appt.action em { background: var(--warn-soft); color: var(--warn); }
+  .appt.arrived em { background: var(--success-soft); color: var(--success); }
   .appt.cancelled { --fondo: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
   .appt.cancelled .n { text-decoration: line-through; color: var(--muted); font-weight: 500; }
   /* la siguiente cita va en sólido: se encuentra de un vistazo */
-  .appt.next { --fondo: var(--who); color: #fff; }
-  .appt.next .t, .appt.next .m { color: rgb(255 255 255 / 0.85); }
-  .appt:focus-visible, .block:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 4; }
-  .block { flex-direction: row; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 0.8125rem; background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, #e7e7ec 6px 7px); }
+  .appt.next { --fondo: var(--who); color: var(--on-who); }
+  .appt.next .t, .appt.next .m { color: var(--on-who); }
+  .appt.next em { color: var(--text); background: var(--surface); }
+  .appt:focus-visible, .block:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; z-index: 4; }
+  .block { flex-direction: row; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 0.8125rem; background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--border) 6px 7px); }
   .block b { font-weight: 600; color: var(--text); }
 
   /* mes */
@@ -524,7 +530,7 @@
   .cell:focus-visible { outline-offset: -3px; }
   .cell.out { color: var(--muted); background: color-mix(in srgb, var(--bg) 60%, var(--surface)); }
   .num { align-self: flex-start; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; font-size: 0.9rem; font-weight: 600; border-radius: 999px; }
-  .cell.today .num { background: var(--accent); color: #fff; }
+  .cell.today .num { background: var(--mark); color: var(--mark-ink); }
   .mini { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.78rem; line-height: 1.4; }
   .mini b { flex: none; font-weight: 600; }
   .mini span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

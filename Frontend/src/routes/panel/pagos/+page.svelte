@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { api } from '$lib/api.js';
@@ -74,7 +75,7 @@
   }
 
   const register = (b) => run(() => api('/api/payments/mercadopago/terminals', { method: 'PUT', body: { branch_id: b.id, terminal_id: choice[b.id] } }), `Terminal registrada en ${b.name}.`);
-  const disconnect = () => confirm('¿Desconectar Mercado Pago? Dejarás de poder cobrar con la terminal.') && run(() => api('/api/payments/mercadopago', { method: 'DELETE' }), 'Cuenta desconectada.');
+  const disconnect = async () => (await confirmar({ title: '¿Desconectar Mercado Pago?', text: 'Dejarás de poder cobrar con la terminal.', action: 'Desconectar', danger: true })) && run(() => api('/api/payments/mercadopago', { method: 'DELETE' }), 'Cuenta desconectada.');
   const columns = [
     { key: 'branch', label: 'Sucursal' },
     { key: 'current', label: 'Terminal actual' },

@@ -108,7 +108,7 @@
   .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
   .row:hover { background: var(--surface-2); }
   .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .row.on { background: var(--accent-soft); color: var(--accent-hover); box-shadow: inset 3px 0 0 var(--accent); }
+  .row.on { background: var(--mark); color: var(--mark-ink); font-weight: 700; }
   .row.danger { color: var(--danger); }
   .row.danger:hover { background: var(--danger-soft); }
   .rt { display: grid; flex: 1; min-width: 0; }

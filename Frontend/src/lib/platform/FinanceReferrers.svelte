@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import { api } from '$lib/api.js';
   import { formatDay, money } from '$lib/format.js';
@@ -39,10 +40,10 @@
     form = { name: '', email: '', phone: '', code: '' };
   }));
   const show = async (r) => (open = open?.referrer.id === r.id ? null : await api('/api/platform/referrers/' + r.id));
-  const pay = (r) => confirm(`¿Registrar el pago de ${money(r.pending_cents)} a ${r.name}?`) && act(() => api(`/api/platform/referrers/${r.id}/payouts`, { method: 'POST', body: {} }));
+  const pay = async (r) => (await confirmar({ title: `¿Registrar el pago de ${money(r.pending_cents)} a ${r.name}?`, action: 'Registrar pago' })) && act(() => api(`/api/platform/referrers/${r.id}/payouts`, { method: 'POST', body: {} }));
   const toggle = (r) => act(() => api('/api/platform/referrers/' + r.id, { method: 'PATCH', body: { status: r.status === 'active' ? 'inactive' : 'active' } }));
-  const voidIt = (c) => {
-    const reason = prompt('Motivo para anular esta comisión (por ejemplo, reembolso):');
+  const voidIt = async (c) => {
+    const reason = await confirmar({ title: '¿Anular esta comisión?', input: 'Motivo (por ejemplo, reembolso)', action: 'Anular', danger: true });
     if (reason !== null) act(() => api(`/api/platform/commissions/${c.id}/void`, { method: 'POST', body: { reason } }));
   };
 </script>

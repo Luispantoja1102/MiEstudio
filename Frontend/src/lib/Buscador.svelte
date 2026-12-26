@@ -78,7 +78,7 @@
 <style>
   dialog { width: min(600px, calc(100vw - 24px)); margin: min(14vh, 120px) auto auto; padding: 0; overflow: hidden; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   dialog[open] { animation: baja 240ms var(--ease); }
-  dialog::backdrop { background: rgb(17 17 20 / 0.42); }
+  dialog::backdrop { background: var(--scrim); }
   @keyframes baja { from { opacity: 0; transform: translateY(-12px) scale(0.98); } }
   .q { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 20px; border-bottom: 1px solid var(--border); color: var(--muted); }
   .q input:not([type='checkbox']):not([type='radio']) { flex: 1; min-width: 0; min-height: 52px; padding: 0; border: 0; box-shadow: none; background: transparent; font-size: 1.0625rem; }
@@ -86,10 +86,11 @@
   p { margin: 8px 12px 4px; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
   a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border-radius: 12px; color: var(--text); text-decoration: none; }
   a > :global(svg) { color: var(--muted); opacity: 0; }
-  a.on { background: var(--surface-2); }
+  a.on { background: var(--mark); color: var(--mark-ink); }
+  a.on small, a.on > :global(svg) { color: inherit; }
   a.on > :global(svg) { opacity: 1; }
   a > span:not(:global(.avatar)) { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
-  i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+  i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--surface-2); color: var(--text); }
   b { font-size: 0.9375rem; font-weight: 500; }
   small { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
   .none { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 0.9rem; }

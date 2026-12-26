@@ -83,5 +83,5 @@
   button { padding: 0; font: inherit; font-size: 0.9rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface); border: 1px solid var(--border); cursor: pointer; transition: border-color var(--dur-ui) var(--ease), background-color var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease); }
   button:hover { border-color: var(--accent); color: var(--accent); }
   button:active { transform: scale(0.96); }
-  button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button[aria-pressed='true'] { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); font-weight: 700; }
 </style>

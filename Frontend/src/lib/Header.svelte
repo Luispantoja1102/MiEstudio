@@ -13,13 +13,8 @@
 </header>
 
 <style>
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
-  }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+  header { --logo: var(--ink-text); background: var(--ink); color: var(--ink-text); }
+  header :global(.logo) { color: var(--ink-text); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
   nav { display: flex; align-items: center; gap: 8px; }
 </style>

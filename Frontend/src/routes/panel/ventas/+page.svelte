@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount, onDestroy, untrack } from 'svelte';
   import BranchPicker from '$lib/BranchPicker.svelte';
   import { autoPrints, clearPrintIssue, printInBrowser, printSale, printing, retryPrint } from '$lib/pos/printing.svelte.js';
@@ -210,8 +211,8 @@
     lines.push(line);
     selKey = line.key;
   }
-  function addAppointment(a) {
-    if (appointmentId && appointmentId !== a.id && !confirm('Ya hay una cita en el ticket. ¿Cambiarla por esta?')) return;
+  async function addAppointment(a) {
+    if (appointmentId && appointmentId !== a.id && !(await confirmar({ title: '¿Cambiar la cita del ticket?', text: `Se reemplaza por la de ${a.client_name}.`, action: 'Cambiar' }))) return;
     lines = lines.filter((l) => !l.fromAppt);
     appointmentId = a.id;
     client = { id: a.client_id, name: a.client_name };
@@ -235,8 +236,8 @@
     l.qty = Math.min(l.qty + d, maxQty(l));
     selKey = l.key;
   }
-  function clearTicket() {
-    if (lines.length && !confirm('¿Vaciar el ticket?')) return;
+  async function clearTicket() {
+    if (lines.length && !(await confirmar({ title: '¿Vaciar el ticket?', text: 'Se quitan todos los artículos.', action: 'Vaciar', danger: true }))) return;
     resetTicket();
   }
 
@@ -271,7 +272,7 @@
       .catch(() => (loyalty = null));
   });
   async function redeemReward() {
-    if (!confirm(`¿Canjear el premio «${loyalty.reward}»? Después aplica el descuento con «Descuento».`)) return;
+    if (!(await confirmar({ title: `¿Canjear «${loyalty.reward}»?`, text: 'Después aplica el descuento con «Descuento».', action: 'Canjear' }))) return;
     try {
       loyalty = await api(`/api/clients/${client.id}/loyalty/redeem`, { method: 'POST' });
       loyaltyMsg = `Premio canjeado: ${loyalty.reward}. Aplica el descuento al servicio con «Descuento».`;
@@ -412,8 +413,8 @@
     receipt = null;
     heldOpen = false;
   }
-  function dropHeld(id) {
-    if (!confirm('¿Descartar este ticket en espera?')) return;
+  async function dropHeld(id) {
+    if (!(await confirmar({ title: '¿Descartar este ticket?', text: 'No se registrará ninguna venta.', action: 'Descartar', danger: true }))) return;
     held = held.filter((x) => x.id !== id);
     saveHeld();
   }
@@ -623,7 +624,7 @@
               {/each}
             </div>
           {:else}
-            <div class="items" class:tiles={tab === 'products'}>
+            <div class="items" class:tiles={tab === 'products'} class:serv={tab === 'services'}>
               {#each shown as it (it.id)}
                 {@const kind = tab === 'services' ? 'service' : 'product'}
                 <button type="button" class="item" class:tile={tab === 'products'} disabled={tab === 'products' && it.stock < 1} onclick={() => (tab === 'services' ? addService(it) : addProduct(it))}>
@@ -744,7 +745,7 @@
                       {#each staff as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
                     </select>
                   {/if}
-                  <button type="button" class="btn ghost sm" title="Quitar (F2)" onclick={() => removeLine(l)}><Icon name="trash" size={16} />Quitar</button>
+                  <button type="button" class="icon-btn" title="Quitar (F2)" aria-label="Quitar {l.name}" onclick={() => removeLine(l)}><Icon name="trash" size={16} /></button>
                 </div>
               </li>
             {/each}
@@ -861,7 +862,7 @@
   .pos { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: start; }
   @media (min-width: 760px) {
     .pos { grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); }
-    .ticket { position: sticky; top: 16px; max-height: calc(100vh - 112px); }
+    .ticket { position: sticky; top: 84px; max-height: max(480px, calc(100dvh - 286px)); }
   }
   .only-pc { display: none; }
   @media (hover: hover) and (pointer: fine) { .only-pc { display: inline; } }
@@ -880,6 +881,16 @@
   .none-box { display: grid; justify-items: start; gap: 4px; padding: 12px 4px; }
   .none-box p { margin: 0; }
   .items { display: grid; }
+  /* servicios: teclas grandes para el mostrador, nombre arriba y precio abajo */
+  .items.serv { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; margin-top: 4px; }
+  .items.serv .item { flex-wrap: wrap; align-content: space-between; align-items: flex-end; min-height: 112px; padding: 14px 16px; gap: 6px; border: 1px solid var(--border); border-radius: 12px; }
+  .items.serv .item:hover { border-color: var(--mark); }
+  .items.serv .item:has(.in-ticket) { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
+  .items.serv .item:has(.in-ticket) :is(small, .in-ticket) { color: inherit; }
+  .items.serv .grow { flex-basis: 100%; }
+  .items.serv b { line-height: 1.25; }
+  .items.serv .price { margin-left: auto; font-size: 1.125rem; font-weight: 700; }
+  .items.serv .in-ticket { order: -1; }
   .items .head { margin: 0 0 4px; }
   /* productos: mosaico con foto, como en MiTiendita */
   .items.tiles { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 10px; }
@@ -893,9 +904,9 @@
     transition: background-color var(--dur-ui) var(--ease);
   }
   .item:last-child { border-bottom: 0; }
-  .item:hover:not(:disabled), .item.active { background: var(--surface-2); }
+  .item:hover:not(:disabled), .item.active { background: var(--mark); color: var(--mark-ink); background: var(--surface-2); }
   .item:active:not(:disabled) { background: var(--accent-soft); }
-  .item.active { box-shadow: inset 3px 0 0 var(--accent); }
+  .item.active { background: var(--mark); color: var(--mark-ink); }
   .item:disabled { opacity: 0.5; cursor: not-allowed; }
   .item .grow { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
   .item small { color: var(--muted); font-size: 0.85rem; }
@@ -909,7 +920,7 @@
   .ticket { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
   .t-top { padding: 20px 20px 12px; }
   .t-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 20px 16px; }
-  .t-foot { display: grid; gap: 10px; padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
+  .t-foot { display: grid; gap: 10px; padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--ink); color: var(--ink-text); }
   .t-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
   .t-title { flex: 1; min-width: max-content; }
   .t-head h2 { margin: 0; font-size: 1.25rem; white-space: nowrap; }
@@ -917,7 +928,7 @@
   .head-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
   .head-btn.icon { padding: 0; width: 44px; justify-content: center; }
   .head-btn.has { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
-  .head-btn b { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font-size: 0.72rem; text-align: center; }
+  .head-btn b { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--mark); color: var(--mark-ink); font-size: 0.72rem; text-align: center; }
   .head-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .head-btn.close { display: none; }
   .client { display: grid; gap: 4px; }
@@ -936,8 +947,8 @@
   .print-issue div { display: flex; flex-wrap: wrap; gap: 8px; }
 
   .lines { list-style: none; margin: 0 0 8px; padding: 0; }
-  .lines li { padding: 12px 0 12px 10px; border-bottom: 1px solid var(--border); box-shadow: inset 3px 0 0 transparent; }
-  .lines li.on { box-shadow: inset 3px 0 0 var(--accent); }
+  .lines li { margin: 0 -10px; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+  .lines li.on { background: var(--surface-2); border-radius: 12px; border-color: transparent; }
   .l-top { display: flex; justify-content: space-between; gap: 8px; width: 100%; min-height: 28px; padding: 0; font: inherit; color: var(--text); text-align: left; background: none; border: 0; cursor: pointer; }
   .amt { font-variant-numeric: tabular-nums lining-nums; font-weight: 600; white-space: nowrap; }
   .l-sub { margin: 0; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
@@ -958,14 +969,15 @@
   .more summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 500; color: var(--muted); }
 
   .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .quick button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid var(--control-border); border-radius: var(--radius-sm); cursor: pointer; }
-  .quick button.on { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
+  .quick button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px; font: inherit; font-size: 0.8125rem; font-weight: 600; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, var(--ink-text) 45%, transparent); border-radius: var(--radius-sm); cursor: pointer; }
+  .quick button:hover:not(:disabled) { border-color: var(--ink-text); }
+  .quick button.on { background: var(--ink-rev); color: var(--ink-rev-text); border-color: var(--ink-rev); }
   .quick button:disabled { opacity: 0.45; cursor: not-allowed; }
-  .grand { display: flex; justify-content: space-between; align-items: baseline; color: var(--text); }
+  .grand { display: flex; justify-content: space-between; align-items: baseline; }
   .grand span { font-weight: 600; }
-  .grand strong { font-family: var(--font-num, inherit); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; font-size: 1.9rem; letter-spacing: -0.01em; }
-  .pay-btn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; padding: 0 20px; font: inherit; font-size: 1.1rem; font-weight: 700; color: var(--accent-contrast); background: var(--accent); border: 0; border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur-ui) var(--ease); }
-  .pay-btn:hover:not(:disabled) { background: var(--accent-hover); }
+  .grand strong { font-family: var(--font-num, inherit); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; font-size: 2.5rem; line-height: 1.1; letter-spacing: -0.04em; }
+  .pay-btn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; padding: 0 20px; font: inherit; font-size: 1.1rem; font-weight: 700; color: var(--btn-ink); background: var(--btn); border: 0; border-radius: 12px; cursor: pointer; transition: background-color var(--dur-ui) var(--ease); }
+  .pay-btn:hover:not(:disabled) { background: var(--btn-hover); }
   .pay-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .pay-btn kbd { margin: 0; background: transparent; color: inherit; border-color: currentColor; opacity: 0.7; }
 
@@ -981,18 +993,18 @@
   @media (max-width: 759px) {
     .head-btn.close { display: inline-flex; }
     .m-pay {
-      position: fixed; inset: auto 12px calc(72px + env(safe-area-inset-bottom)) 12px; z-index: 35;
+      position: fixed; inset: auto 10px calc(84px + env(safe-area-inset-bottom)) 12px; z-index: 35;
       display: grid; grid-template-columns: 1fr auto; gap: 8px;
     }
     .m-ticket, .m-go { min-height: 56px; font: inherit; border: 0; border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; }
     .m-ticket { display: flex; align-items: center; gap: 12px; padding: 0 16px; text-align: left; color: var(--text); background: var(--surface); border: 1px solid var(--border); }
-    .m-count { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text, var(--accent)); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .m-count { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 50%; background: var(--mark); color: var(--mark-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
     .m-copy { display: grid; }
     .m-copy strong { font-size: 1.25rem; font-variant-numeric: tabular-nums lining-nums; }
     .m-copy small { color: var(--muted); }
-    .m-go { padding: 0 24px; font-weight: 700; font-size: 1.05rem; color: var(--accent-contrast); background: var(--accent); }
+    .m-go { padding: 0 24px; font-weight: 700; font-size: 1.05rem; color: var(--btn-ink); background: var(--btn); }
     .m-go:disabled { opacity: 0.5; cursor: not-allowed; }
-    .scrim { display: block; position: fixed; inset: 0; z-index: 55; border: 0; padding: 0; background: rgba(20, 18, 14, 0.45); opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease); }
+    .scrim { display: block; position: fixed; inset: 0; z-index: 55; border: 0; padding: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease); }
     .scrim.open { opacity: 1; pointer-events: auto; }
     .ticket {
       position: fixed; inset: auto 0 0 0; z-index: 60; max-height: 90vh; max-height: 90dvh; border-radius: 16px 16px 0 0; border-bottom: 0;

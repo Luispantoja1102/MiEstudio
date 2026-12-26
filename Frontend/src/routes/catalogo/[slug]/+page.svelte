@@ -23,9 +23,8 @@
   });
 </script>
 
-<PublicLayout title={info?.business.name ?? ''} subtitle={info?.intro ?? ''} brand wide businessTheme={info?.theme ?? 'auto'}>
+<PublicLayout title={missing ? 'Página no disponible' : (info?.business.name ?? '')} subtitle={info?.intro ?? ''} brand={!missing} wide businessTheme={info?.theme ?? 'auto'}>
   {#if missing}
-    <p class="note"><strong>Esta página no está disponible.</strong></p>
     <p class="note">Puede que el negocio todavía no la publique. Si tienes su enlace de reservas, también puedes agendar desde ahí.</p>
   {:else if error}
     <p class="note" role="alert">{error}</p>

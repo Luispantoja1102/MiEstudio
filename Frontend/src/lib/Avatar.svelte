@@ -5,7 +5,8 @@
   const initials = $derived(
     name
       .trim()
-      .split(/\s+/)
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean)
       .slice(0, 2)
       .map((w) => w[0]?.toUpperCase() ?? '')
       .join('') || '?'

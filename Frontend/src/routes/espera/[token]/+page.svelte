@@ -79,7 +79,7 @@
   .panel { display: grid; gap: 16px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
   h2 { margin: 0; font-size: 1.125rem; }
-  .summary { display: grid; gap: 12px; margin: 0; padding: 14px 16px; background: var(--surface-2); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); }
+  .summary { display: grid; gap: 12px; margin: 0; padding: 14px 16px; background: var(--surface-2); border-radius: var(--radius-sm); }
   .summary dt { color: var(--muted); font-size: 0.8rem; }
   .summary dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
   .note, .lead { margin: 0; color: var(--muted); line-height: 1.5; }

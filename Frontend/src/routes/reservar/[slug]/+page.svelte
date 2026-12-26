@@ -1,4 +1,6 @@
 <script>
+  import Avatar from '$lib/Avatar.svelte';
+  import Icon from '$lib/Icon.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { page } from '$app/state';
   import PublicLayout from '$lib/PublicLayout.svelte';
@@ -239,8 +241,9 @@
         <p>Tu horario está apartado unos minutos. Si no se abre Mercado Pago, <a href={done.pay_url}>entra aquí</a>.</p>
         <p class="meta">Al terminar volverás a tu cita, donde verás la confirmación.</p>
       {:else}
-        <h2>¡Cita agendada!</h2>
-        <p>{service.name} · {longDate(picked.iso.slice(0, 10))} a las {fmtTime(picked.iso, tz)}.</p>
+        <h2>Tu cita está agendada</h2>
+        <p class="hora">{fmtTime(picked.iso, tz)}</p>
+        <p>{service.name}<br />{longDate(picked.iso.slice(0, 10)).replace(/^./, (c) => c.toUpperCase())}</p>
         {#if form.email}<p class="meta">Te enviamos la confirmación a {form.email}.</p>{/if}
       {/if}
       <a class="btn" href={done.manage_path}>Ver o cancelar mi cita</a>
@@ -280,12 +283,11 @@
         {:else}
           <p class="meta">{info.branches[0].name}{info.branches[0].address ? ` · ${info.branches[0].address}` : ''}</p>
         {/if}
-        <label class="field">Con quién
-          <select bind:value={staffId}>
-            <option value="">Cualquier profesional</option>
-            {#each info.staff as p}<option value={String(p.id)}>{p.name}</option>{/each}
-          </select>
-        </label>
+        <fieldset class="who">
+          <legend>¿Con quién?</legend>
+          <label class:on={staffId === ''}><input type="radio" name="staff" value="" bind:group={staffId} /><span class="any" aria-hidden="true"><Icon name="users" size={18} /></span><b>Quien esté disponible</b></label>
+          {#each info.staff as p (p.id)}<label class:on={staffId === String(p.id)}><input type="radio" name="staff" value={String(p.id)} bind:group={staffId} /><Avatar name={p.name} size="2.4rem" /><b>{p.name}</b></label>{/each}
+        </fieldset>
         <div class="form-actions">
           <button class="btn ghost" onclick={() => (step = 1)}>Atrás</button>
           <button class="btn" disabled={!branchId} onclick={() => ((step = 3), loadSlots())}>Continuar</button>
@@ -392,27 +394,37 @@
 
 <style>
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; padding: 0; margin: 0 0 1.25rem; font-size: 0.8rem; color: var(--muted); }
-  .steps li { border-top: 3px solid var(--border); min-width: 0; }
-  .steps li.on { border-top-color: var(--accent); color: var(--text); }
+  .steps li { border-top: 4px solid var(--border); min-width: 0; }
+  .steps li.on { border-top-color: var(--mark); color: var(--text); }
   .steps li > span, .steps li > button { display: inline-flex; align-items: flex-start; gap: 5px; max-width: 100%; min-height: 44px; padding-top: 8px !important; font: inherit; color: inherit; background: transparent; border: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .steps li > button { cursor: pointer; }
   .steps li[aria-current='step'] { font-weight: 700; }
   .steps i { font-style: normal; font-variant-numeric: tabular-nums; }
   .steps i::after { content: '·'; margin-left: 5px; }
   .svc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  .pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 14px 20px; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--border); cursor: pointer; }
   .pick:last-child { border-bottom: 0; }
   .pick:hover { background: var(--surface-2); }
   .pick .grow { flex: 1; min-width: 0; }
-  .pick .title { display: block; font-weight: 600; }
+  .pick .title { display: block; font-weight: 700; font-size: 1.0625rem; }
   .pick .meta { display: block; }
-  .pick b { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
-  .summary { display: grid; gap: 2px; margin-bottom: 1.1rem; padding: 14px 16px; background: var(--surface-2); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); font-size: 0.95rem; }
+  .pick b { font-size: 1.125rem; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+  .summary { display: grid; gap: 2px; margin-bottom: 1.1rem; padding: 14px 16px; background: var(--surface-2); border-radius: var(--radius-sm); font-size: 0.95rem; }
   .summary .dep { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
   .summary .dep small { display: block; color: var(--muted); font-size: 0.82rem; }
   .privacy { margin: 0.5rem 0 1rem; font-size: 0.85rem; color: var(--muted); }
   .privacy summary { cursor: pointer; }
+  .who { margin: 0 0 1rem; padding: 0; border: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .who legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
+  .who label { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px 8px 10px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease); }
+  .who label:hover { border-color: var(--control-border); }
+  .who label.on { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
+  .who label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .who input { position: absolute; opacity: 0; }
+  .who b { font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
+  .any { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--surface-2); color: var(--text); }
   .done { display: grid; gap: 0.5rem; justify-items: start; }
+  .hora { margin: 0; font-size: 4rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
   .done h2 { margin-bottom: 0; }
   .foot { text-align: center; margin-top: 1.5rem; }
   .flink { display: inline-block; padding: 8px 2px; }
@@ -420,7 +432,7 @@
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .ok { color: var(--accent); font-weight: 600; }
   .meta { color: var(--muted); font-size: 0.88rem; }
-  .holdnote { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-left: 3px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); font-size: 0.9rem; }
+  .holdnote { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); font-size: 0.9rem; }
   .holdnote b { font-variant-numeric: tabular-nums; }
   .paymeth { margin: 0 0 1rem; padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); display: grid; gap: 6px; }
   .paymeth legend { padding: 0 6px; font-size: 0.9rem; font-weight: 500; }
@@ -430,7 +442,7 @@
   .time small { font-size: 0.68rem; font-weight: 500; color: var(--muted); }
   .time:hover:not(.busy) { border-color: var(--accent); background: var(--accent-soft); }
   .time:active:not(.busy) { transform: scale(0.96); }
-  .time[aria-pressed='true'] { color: var(--accent-contrast); background: var(--accent); border-color: var(--accent); }
+  .time[aria-pressed='true'] { color: var(--mark-ink); background: var(--mark); border-color: var(--mark); }
   .time[aria-pressed='true'] small { color: inherit; opacity: 0.85; }
   .time.busy { color: var(--muted); background: var(--surface-2); border-color: transparent; cursor: not-allowed; }
   .time.busy { text-decoration: none; }

@@ -137,7 +137,7 @@
       <FormSection title="Apariencia de tu página pública" description="Solo tú, como titular del negocio, puedes cambiarlo.">
         <fieldset class="themes">
           <legend class="sr-only">Tema de la página pública</legend>
-          {#each [['auto', 'Que elija el cliente', 'Respeta el tema que ya usa', '#f3f1ec', '#101012'], ['lino', 'Lino', 'Claro y editorial', '#a8614c', '#f8f6f2'], ['light', 'Azul tinta', 'Claro y fresco', '#b8402f', '#f1eee7'], ['ivory', 'Marfil', 'Claro y solemne', '#101012', '#f4efe6'], ['dark', 'Oscuro', 'Carbón y champán', '#c9a45c', '#101012']] as [v, name, hint, c1, c2]}
+          {#each [['auto', 'Que elija el cliente', 'Respeta el tema que ya usa', '#f3f1ec', '#101012'], ['lino', 'Lino', 'Claro y editorial', '#a8614c', '#f8f6f2'], ['light', 'Turquesa', 'Claro y fresco', '#12bfae', '#eef8f6'], ['ivory', 'Marfil', 'Claro y solemne', '#101012', '#f4efe6'], ['dark', 'Oscuro', 'Tinta y turquesa', '#12bfae', '#001916']] as [v, name, hint, c1, c2]}
             <label class="theme" class:on={(s.public_theme ?? 'auto') === v}>
               <input type="radio" name="public_theme" value={v} bind:group={s.public_theme} />
               <span class="sw" style="--c1: {c1}; --c2: {c2}" aria-hidden="true"></span>

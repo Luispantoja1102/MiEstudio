@@ -102,7 +102,7 @@
   .dot { flex: none; width: 22px; height: 22px; border: 2px solid var(--control-border); border-radius: 50%; background: var(--surface); }
   .lbl { flex: 1; }
   .num { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.85rem; }
-  .opt.on { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); font-weight: 700; }
+  .opt.on { background: var(--accent-soft); font-weight: 700; }
   .opt.on .dot { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 4px var(--surface); }
   .opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
   .hint { margin: 0 0 20px; min-height: 1.3em; color: var(--muted); font-size: 0.88rem; }

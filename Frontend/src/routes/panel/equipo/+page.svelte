@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import HoursEditor from '$lib/HoursEditor.svelte';
@@ -71,7 +72,7 @@
   }
 
   async function resetTwoFactor(m) {
-    if (!confirm(`¿Quitar la verificación en dos pasos a ${m.name}? Úsalo si perdió su teléfono; tendrá que volver a iniciar sesión.`)) return;
+    if (!(await confirmar({ title: `¿Quitar la verificación en dos pasos a ${m.name}?`, text: 'Úsalo si perdió su teléfono. Tendrá que volver a iniciar sesión.', action: 'Quitar' }))) return;
     error = '';
     try {
       await api(`/api/team/${m.id}/2fa/reset`, { method: 'POST' });

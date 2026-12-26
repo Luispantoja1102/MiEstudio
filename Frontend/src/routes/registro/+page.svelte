@@ -260,12 +260,12 @@
 <style>
   fieldset { border: 0; margin: 0 0 0.5rem; padding: 0; min-width: 0; }
   fieldset + fieldset { padding-top: 1.25rem; border-top: 1px solid var(--border); }
-  legend { float: left; width: 100%; display: flex; align-items: center; gap: 10px; padding: 0; margin-bottom: 1rem; font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+  legend { float: left; width: 100%; display: flex; align-items: center; gap: 10px; padding: 0; margin-bottom: 1rem; font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; }
   legend + .grid, legend + .field { clear: both; }
-  .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--surface); font-family: var(--font-body, inherit); font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--mark); color: var(--mark-ink); font-family: var(--font-body, inherit); font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .soft { font-weight: 400; color: var(--muted); }
   .grid { display: grid; gap: 0 16px; grid-template-columns: 1fr; }
-  .notice { display: grid; gap: 2px; margin-bottom: 1.25rem; padding: 0.85rem 1rem; border-left: 3px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.9rem; color: var(--text); }
+  .notice { display: grid; gap: 2px; margin-bottom: 1.25rem; padding: 0.85rem 1rem; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.9rem; color: var(--text); }
   .notice.closed { border-left-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
   .planned { margin-bottom: 1rem; }
   .meta { display: block; margin-top: 2px; }

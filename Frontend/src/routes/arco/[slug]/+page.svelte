@@ -86,7 +86,7 @@
   .hint { color: var(--muted); font-size: 0.85rem; margin: -0.4rem 0 1.25rem; }
   .accept { margin-top: 0.25rem; }
   .error { margin: 1rem 0 0; }
-  .done { padding: 24px; display: grid; gap: 0.75rem; justify-items: start; border-left: 3px solid var(--accent); }
+  .done { padding: 24px; display: grid; gap: 0.75rem; justify-items: start; }
   .done h2, .done p { margin: 0; }
   @media (max-width: 480px) { .form, .done { padding: 18px 16px; } .form-actions .btn { width: 100%; } }
 </style>

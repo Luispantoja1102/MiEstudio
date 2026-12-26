@@ -165,10 +165,10 @@
   .hero a { display: inline-flex; align-items: center; gap: 2px; min-height: 28px; font-size: 0.875rem; font-weight: 500; text-decoration: none; }
   .hero a:hover { text-decoration: underline; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .when { display: grid; gap: 2px; padding: 16px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-variant-numeric: tabular-nums lining-nums; }
+  .when { display: grid; gap: 2px; padding: 16px 18px; border-radius: 14px; background: var(--ink); color: var(--ink-text); font-variant-numeric: tabular-nums lining-nums; }
   .when b { font-size: 1.75rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.04em; }
-  .when b span { color: #a8a8b3; }
-  .when small { color: #a8a8b3; font-size: 0.875rem; }
+  .when b span { color: var(--ink-muted); }
+  .when small { color: var(--ink-muted); font-size: 0.875rem; }
   dl { display: grid; margin: 8px 0 0; font-variant-numeric: tabular-nums lining-nums; }
   dl div { display: flex; justify-content: space-between; gap: 20px; padding: 11px 2px; border-bottom: 1px solid var(--border); font-size: 0.9375rem; }
   dt { color: var(--muted); }

@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import { api } from '$lib/api.js';
   import PhotoCrop from '$lib/PhotoCrop.svelte';
@@ -47,7 +48,7 @@
     }
   }
   async function remove(w) {
-    if (!confirm('¿Quitar esta foto?')) return;
+    if (!(await confirmar({ title: '¿Quitar esta foto?', action: 'Quitar', danger: true }))) return;
     error = '';
     busy = true;
     try {

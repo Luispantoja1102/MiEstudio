@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount, tick } from 'svelte';
   import { api } from '$lib/api.js';
   import { pesos } from '$lib/format.js';
@@ -65,7 +66,7 @@
   }
 
   async function reset(p) {
-    if (!confirm(`¿Volver el plan ${p.name} a su configuración original?`)) return;
+    if (!(await confirmar({ title: `¿Restablecer el plan ${p.name}?`, text: 'Vuelve a su configuración original.', action: 'Restablecer' }))) return;
     error = '';
     try {
       await api(`/api/platform/plans/${p.id}`, { method: 'DELETE' });

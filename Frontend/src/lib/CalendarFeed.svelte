@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import { api } from '$lib/api.js';
   import InlineNotice from '$lib/ui/InlineNotice.svelte';
@@ -27,7 +28,7 @@
     }
   }
   async function rotate() {
-    if (confirm('Se cambiará la dirección: la que ya agregaste a tu calendario dejará de funcionar y tendrás que agregar la nueva. ¿Continuar?')) await send('rotate');
+    if (await confirmar({ title: '¿Cambiar la dirección?', text: 'La que ya agregaste a tu calendario dejará de funcionar y tendrás que agregar la nueva.', action: 'Cambiar' })) await send('rotate');
   }
   async function copy() {
     try {

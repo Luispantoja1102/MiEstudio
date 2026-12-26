@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import BranchPicker from '$lib/BranchPicker.svelte';
   import DataTable from '$lib/ui/DataTable.svelte';
@@ -79,8 +80,8 @@
     }
   }
 
-  const refund = (c) => {
-    if (!confirm(`¿Devolver ${money(c.amount_cents)} al cliente? Es un reembolso total en Mercado Pago y no se puede deshacer.`)) return;
+  const refund = async (c) => {
+    if (!(await confirmar({ title: `¿Devolver ${money(c.amount_cents)} al cliente?`, text: 'Es un reembolso total en Mercado Pago y no se puede deshacer.', action: 'Devolver', danger: true }))) return;
     refunding = c.id;
     return act(() => api(`/api/payments/point/charges/${c.id}/refund`, { method: 'POST' }), 'Se devolvió el cobro en Mercado Pago.').finally(() => (refunding = ''));
   };

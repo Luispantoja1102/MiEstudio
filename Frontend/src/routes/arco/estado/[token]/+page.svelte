@@ -40,7 +40,7 @@
   .doc h2, .doc p { margin: 0; overflow-wrap: anywhere; }
   .doc h2 { margin-top: 0.25rem; }
   .none { margin: 0; }
-  .resp { width: 100%; box-sizing: border-box; margin-top: 0.5rem; padding: 14px 16px; background: var(--surface-2); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); }
+  .resp { width: 100%; box-sizing: border-box; margin-top: 0.5rem; padding: 14px 16px; background: var(--surface-2); border-radius: var(--radius-sm); }
   .resp p { margin-top: 0.4rem; white-space: pre-line; }
   .meta { color: var(--muted); font-size: 0.9rem; }
   @media (max-width: 480px) { .doc { padding: 18px 16px; } }

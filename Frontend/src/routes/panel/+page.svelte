@@ -184,21 +184,21 @@
     </section>
 
     <div class="metrics">
-      <MetricCard tint="rose" label="Citas por atender" value={upcoming.length} hint={`de ${plural(sorted.length, 'cita', 'citas')} hoy`} href="/panel/agenda" />
+      <MetricCard label="Citas por atender" value={upcoming.length} hint={`de ${plural(sorted.length, 'cita', 'citas')} hoy`} href="/panel/agenda" />
       {#if sales}
-        <MetricCard tint="mint" label="Ventas de hoy" value={money(sales.today.collected_cents)} hint={diff ?? plural(sales.today.sales, 'venta', 'ventas')} href="/panel/reportes" />
+        <MetricCard label="Ventas de hoy" value={money(sales.today.collected_cents)} hint={diff ?? plural(sales.today.sales, 'venta', 'ventas')} href="/panel/reportes" />
       {/if}
       {#if sells}
         {#if cash}
-          <MetricCard tint="lila" label="En caja" value={money(cash.expected_cents)} hint="Efectivo esperado" href="/panel/caja" />
+          <MetricCard label="En caja" value={money(cash.expected_cents)} hint="Efectivo esperado" href="/panel/caja" />
         {:else}
-          <MetricCard tint="lila" label="Caja" value="Cerrada" hint="Toca para abrirla" href="/panel/caja" />
+          <MetricCard label="Caja" value="Cerrada" hint="Toca para abrirla" href="/panel/caja" />
         {/if}
       {/if}
       {#if sells || role === 'admin'}
-        <MetricCard tint="sand" label="Sin cobrar" value={toCharge} hint={toCharge ? 'ya terminaron' : 'Todo está cobrado'} />
+        <MetricCard label="Sin cobrar" value={toCharge} hint={toCharge ? 'ya terminaron' : 'Todo está cobrado'} />
       {:else}
-        <MetricCard tint="mint" label="Atendidas" value={attended} hint="hoy" />
+        <MetricCard label="Atendidas" value={attended} hint="hoy" />
       {/if}
     </div>
   </div>
@@ -272,37 +272,37 @@
 <style>
   .lead { display: grid; gap: 16px; margin-bottom: 16px; }
 
-  /* la siguiente cita: el único bloque negro de la pantalla, porque es lo primero que se busca */
-  .now { display: grid; align-content: space-between; gap: 24px; min-width: 0; padding: 24px; border-radius: var(--radius); background: var(--ink); color: #f4f4f5; box-shadow: var(--card-shadow); }
+  /* la siguiente cita: el único bloque turquesa de la pantalla, porque es lo primero que se busca */
+  .now { display: grid; align-content: space-between; gap: 24px; min-width: 0; padding: 24px; border-radius: var(--radius); background: var(--ink); color: var(--ink-text); }
   .now p { margin: 0; }
-  .k { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; color: #a8a8b3; }
-  .wait { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: rgb(255 255 255 / 0.1); color: #f4f4f5; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
-  .pulse { width: 8px; height: 8px; border-radius: 50%; background: #e7a2ad; animation: late 2s ease-in-out infinite; }
+  .k { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; color: var(--ink-text); }
+  .wait { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: var(--ink-rev); color: var(--ink-rev-text); font-weight: 600; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-text); animation: late 2s ease-in-out infinite; }
   @keyframes late { 50% { opacity: 0.35; } }
   .who { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
   .who > div:not(.do) { flex: 1 1 200px; min-width: 0; }
   .hour { font-size: 2.75rem; font-weight: 600; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
   h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
-  .who p { color: #a8a8b3; font-size: 0.9375rem; }
+  .who p { color: var(--ink-muted); font-size: 0.9375rem; }
   .do { display: flex; gap: 8px; }
-  .btn.light { background: #fff; border-color: #fff; color: #17171a; }
-  .btn.light:hover { background: #e9e9ee; border-color: #e9e9ee; }
-  .btn.dim { background: rgb(255 255 255 / 0.1); border-color: transparent; color: #fff; box-shadow: none; }
-  .btn.dim:hover { background: rgb(255 255 255 / 0.18); border-color: transparent; }
+    .btn.dim { background: transparent; border-color: var(--ink-text); color: var(--ink-text); }
+  .btn.dim:hover { background: color-mix(in srgb, var(--ink-text) 10%, transparent); }
 
   .strip { --h: 8px; }
   .track { position: relative; height: calc(var(--rows) * (var(--h) + 3px)); min-height: 24px; }
-  .track i { position: absolute; height: var(--h); border-radius: 4px; background: #e7a2ad; }
-  .track i.past { background: rgb(255 255 255 / 0.2); }
-  .track i.next { background: #fff; }
-  .track b { position: absolute; top: -5px; bottom: -5px; width: 2px; border-radius: 1px; background: #fff; }
-  .track b::before { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
-  .marks { position: relative; height: 16px; margin-top: 10px; border-top: 1px solid rgb(255 255 255 / 0.12); font-size: 0.72rem; color: #8e8e99; font-variant-numeric: tabular-nums; }
+  .track i { position: absolute; height: var(--h); border-radius: 4px; background: var(--ink-text); }
+  .track i.past { opacity: 0.3; }
+  .track i.next { background: var(--ink-rev); }
+  .track b { position: absolute; top: -5px; bottom: -5px; width: 2px; border-radius: 1px; background: var(--ink-text); }
+  .track b::before { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-text); }
+  .marks { position: relative; height: 16px; margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink-text) 30%, transparent); font-size: 0.75rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
   .marks span { position: absolute; top: 6px; transform: translateX(-50%); }
   .marks span:first-child { transform: none; }
   .marks span:last-child { transform: translateX(-100%); }
 
-  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* las cuatro cifras viven en una sola pieza reglada, siempre en el mismo lugar */
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; overflow: hidden; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); }
+  .metrics :global(.metric) { border: 0; border-radius: 0; }
   .today { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
   @media (min-width: 1100px) {
     .lead { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }

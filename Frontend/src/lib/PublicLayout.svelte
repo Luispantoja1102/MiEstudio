@@ -12,32 +12,30 @@
 </script>
 
 <svelte:head><title>{title ? `${title} · Barbella` : 'Barbella'}</title></svelte:head>
-<Header />
-<main class="wrap" class:wide>
-  {#if title && brand}
-    <div class="id">
-      <span class="mark" aria-hidden="true">{title.trim().charAt(0).toUpperCase()}</span>
+<div class="cab">
+  <Header />
+  {#if title}
+    <div class="id" class:wide>
+      {#if brand}<span class="mark" aria-hidden="true">{title.trim().charAt(0).toUpperCase()}</span>{/if}
       <div>
         <h1>{title}</h1>
-        {#if subtitle}<p class="sub">{subtitle}</p>{/if}
+        {#if subtitle}<p>{subtitle}</p>{/if}
       </div>
     </div>
-  {:else if title}
-    <h1>{title}</h1>
-    {#if subtitle}<p class="sub">{subtitle}</p>{/if}
   {/if}
-  {@render children()}
-</main>
+</div>
+<main class="wrap" class:wide>{@render children()}</main>
 
 <style>
-  .wrap.wide { max-width: 960px; }
-  .wrap { width: 100%; max-width: 640px; margin: 0 auto; padding: 28px 16px 72px; }
-  h1 { font-size: 1.75rem; line-height: 1.2; margin-bottom: 0.3em; overflow-wrap: anywhere; }
-  .id { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 1.5rem; }
+  .cab :global(.container) { max-width: 680px; padding: 0 16px; }
+  .cab:has(.wide) :global(.container) { max-width: 1000px; }
+  .cab { background: var(--ink); color: var(--ink-text); }
+  .id, .wrap { width: 100%; max-width: 680px; margin: 0 auto; }
+  .id.wide, .wrap.wide { max-width: 1000px; }
+  .id { display: flex; align-items: center; gap: 16px; padding: 20px 16px 28px; }
   .id > div { min-width: 0; }
-  .id h1 { margin: 0; font-size: 1.5rem; }
-  .id .sub { margin: 2px 0 0; }
-  .mark { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-sm); background: var(--ink, var(--text)); color: var(--surface); font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700; }
-  .sub { color: var(--muted); margin-bottom: 1.5rem; line-height: 1.5; }
-  h1:not(:has(+ .sub)) { margin-bottom: 1rem; }
+  h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 2.5rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+  .id p { margin: 6px 0 0; max-width: 56ch; line-height: 1.45; color: var(--ink-muted); font-weight: 500; }
+  .mark { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: var(--ink-rev); color: var(--ink-rev-text); font-size: 1.875rem; font-weight: 800; }
+  .wrap { padding: 24px 16px 72px; }
 </style>

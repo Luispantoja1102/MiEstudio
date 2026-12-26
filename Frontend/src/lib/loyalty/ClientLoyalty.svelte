@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import Stamps from './Stamps.svelte';
   import { api } from '$lib/api.js';
@@ -35,9 +36,9 @@
       busy = false;
     }
   }
-  const redeem = () => confirm(`¿Canjear el premio «${card.reward}»? Se descuentan ${card.visits_required} sellos.`) && run(() => api(`/api/clients/${clientId}/loyalty/redeem`, { method: 'POST' }));
+  const redeem = async () => (await confirmar({ title: `¿Canjear «${card.reward}»?`, text: `Se descuentan ${card.visits_required} sellos.`, action: 'Canjear' })) && run(() => api(`/api/clients/${clientId}/loyalty/redeem`, { method: 'POST' }));
   const link = (action) => run(() => api(`/api/clients/${clientId}/loyalty/link`, { method: 'POST', body: { action } }));
-  const rotate = () => confirm('Se cambiará el enlace: el que ya compartiste dejará de funcionar. ¿Continuar?') && link('rotate');
+  const rotate = async () => (await confirmar({ title: '¿Cambiar el enlace?', text: 'El que ya compartiste dejará de funcionar.', action: 'Cambiar' })) && link('rotate');
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);

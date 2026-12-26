@@ -148,6 +148,6 @@
   .row { display: flex; flex-wrap: wrap; gap: 12px; margin: 0.75rem 0; }
   .seg { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); }
   .seg button { min-height: 44px; padding: 0 1rem; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--muted); background: transparent; border: 0; border-radius: 999px; cursor: pointer; }
-  .seg button[aria-pressed='true'] { background: var(--accent); color: var(--accent-contrast); }
+  .seg button[aria-pressed='true'] { background: var(--mark); color: var(--mark-ink); }
   .check { min-height: 44px; display: flex; align-items: center; gap: 10px; margin: 0.75rem 0; font-size: 0.92rem; }
 </style>

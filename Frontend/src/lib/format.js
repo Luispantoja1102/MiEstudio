@@ -112,3 +112,9 @@ export const zoneClock = (timeZone) => {
     return '';
   }
 };
+
+// Enlace para escribir por WhatsApp a un teléfono de 10 dígitos (México) o con lada internacional; '' si no alcanza.
+export const waLink = (phone, text = '') => {
+  const d = String(phone ?? '').replace(/\D/g, '');
+  return d.length < 10 ? '' : `https://wa.me/${d.length === 10 ? '52' + d : d}${text ? '?text=' + encodeURIComponent(text) : ''}`;
+};

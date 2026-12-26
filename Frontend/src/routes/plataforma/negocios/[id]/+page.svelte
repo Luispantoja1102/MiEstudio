@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import Iniciales from '../Iniciales.svelte';
@@ -63,8 +64,8 @@
   const patch = (body, okMsg) => run(() => api(`/api/platform/businesses/${id}`, { method: 'PATCH', body }), okMsg);
   const toggleUser = (u) =>
     run(() => api(`/api/platform/users/${u.id}`, { method: 'PATCH', body: { active: !u.active } }), u.active ? 'Persona desactivada.' : 'Persona reactivada.');
-  const resetTwoFactor = (u) =>
-    confirm(`¿Quitar la verificación en dos pasos a ${u.name}?`) && run(() => api(`/api/platform/users/${u.id}/2fa-reset`, { method: 'POST' }), 'Verificación en dos pasos quitada.');
+  const resetTwoFactor = async (u) =>
+    (await confirmar({ title: `¿Quitar la verificación en dos pasos a ${u.name}?`, action: 'Quitar' })) && run(() => api(`/api/platform/users/${u.id}/2fa-reset`, { method: 'POST' }), 'Verificación en dos pasos quitada.');
 
   async function resetPassword(e, u) {
     e.preventDefault();

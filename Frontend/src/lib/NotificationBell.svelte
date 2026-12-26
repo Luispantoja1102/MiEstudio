@@ -100,7 +100,7 @@
     cursor: pointer;
     transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.12s var(--ease);
   }
-  .toggle:hover { background: rgb(17 17 20 / 0.06); }
+  .toggle:hover { background: var(--surface-2); }
   .toggle:active { transform: scale(0.96); }
   .count {
     position: absolute;

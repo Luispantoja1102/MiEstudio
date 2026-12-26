@@ -242,6 +242,45 @@ func (a *API) listNotes(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+type visit struct {
+	ID         int64     `json:"id"`
+	StartsAt   time.Time `json:"starts_at"`
+	Status     string    `json:"status"`
+	Service    string    `json:"service_name"`
+	Staff      string    `json:"staff_name"`
+	Branch     string    `json:"branch_name"`
+	PriceCents int       `json:"price_cents"`
+}
+
+// listVisits devuelve las citas del cliente en el negocio, de la más reciente a la más antigua (las últimas 50).
+func (a *API) listVisits(w http.ResponseWriter, r *http.Request) {
+	p := auth.FromContext(r.Context())
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	rows, err := a.DB.Query(r.Context(),
+		`SELECT ap.id, ap.starts_at, ap.status, s.name, u.name, b.name, s.price_cents
+		 FROM appointments ap JOIN services s ON s.id = ap.service_id JOIN users u ON u.id = ap.staff_id
+		 JOIN branches b ON b.id = ap.branch_id
+		 WHERE ap.client_id = $1 AND ap.business_id = $2 ORDER BY ap.starts_at DESC, ap.id DESC LIMIT 50`, id, p.BusinessID)
+	if err != nil {
+		serverErr(w)
+		return
+	}
+	defer rows.Close()
+	out := []visit{}
+	for rows.Next() {
+		var v visit
+		if err := rows.Scan(&v.ID, &v.StartsAt, &v.Status, &v.Service, &v.Staff, &v.Branch, &v.PriceCents); err != nil {
+			serverErr(w)
+			return
+		}
+		out = append(out, v)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
 func (a *API) createNote(w http.ResponseWriter, r *http.Request) {
 	p := auth.FromContext(r.Context())
 	id, ok := pathID(w, r)

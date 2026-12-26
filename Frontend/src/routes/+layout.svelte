@@ -1,7 +1,7 @@
 <script>
-  import '@fontsource-variable/geist/wght.css';
+  import '@fontsource-variable/figtree/wght.css';
+  import '@fontsource/molle/400-italic.css';
   import '../app.css';
-  import { onMount } from 'svelte';
   import UpdateBanner from '$lib/UpdateBanner.svelte';
   import LegalModal from '$lib/legal/LegalModal.svelte';
   import Avisos from '$lib/ui/Avisos.svelte';
@@ -9,7 +9,7 @@
   import { initTheme } from '$lib/theme.svelte.js';
 
   let { children } = $props();
-  onMount(initTheme);
+  if (typeof document !== 'undefined') initTheme(); // antes de pintar, para que no parpadee
 </script>
 
 {@render children()}

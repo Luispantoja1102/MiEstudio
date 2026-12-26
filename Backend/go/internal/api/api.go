@@ -192,6 +192,7 @@ func (a *API) Routes() http.Handler {
 	mux.Handle("POST /api/clients", a.tenant(a.createClient))
 	mux.Handle("GET /api/clients/{id}", a.tenant(a.getClient))
 	mux.Handle("PATCH /api/clients/{id}", a.tenant(a.updateClient))
+	mux.Handle("GET /api/clients/{id}/visits", a.tenant(a.listVisits))
 	mux.Handle("GET /api/clients/{id}/notes", a.tenant(a.listNotes, admin, "staff"))
 	mux.Handle("POST /api/clients/{id}/notes", a.tenant(a.createNote, admin, "staff"))
 

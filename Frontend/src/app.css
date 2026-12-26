@@ -1,42 +1,55 @@
 /* ───────── Tokens ───────── */
-/* Tema claro de Barbella, el mismo lenguaje de la landing: lienzo gris neutro, tarjetas blancas con borde fino y sombra suave,
-   negro casi puro para el texto y UN solo acento, el vino. Los tintes (--tint-*) dan color a cifras y bloques, nunca a botones.
-   Los temas «marfil», «lino» y «oscuro» de abajo solo existen para las páginas públicas de negocios que ya los eligieron. */
+/* Barbella es un solo color: turquesa a plena fuerza, tinta para texto y líneas, blanco como único reverso.
+   Regla: sobre turquesa lo activo se voltea a blanco; sobre blanco lo activo se llena de turquesa (--mark).
+   --btn: la acción principal. --accent: el turquesa oscurecido para texto, enlaces y foco (5.4:1 sobre blanco). --ink: bloque destacado.
+   «Oscuro» es una composición aparte (más abajo). «Marfil» y «lino» solo existen para páginas públicas de negocios que los eligieron. */
 :root,
 :root[data-theme='light'] {
-  --bg: #f4f4f6;
+  --bg: #eef8f6;
   --surface: #ffffff;
-  --surface-2: #f1f1f4;
-  --text: #111114;
-  --muted: #5c5c66;             /* 6:1 sobre el lienzo */
-  --border: #e5e5ea;
-  --accent: #8b2e3c;            /* vino: texto blanco 8.6:1 */
-  --accent-hover: #74222f;
+  --surface-2: #e4f3f0;
+  --text: #00312c;
+  --muted: #45645f;
+  --border: #cde4df;
+  --accent: #00766a;
+  --accent-hover: #005c53;
   --accent-contrast: #ffffff;
-  --accent-soft: #fbeef0;
-  --ink: #17171a;               /* negro de la marca: bloques destacados */
-  --ink-soft: #ececf0;
-  --marigold: #a07a2c;
-  --marigold-soft: #f7f0e1;
-  --clay: #8b2e3c;
-  --clay-soft: #fbeef0;
-  --danger: #b3261e;
-  --danger-soft: #fdecea;
-  --warn: #7d5300;
-  --warn-soft: #fdf3dc;
+  --accent-soft: #d3f3ee;
+  --mark: #12bfae;
+  --mark-ink: #00312c;
+  --btn: #00312c;
+  --btn-hover: #00524a;
+  --btn-ink: #ffffff;
+  --ink: #12bfae;
+  --ink-text: #00312c;
+  --ink-muted: #00453e;
+  --ink-soft: #d3f3ee;
+  --ink-rev: #ffffff;           /* lo activo dentro de un bloque --ink */
+  --ink-rev-text: #00312c;
+  --marigold: #8a6400;
+  --marigold-soft: #fbf0d0;
+  --clay: #a8400f;
+  --clay-soft: #fde8dd;
+  --danger: #b3221a;
+  --danger-soft: #fde9e6;
+  --warn: #7a5300;
+  --warn-soft: #fcf0cc;
   /* un color por profesional (agenda, Inicio): distinguibles entre sí; siempre van acompañados del nombre */
-  --p1: #8b2e3c; --p2: #2f7a5b; --p3: #6a5aa6; --p4: #b0762a; --p5: #3a6f96; --p6: #b8577a;
-  --side: #f4f4f6;
-  --side-text: #111114;
-  --side-muted: #5c5c66;
-  --side-hover: rgb(17 17 20 / 0.05);
+  --p1: #00766a; --p2: #b3471d; --p3: #6d4bb0; --p4: #856000; --p5: #1f62a8; --p6: #a93369;
+  --on-who: #ffffff;
+  --side: #12bfae;
+  --side-text: #00312c;
+  --side-muted: #00312c;
+  --side-hover: rgb(0 49 44 / 0.1);
   --side-active: #ffffff;
-  --side-line: #e5e5ea;
-  --side-mark: #8b2e3c;
+  --side-line: rgb(0 49 44 / 0.22);
+  --side-mark: #00312c;
   --side-mark-ink: #ffffff;
-  --side-active-ink: #111114;
-  --shadow-sm: 0 1px 2px rgb(17 17 20 / 0.06);
-  --shadow: 0 1px 2px rgb(17 17 20 / 0.06), 0 12px 24px -8px rgb(17 17 20 / 0.12), 0 40px 80px -24px rgb(17 17 20 / 0.28);
+  --side-active-ink: #00312c;
+  --logo: #00312c;
+  --scrim: rgb(0 32 29 / 0.5);
+  --shadow-sm: none;
+  --shadow: 0 2px 6px rgb(0 49 44 / 0.08), 0 28px 64px -20px rgb(0 49 44 / 0.38);
   color-scheme: light;
 }
 
@@ -113,71 +126,81 @@
   color-scheme: light;
 }
 
-/* Tema oscuro: carbón con dorado champán (barbería de noche) */
+/* Oscuro: el local de noche. Fondos de tinta y el turquesa como luz: marca lo activo y la acción principal. */
 :root[data-theme='dark'] {
-  --bg: #0d0d0f;
-  --surface: #151517;
-  --surface-2: #1d1d20;
-  --text: #f3efe6;
-  --muted: #a8a397;
-  --border: #2b2b30;
-  --accent: #c9a45c;
-  --accent-hover: #d6b370;
-  --accent-contrast: #15110a;
-  --accent-soft: #231e12;
-  --marigold: #c9a45c;
-  --marigold-soft: #261f10;
-  --clay: #e08a6c;
-  --clay-soft: #2e1b14;
-  --danger: #f08a80;
-  --danger-soft: #2d1613;
-  --warn: #e0b34f;
-  --warn-soft: #2a2110;
-  --side: #101012;
-  --side-text: #f3efe6;
-  --side-muted: #9a9588;
-  --side-hover: rgba(243, 239, 230, 0.06);
-  --side-active: rgba(201, 164, 92, 0.16);
-  --side-line: #26262b;
-  --side-mark: #c9a45c;
-  --side-mark-ink: #15110a;
-  --side-active-ink: var(--side-text);
-  --p1: #6fb59f; --p2: #e0956a; --p3: #8ea2d6; --p4: #d77fa5; --p5: #c9b95a; --p6: #7fb3c4;
+  --bg: #001916;
+  --surface: #052925;
+  --surface-2: #0b3a35;
+  --text: #e3f6f3;
+  --muted: #94bdb7;
+  --border: #15473f;
+  --accent: #3fd6c6;
+  --accent-hover: #6fe3d7;
+  --accent-contrast: #00211e;
+  --accent-soft: #0a423b;
+  --mark: #12bfae;
+  --mark-ink: #00211e;
+  --btn: #12bfae;
+  --btn-hover: #3fd6c6;
+  --btn-ink: #00211e;
+  --ink: #0a423b;
+  --ink-text: #e3f6f3;
+  --ink-muted: #a5cfc9;
+  --ink-soft: #0a423b;
+  --ink-rev: #12bfae;
+  --ink-rev-text: #00211e;
+  --marigold: #e8c25a;
+  --marigold-soft: #352b0c;
+  --clay: #ff9d76;
+  --clay-soft: #3d1f12;
+  --danger: #ff9b90;
+  --danger-soft: #431813;
+  --warn: #f0c75e;
+  --warn-soft: #352b0c;
+  --p1: #3fd6c6; --p2: #ff9d76; --p3: #bba4f3; --p4: #e8c25a; --p5: #80b9f3; --p6: #f391bd;
+  --on-who: #00211e;
+  --side: #00110f;
+  --side-text: #e3f6f3;
+  --side-muted: #a5cfc9;
+  --side-hover: rgb(227 246 243 / 0.07);
+  --side-active: #12bfae;
+  --side-line: #113a34;
+  --side-mark: #12bfae;
+  --side-mark-ink: #00211e;
+  --side-active-ink: #00211e;
+  --logo: #12bfae;
+  --scrim: rgb(0 8 7 / 0.7);
   --shadow-sm: none;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 40px -12px rgba(0, 0, 0, 0.7);
+  --shadow: 0 0 0 1px #15473f, 0 28px 64px -16px rgb(0 0 0 / 0.8);
   color-scheme: dark;
-  --logo: #f8f6f2;             /* el símbolo de Barbella en claro */
 }
 
 :root {
-  /* forma común: radios que se anidan (tarjeta 16, control 10, detalle 6) y dos sombras: la de tarjeta y la de lo que flota */
-  --radius: 16px;
+  /* forma común: radios que se anidan (tarjeta 14, control 10, detalle 6). La tarjeta se separa con borde; solo lo que flota lleva sombra */
+  --radius: 14px;
   --radius-sm: 10px;
   --radius-xs: 6px;
-  --card-shadow: 0 1px 2px rgb(17 17 20 / 0.04), 0 4px 12px -4px rgb(17 17 20 / 0.06);
-  --font-body: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-heading: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* tintes de la landing, para cifras y bloques de color */
-  --tint-rose: #fbeef0;
-  --tint-lila: #eeecf8;
-  --tint-mint: #e6f1eb;
-  --tint-sand: #f7f0e1;
-  --tint-sky: #e8f0f6;
-  /* estados y bordes de control, válidos en todos los temas */
-  --success: #256a4c;
-  --success-soft: #e6f3ec;
-  --info: #2f5f83;
-  --info-soft: #e8f0f6;
-  --control-border: color-mix(in srgb, var(--text) 22%, var(--surface));
+  --card-shadow: none;
+  --font-body: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-letra: 'Molle', 'Figtree Variable', cursive;   /* el rótulo: solo titulares enormes, nunca controles ni datos */
+  /* estados y bordes de control */
+  --success: #1d6b36;
+  --success-soft: #def3e3;
+  --info: #1f5c96;
+  --info-soft: #e2eefa;
+  --control-border: color-mix(in srgb, var(--text) 38%, var(--surface));
   /* movimiento: salida rápida y firme; lo que el usuario toca responde en menos de 200 ms */
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --dur-press: 140ms;
-  --dur-ui: 200ms;
+  --dur-ui: 180ms;
 }
-:root[data-theme='dark'] {
-  --tint-rose: #2a1a1d; --tint-lila: #211f2e; --tint-mint: #17261f; --tint-sand: #2a2213; --tint-sky: #18242e;
-  --success: #7fcca6; --success-soft: #15271e; --info: #93bddb; --info-soft: #16242f; --card-shadow: none;
+:root[data-theme='dark'] { --success: #8bdc9f; --success-soft: #11351c; --info: #9cc8f5; --info-soft: #10304a; }
+/* los temas de páginas públicas no definen el reverso de la marca: usan su acento */
+:root:is([data-theme='ivory'], [data-theme='lino']) {
+  --mark: var(--accent); --mark-ink: var(--accent-contrast); --btn: var(--accent); --btn-hover: var(--accent-hover); --btn-ink: var(--accent-contrast);
+  --ink: var(--text); --ink-text: var(--surface); --ink-muted: var(--border); --ink-rev: var(--surface); --ink-rev-text: var(--text); --on-who: #fff; --logo: var(--text); --scrim: rgb(0 0 0 / 0.5);
 }
 
 /* Marfil: un filete de oro champán firma la cabecera y los botones principales brillan al pasar el cursor */
@@ -203,9 +226,9 @@ body {
 
 h1, h2, h3 {
   font-family: var(--font-heading);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   margin: 0 0 0.5em;
   text-wrap: balance;
 }
@@ -214,7 +237,7 @@ p { margin: 0 0 1em; text-wrap: pretty; }
 a { color: var(--accent); text-underline-offset: 3px; }
 
 /* lo que el navegador dibuja por su cuenta también lleva la paleta */
-::selection { background: var(--accent-soft); color: var(--text); }
+::selection { background: var(--mark); color: var(--mark-ink); }
 :root { scrollbar-color: var(--border) transparent; accent-color: var(--accent); caret-color: var(--accent); }
 .num, td.num, .tabular { font-variant-numeric: tabular-nums lining-nums; }
 
@@ -239,9 +262,9 @@ a { color: var(--accent); text-underline-offset: 3px; }
   min-height: 44px;
   padding: 0 1.125rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--accent-contrast);
+  border: 1px solid var(--btn);
+  background: var(--btn);
+  color: var(--btn-ink);
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -249,23 +272,21 @@ a { color: var(--accent); text-underline-offset: 3px; }
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgb(17 17 20 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.14);
   transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease), box-shadow var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease);
 }
-.btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn:hover { background: var(--btn-hover); border-color: var(--btn-hover); }
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
-.btn.ghost { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: 0 1px 2px rgb(17 17 20 / 0.06); }
-.btn.ghost:hover { background: var(--surface); border-color: var(--control-border); box-shadow: 0 2px 6px -1px rgb(17 17 20 / 0.12); }
+.btn.ghost { background: var(--surface); color: var(--text); border-color: var(--control-border); }
+.btn.ghost:hover { background: var(--surface-2); border-color: var(--text); }
 /* quiet: acción secundaria dentro de una fila o tarjeta, sin caja hasta pasar el cursor */
 .btn.quiet { background: transparent; color: var(--text); border-color: transparent; box-shadow: none; }
 .btn.quiet:hover { background: var(--surface-2); border-color: transparent; }
 /* danger: solo para lo que no se puede deshacer */
-.btn.danger { color: var(--danger); background: var(--surface); border-color: var(--border); box-shadow: 0 1px 2px rgb(17 17 20 / 0.06); }
+.btn.danger { color: var(--danger); background: var(--surface); border-color: var(--control-border); }
 .btn.danger:hover { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
-.btn.solid-danger { background: var(--danger); border-color: var(--danger); }
-.btn.ink { background: var(--ink, var(--text)); border-color: var(--ink, var(--text)); color: var(--surface); }
-@media (hover: none) { .btn:not(.ghost, .quiet, .danger, .ink, .solid-danger):hover { background: var(--accent); border-color: var(--accent); } .btn.quiet:hover { background: transparent; } }
+.btn.solid-danger, .btn.solid-danger:hover { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+@media (hover: none) { .btn:not(.ghost, .quiet, .danger, .solid-danger):hover { background: var(--btn); border-color: var(--btn); } .btn.quiet:hover { background: transparent; } }
 .btn.lg { min-height: 52px; padding: 0 1.5rem; font-size: 1rem; border-radius: 12px; }
 .btn.block { width: 100%; }
 /* botón de solo ícono: siempre con aria-label */
@@ -294,7 +315,6 @@ select {
   background: var(--surface);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
-  box-shadow: 0 1px 2px rgb(17 17 20 / 0.04);
   transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 input[type='search']::-webkit-search-cancel-button { appearance: none; width: 18px; height: 18px; cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2377777f' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / 16px no-repeat; }
@@ -339,7 +359,7 @@ input:disabled, select:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* ───────── Páginas de trabajo ───────── */
 .page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-.page-head h1 { font-size: 1.875rem; font-weight: 600; letter-spacing: -0.035em; line-height: 1.15; margin: 0; }
+.page-head h1 { font-size: 1.875rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin: 0; }
 .page-head p { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.9375rem; }
 
 .list { display: grid; gap: 10px; }
@@ -402,7 +422,7 @@ textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3
 .chip { transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease); }
 .chip:hover { border-color: var(--control-border); }
 .chip:active { transform: scale(0.96); }
-.chip[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+.chip[aria-pressed='true'] { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); font-weight: 600; }
 
 /* ───────── Compatibilidad con lo que se agregó en main mientras se rediseñaba ─────────
    Las pantallas nuevas de main (impresora, fidelidad, finanzas, reportes de ocupación, etc.) usan estas clases y variables. */

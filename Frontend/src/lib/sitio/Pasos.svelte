@@ -11,9 +11,9 @@
 <section id="como" class="pasos" aria-labelledby="t-pasos">
   <div class="envoltura rejilla">
     <header>
-      <h2 id="t-pasos" class="titulo">Lo dejas listo hoy, sin instalar nada.</h2>
+      <h2 id="t-pasos" class="titulo">Empieza a usarlo hoy mismo.</h2>
       <a class="btn" href="/registro">Crear mi cuenta gratis</a>
-      <p>14 días con todo incluido. No pedimos tarjeta.</p>
+      <p>14 días con todo incluido, sin tarjeta y sin instalar nada.</p>
     </header>
     <ol>
       {#each pasos as p, i}
@@ -41,13 +41,13 @@
   ol { list-style: none; margin: 0; padding: 0; }
   li { display: grid; grid-template-columns: clamp(56px, 8vw, 112px) minmax(0, 1fr); padding: 0 0 clamp(56px, 7vw, 96px); }
   li:last-child { padding-bottom: 0; }
-  .n { font-size: clamp(3.5rem, 7vw, 6rem); font-weight: 600; line-height: 0.8; letter-spacing: -0.04em; color: var(--bermellon); }
-  h3 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.025em; }
+  .n { font-size: clamp(3.5rem, 7vw, 6rem); font-weight: 800; line-height: 0.8; letter-spacing: -0.04em; color: var(--letra); }
+  h3 { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
   div > p { margin: 8px 0 0; max-width: 46ch; color: var(--tinta-suave); text-wrap: pretty; }
   table { width: 100%; margin-top: 24px; border-collapse: collapse; font-variant-numeric: tabular-nums; border-top: 1px solid var(--tinta); }
   th, td { padding: 12px 0; font-weight: 500; text-align: left; border-bottom: 1px solid var(--linea); }
   td { color: var(--tinta-suave); font-weight: 400; }
   td:last-child { text-align: right; color: var(--tinta); font-weight: 600; }
-  div > .enlace { margin-top: 24px; max-width: none; padding: 16px 0; border-top: 1px solid var(--tinta); border-bottom: 1px solid var(--linea); font-size: clamp(1.125rem, 2vw, 1.5rem); font-weight: 500; letter-spacing: -0.02em; color: var(--bermellon); overflow-wrap: anywhere; }
+  div > .enlace { margin-top: 24px; max-width: none; padding: 16px 0; border-top: 1px solid var(--tinta); border-bottom: 1px solid var(--linea); font-size: clamp(1.125rem, 2vw, 1.5rem); font-weight: 500; letter-spacing: -0.02em; overflow-wrap: anywhere; }
   @media (max-width: 860px) { .rejilla { grid-template-columns: minmax(0, 1fr); } header { position: static; } }
 </style>

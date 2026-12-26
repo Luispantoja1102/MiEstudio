@@ -242,7 +242,7 @@
   .progress li.past, .progress li.on { border-top-color: var(--accent); }
   .progress li.on { color: var(--text); font-weight: 600; }
   .num { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--control-border); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-  .past .num { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+  .past .num { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
   .on .num { border-color: var(--accent); color: var(--accent); }
   .name { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { net, flush, retryProblem, discardProblem } from '$lib/offline.svelte.js';
   import InlineNotice from '$lib/ui/InlineNotice.svelte';
   import { money } from '$lib/format.js';
@@ -24,7 +25,7 @@
         La venta de {money(p.total_cents)} hecha a las {new Date(p.at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} no se pudo registrar: {p.error}.
         {#snippet actions()}
           <button type="button" class="btn ghost sm" onclick={() => retryProblem(p.id)}>Reintentar</button>
-          <button type="button" class="btn ghost sm" onclick={() => confirm('¿Descartar esta venta? No se registrará en el sistema.') && discardProblem(p.id)}>Descartar</button>
+          <button type="button" class="btn ghost sm" onclick={async () => (await confirmar({ title: '¿Descartar esta venta?', text: 'No se registrará en el sistema.', action: 'Descartar', danger: true })) && discardProblem(p.id)}>Descartar</button>
         {/snippet}
       </InlineNotice>
     {/each}

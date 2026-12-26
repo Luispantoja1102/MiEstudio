@@ -332,13 +332,13 @@
   }
   .method:hover:not(:disabled) { border-color: var(--muted); }
   .method:active:not(:disabled) { transform: scale(0.97); }
-  .method.on { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+  .method.on { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
   .method:disabled { opacity: 0.6; cursor: not-allowed; }
 
   .big { min-height: 56px; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
   .bills { display: flex; flex-wrap: wrap; gap: 8px; }
   .bill { min-height: 44px; padding: 0 1rem; font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
-  .bill.on { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+  .bill.on { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
   .change { display: flex; justify-content: space-between; align-items: baseline; padding: 0.7rem 1rem; border-radius: var(--radius-sm); background: var(--ok-soft); color: var(--ok); font-weight: 600; }
   .change strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
   .change.short { background: var(--danger-soft); color: var(--danger); }

@@ -14,12 +14,12 @@
   import Switch from '$lib/ui/Switch.svelte';
 
   // date, staff y time llegan de la agenda cuando se tocó un hueco: quedan propuestos y se pueden cambiar
-  let { branchId, date: initialDate, staff = null, time = '', tz, ondone } = $props();
+  let { branchId, date: initialDate, staff = null, time = '', who = null, tz, ondone } = $props();
 
   let services = $state([]);
   let query = $state('');
   let results = $state([]);
-  let client = $state(null);
+  let client = $state(who);
   let quick = $state(false);
   let quickForm = $state({ name: '', phone: '' });
   let serviceId = $state('');
@@ -92,7 +92,7 @@
         created = { id: r.id, deposit_cents: cents, client_name: client.name, manage_path: r.manage_path, proof_at: null };
         return;
       }
-      ondone();
+      ondone(date);
     } catch (err) {
       error = err.message;
       picked = null;
@@ -234,7 +234,7 @@
   .ppl { display: flex; flex-wrap: wrap; gap: 6px; }
   .ppl button { min-height: 38px; padding: 0 14px; font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease); }
   .ppl button:hover { border-color: var(--control-border); }
-  .ppl button[aria-pressed='true'], .days button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .ppl button[aria-pressed='true'], .days button[aria-pressed='true'] { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); font-weight: 600; }
 
   .days { display: flex; gap: 6px; margin: 0 -24px 16px; padding: 2px 24px; overflow-x: auto; scrollbar-width: none; }
   .days button, .other { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; width: 52px; height: 60px; padding: 0; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease); }
@@ -242,7 +242,7 @@
   .days small { font-size: 0.75rem; }
   .days small::first-letter { text-transform: uppercase; }
   .days b { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
-  .days button[aria-pressed='true'] small { color: rgb(255 255 255 / 0.75); }
+  .days button[aria-pressed='true'] small { color: inherit; }
   .other { position: relative; color: var(--muted); }
   .other input:not([type='checkbox']):not([type='radio']) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
   .dep { padding: 8px 16px; border: 1px solid var(--border); border-radius: 14px; }

@@ -151,7 +151,7 @@
 
 <style>
   .preview { display: grid; justify-items: center; max-height: 60vh; overflow-y: auto; padding: 0.75rem; background: var(--surface-2); border-radius: var(--radius-sm); }
-  .folio { min-height: 44px; padding: 0 4px; font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .folio { min-height: 44px; padding: 0 4px; font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .folio:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-xs); }
   .cl { display: block; min-width: 190px; }
   .cl b, .cl small { display: block; }

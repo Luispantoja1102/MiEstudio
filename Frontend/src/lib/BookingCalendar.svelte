@@ -62,13 +62,13 @@
   .nav:disabled { opacity: 0.35; cursor: default; }
   .flip { display: inline-flex; transform: rotate(180deg); }
   .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-  .dow { padding: 4px 0 6px; text-align: center; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
+  .dow { padding: 4px 0 6px; text-align: center; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
   .pad { min-height: 44px; }
   .day { display: grid; place-items: center; font: inherit; font-size: 0.95rem; font-weight: 500; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: default; min-height: 44px; }
   .day.free { color: var(--text); font-weight: 600; background: var(--surface); border-color: var(--control-border, var(--border)); cursor: pointer; transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.12s var(--ease); }
   .day.free:not(.sel):hover { border-color: var(--accent); background: var(--accent-soft); }
   .day.free:active { transform: scale(0.95); }
-  .day.sel { color: var(--accent-contrast); background: var(--accent); border-color: var(--accent); }
+  .day.sel { color: var(--mark-ink); background: var(--mark); border-color: var(--mark); font-weight: 800; }
   .day:disabled:not(.free) { opacity: 0.45; font-weight: 400; }
   .key { display: flex; align-items: center; gap: 8px; margin: 0.75rem 0 0; font-size: 0.78rem; color: var(--muted); }
   .k { display: inline-block; width: 12px; height: 12px; border-radius: 4px; }

@@ -15,6 +15,6 @@
 <style>
   .stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
   li { display: grid; place-items: center; aspect-ratio: 1; max-width: 56px; border: 2px dashed var(--border); border-radius: 50%; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-  li.on { border: 2px solid var(--accent); background: var(--accent); color: var(--accent-contrast); }
+  li.on { border: 2px solid var(--accent); background: var(--mark); color: var(--mark-ink); }
   .ready li.on { box-shadow: 0 0 0 3px var(--accent-soft); }
 </style>

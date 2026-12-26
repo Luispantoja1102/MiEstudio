@@ -24,7 +24,7 @@
 <style>
   dialog { width: min(420px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   dialog[open] { animation: aparece 260ms var(--ease); }
-  dialog::backdrop { background: rgb(17 17 20 / 0.42); }
+  dialog::backdrop { background: var(--scrim); }
   @keyframes aparece { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
   h2 { margin: 0; font-size: 1.1875rem; line-height: 1.3; }
   p { margin: 8px 0 0; color: var(--muted); font-size: 0.9375rem; }

@@ -60,7 +60,7 @@
 
 <style>
   .panel { display: grid; gap: 16px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .ok { border-left: 3px solid var(--success); }
+  .ok { }
   h2 { margin: 0; font-size: 1.125rem; }
   .note, .lead { margin: 0; color: var(--muted); line-height: 1.5; }
   .lead { color: var(--text); }

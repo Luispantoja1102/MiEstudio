@@ -9,8 +9,8 @@
 <div class="auth" class:wide>
   <aside class="brand">
     <Logo />
-    <p class="phrase">Cada corte, cada tinte y cada cobro, en una sola agenda.</p>
-    <p class="kinds">Barberías · Estéticas · Spas · Uñas · Pestañas</p>
+    <p class="letra" aria-hidden="true"><span>Todo</span> <span>en orden</span></p>
+    <p class="kinds">Agenda, reservas y caja para barberías, estéticas, uñas, pestañas y spas.</p>
   </aside>
 
   <main>
@@ -26,36 +26,31 @@
 </div>
 
 <style>
-  .auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr; grid-template-rows: auto 1fr; background: var(--bg); }
+  .auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr; grid-template-rows: auto 1fr; background: var(--surface); }
+  /* la marca es el color a plena fuerza; en celular queda como franja con el logo */
+  .brand { --logo: var(--ink-text); display: flex; flex-direction: column; align-items: flex-start; padding: 16px 20px; background: var(--ink); color: var(--ink-text); }
+  .brand :global(.logo) { color: var(--ink-text); }
+  .letra, .kinds { display: none; }
 
-  /* panel de marca: claro y plano; en móvil solo queda el logo como encabezado */
-  .brand { display: flex; flex-direction: column; align-items: flex-start; padding: 16px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
-  .phrase, .kinds { display: none; }
-
-  main { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 20px; padding: 24px 16px 32px; min-width: 0; }
-  .box { width: 100%; max-width: 432px; padding: 24px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .wide .box { max-width: 624px; }
-  h1 { font-size: 1.75rem; line-height: 1.1; margin: 0 0 0.4rem; }
-  h1 em { font-style: normal; color: var(--accent); }
-  .sub { color: var(--muted); font-size: 0.95rem; margin: 0 0 1.5rem; }
-  header { margin-bottom: 0.25rem; }
-  .legal { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; font-size: 0.82rem; color: var(--muted); margin: 0; }
+  main { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 32px 20px; min-width: 0; }
+  .box { width: 100%; max-width: 400px; }
+  .wide .box { max-width: 600px; }
+  h1 { font-size: 1.875rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 0.4rem; }
+  h1 em { font-style: normal; }
+  .sub { color: var(--muted); margin: 0 0 1.75rem; }
+  .legal { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; font-size: 0.875rem; color: var(--muted); margin: 0; }
   .legal a { color: inherit; display: inline-flex; align-items: center; min-height: 44px; }
   .legal a:hover { color: var(--text); }
 
-  @media (min-width: 480px) {
-    main { padding-top: 40px; }
-    .box { padding: 32px; }
-    h1 { font-size: 2rem; }
-  }
-
   @media (min-width: 900px) {
-    .auth { grid-template-columns: minmax(20rem, 0.8fr) minmax(0, 1.2fr); grid-template-rows: 1fr; }
-    .wide.auth { grid-template-columns: minmax(18rem, 0.65fr) minmax(0, 1.35fr); }
-    .brand { position: sticky; top: 0; height: 100vh; height: 100dvh; justify-content: space-between; padding: 40px 48px; border-bottom: 0; border-right: 1px solid var(--border); }
-    .phrase { display: block; max-width: 20ch; margin: 0; font-family: var(--font-heading); font-size: clamp(1.9rem, 2.8vw, 2.6rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
-    .kinds { display: block; margin: 0; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-    main { justify-content: center; padding: 40px 24px; }
-    .box { padding: 40px; }
+    .auth { grid-template-columns: minmax(24rem, 1.1fr) minmax(0, 1fr); grid-template-rows: 1fr; }
+    .wide.auth { grid-template-columns: minmax(22rem, 0.8fr) minmax(0, 1.2fr); }
+    .brand { position: sticky; top: 0; height: 100vh; height: 100dvh; justify-content: space-between; padding: 40px 48px; overflow: clip; }
+    .letra { display: block; align-self: center; margin: 0; font: italic 400 clamp(5.5rem, 10.4vw, 10rem) / 0.82 var(--font-letra); text-align: center; color: var(--ink-rev); text-shadow: 0 0.03em 0 var(--ink-text); rotate: -5deg; }
+    :global(:root[data-theme='dark']) .letra { text-shadow: none; }
+    .wide .letra { font-size: clamp(4.5rem, 7.6vw, 7.5rem); }
+    .letra span { display: block; white-space: nowrap; }
+    .kinds { display: block; margin: 0; max-width: 36ch; font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+    main { justify-content: center; padding: 48px 32px; }
   }
 </style>

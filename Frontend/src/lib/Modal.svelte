@@ -35,7 +35,7 @@
 <style>
   dialog { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; overflow: hidden; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   dialog.wide { width: min(880px, calc(100vw - 32px)); }
-  dialog::backdrop { background: rgb(17 17 20 / 0.42); }
+  dialog::backdrop { background: var(--scrim); }
   dialog[open] { animation: aparece 300ms var(--ease); }
   dialog[open]::backdrop { animation: fondo 300ms var(--ease); }
   @keyframes aparece { from { opacity: 0; transform: translateY(16px) scale(0.98); } }

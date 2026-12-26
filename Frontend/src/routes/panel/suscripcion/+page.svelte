@@ -1,4 +1,5 @@
 <script>
+  import { confirmar } from '$lib/avisos.svelte.js';
   import { onDestroy, onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -113,7 +114,7 @@
   }
 
   async function cancelSubscription() {
-    if (!confirm('¿Cancelar el cobro automático? Conservas tu plan hasta el final del periodo ya pagado, y después tendrás que renovar a mano.')) return;
+    if (!(await confirmar({ title: '¿Cancelar el cobro automático?', text: 'Conservas tu plan hasta el final del periodo pagado. Después tendrás que renovar a mano.', action: 'Cancelar el cobro', cancel: 'Conservarlo', danger: true }))) return;
     error = '';
     busy = 'cancel';
     try {
