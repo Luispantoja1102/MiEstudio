@@ -123,7 +123,7 @@
 {#if !form && !error}<LoadingState label="Cargando ficha…" />{/if}
 
 {#if form}
-  <header class="ident">
+  <header class="ident sobre-tinta">
     <Avatar name={title} size="4.5rem" />
     <div class="quien">
       <h1>{title}</h1>

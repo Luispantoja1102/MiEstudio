@@ -90,7 +90,7 @@
       {#if appt.status === 'scheduled' && appt.arrived_at}<StatusBadge label="Ya llegó" tone="success" />{/if}
       {#if appt.source === 'online'}<StatusBadge label="Reserva en línea" />{/if}
     </div>
-    <div class="when"><b>{fmtTime(appt.starts_at, tz)}<span>–{fmtTime(appt.ends_at, tz)}</span></b><small>{longDate(date).replace(/^./, (c) => c.toUpperCase())}</small></div>
+    <div class="when sobre-tinta"><b>{fmtTime(appt.starts_at, tz)}<span>–{fmtTime(appt.ends_at, tz)}</span></b><small>{longDate(date).replace(/^./, (c) => c.toUpperCase())}</small></div>
     <dl>
       <div><dt>Servicio</dt><dd>{appt.service_name}</dd></div>
       <div><dt>Precio</dt><dd>{money(appt.price_cents)}</dd></div>

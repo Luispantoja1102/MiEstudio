@@ -200,7 +200,7 @@
     </Surface>
   </div>
 {:else}
-  <section class="cajon" aria-label="Efectivo en caja">
+  <section class="cajon sobre-tinta" aria-label="Efectivo en caja">
     <div class="total">
       <p>Debe haber en caja</p>
       <strong>{money(cash.expected_cents)}</strong>

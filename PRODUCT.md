@@ -41,7 +41,7 @@ all-in-one (agenda + cash + inventory + deposits) instead of separate tools.
 ## Brand Commitments
 - Name: Barbella. Mark chosen by the owner: a calendar sheet with a mustache cut out (`Frontend/src/lib/Logo.svelte`).
 - Voice confirmed by the owner: warm, artisanal, accessible premium; close and with character, not corporate or cold. Spanish (es-MX), «tú».
-- The owner rejected the wine-and-pink-on-neutral-gray palette and, before it, flat beige. They chose «Turquesa»: one hue at full strength (turquesa, tinta, white), light and dark. Copy must sound professional: no jokes or cute slogans.
+- The owner rejected the wine-and-pink-on-neutral-gray palette and, before it, flat beige. They tried «Turquesa» and replaced it with «Verde botella» (2026-12-26): one hue at full strength (#0d4f36 with white on it), light and dark. Copy must sound professional: no jokes or cute slogans.
 - The owner approved: real photography, and the two-row photo gallery that moves with scroll.
 - Footer keeps «Un producto de Hyperion Software» linking to hyperionmkt.com.
 

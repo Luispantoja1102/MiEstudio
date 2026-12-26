@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head><title>{title ? `${title} · Barbella` : 'Barbella'}</title></svelte:head>
-<div class="cab">
+<div class="cab sobre-tinta">
   <Header />
   {#if title}
     <div class="id" class:wide>

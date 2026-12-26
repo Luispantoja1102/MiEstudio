@@ -89,7 +89,7 @@
     }
   }
 
-  const TEMAS = [['auto', 'La que use cada cliente', 'Claro u oscuro, según su teléfono'], ['light', 'Turquesa', 'Claro y fresco'], ['lino', 'Lino', 'Claro y cálido'], ['ivory', 'Marfil', 'Claro y sobrio'], ['dark', 'Oscuro', 'Tinta y turquesa']];
+  const TEMAS = [['auto', 'La que use cada cliente', 'Claro u oscuro, según su teléfono'], ['light', 'Verde', 'Claro y fresco'], ['lino', 'Lino', 'Claro y cálido'], ['ivory', 'Marfil', 'Claro y sobrio'], ['dark', 'Oscuro', 'Tinta y turquesa']];
   const horas = (n) => (+n % 24 === 0 && +n >= 48 ? plural(+n / 24, 'día', 'días') : plural(+n, 'hora', 'horas'));
   const conTransfer = $derived(canTransfer && s?.transfer_enabled);
   const anticipo = $derived(!canDeposit ? 'No incluido en tu plan' : +s?.deposit_percent > 0 && (mpReady || conTransfer) ? `${s.deposit_percent} % del precio, ${mpReady ? 'con Mercado Pago' : 'por transferencia'}` : 'No se pide');

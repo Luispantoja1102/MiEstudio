@@ -36,28 +36,27 @@
   .jornada { --ease: cubic-bezier(0.32, 0.72, 0, 1); font-size: 1rem; line-height: 1.6; letter-spacing: normal; -webkit-font-smoothing: antialiased; }
   .jornada :global(*) { box-sizing: border-box; }
 
-  .saltar { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 10px 16px; border-radius: 8px; background: #fff; color: #00312c; font-weight: 600; }
+  .saltar { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 10px 16px; border-radius: 8px; background: #fff; color: #0d4f36; font-weight: 600; }
   .saltar:focus { top: 12px; }
 
   .jornada :global(.word) { font-family: 'Figtree Variable', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.03em; }
 
-  /* Un solo color: turquesa a plena fuerza («campo»), tinta para texto y líneas, blanco como reverso. Cada sección se para sobre uno de
-     tres fondos: el campo (por omisión), .sobre-blanco y .sobre-noche. El rótulo (Style Script) solo aparece al inicio y al cierre. */
+  /* Un solo color: verde botella a plena fuerza («campo») con blanco encima. Cada sección se para sobre uno de tres fondos:
+     el campo (por omisión), .sobre-blanco y .sobre-noche. El rótulo (Style Script) solo aparece al inicio y al cierre. */
   .despues {
-    --campo: #12bfae;
-    --tinta: #00312c;
-    --tinta-suave: #00453e;      /* sobre turquesa: 4.8:1 */
-    --ink-rgb: 0 49 44;
-    --ticket: var(--campo);
-    --ticket-rgb: 18 191 174;
+    --campo: #0d4f36;
+    --tinta: #ffffff;            /* texto y líneas */
+    --tinta-suave: #cfe6da;
+    --ink-rgb: 255 255 255;
     --letra: #ffffff;
     --activo: #ffffff;           /* lo activo se voltea */
-    --activo-tx: #00312c;
+    --activo-tx: #0d4f36;
     --carta: #ffffff;
-    --linea: rgb(0 49 44 / 0.28);
-    --bermellon: #00312c;        /* acción principal */
-    --bermellon-osc: #00524a;
-    --btn-tx: #ffffff;
+    --linea: rgb(255 255 255 / 0.28);
+    --accion: #ffffff;           /* acción principal */
+    --accion-osc: #d9efe3;
+    --btn-tx: #0d4f36;
+    --reves: var(--campo);       /* texto sobre un relleno de --tinta */
     --display: 'Figtree Variable', system-ui, sans-serif;
     --texto: 'Figtree Variable', system-ui, sans-serif;
     --logo: var(--tinta);
@@ -68,11 +67,11 @@
     color-scheme: light;
     overflow-x: clip;            /* clip no rompe sticky ni view() */
   }
-  .despues :global(.sobre-blanco) { --tinta-suave: #45645f; --activo: #12bfae; --linea: #cde4df; background: var(--carta); color: var(--tinta); }
-  .despues :global(.sobre-noche) { --tinta: #e3f6f3; --tinta-suave: #a5cfc9; --ink-rgb: 227 246 243; --linea: rgb(227 246 243 / 0.2); --activo: #12bfae; --bermellon: #12bfae; --bermellon-osc: #3fd6c6; --btn-tx: #00211e; --logo: #12bfae; background: #001f1c; color: var(--tinta); }
-  /* oscuro: el campo se apaga y el turquesa queda como luz en el rótulo, lo activo y la acción */
-  :global(:root[data-theme='dark']) .despues { --campo: #00312c; --tinta: #e3f6f3; --tinta-suave: #a5cfc9; --ink-rgb: 227 246 243; --ticket-rgb: 0 49 44; --letra: #12bfae; --activo: #12bfae; --activo-tx: #00211e; --carta: #052925; --linea: rgb(227 246 243 / 0.22); --bermellon: #12bfae; --bermellon-osc: #3fd6c6; --btn-tx: #00211e; color-scheme: dark; }
-  :global(:root[data-theme='dark']) .despues :global(.sobre-blanco) { --tinta-suave: #94bdb7; --linea: #15473f; }
+  .despues :global(.sobre-blanco) { --tinta: #10211a; --tinta-suave: #51625a; --ink-rgb: 16 33 26; --activo: #0d4f36; --activo-tx: #fff; --linea: #d3dfd8; --accion: #0d4f36; --accion-osc: #0a3a28; --btn-tx: #fff; --reves: #fff; background: var(--carta); color: var(--tinta); }
+  .despues :global(.sobre-noche) { --tinta-suave: #b3c9be; --linea: rgb(255 255 255 / 0.2); --activo: #a9dcbf; --reves: #071c13; background: #071c13; color: var(--tinta); }
+  /* oscuro: el campo se apaga y las secciones blancas pasan a verde casi negro */
+  :global(:root[data-theme='dark']) .despues { --campo: #0a3d2a; --carta: #11211a; color-scheme: dark; }
+  :global(:root[data-theme='dark']) .despues :global(.sobre-blanco) { --tinta: #e8f2ec; --tinta-suave: #a0b8ac; --ink-rgb: 232 242 236; --activo: #1c7350; --linea: #274237; --accion: #1c7350; --accion-osc: #238560; --reves: #11211a; }
   .despues :global(:is(h2, h3):not(.letra)) { font-family: var(--display); }
   .despues :global(.envoltura) { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
   .despues :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -88,13 +87,13 @@
   /* Botones de toda la landing */
   .jornada :global(.btn) {
     display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 10px; border: 0;
-    background: var(--bermellon); color: var(--btn-tx); font-weight: 700; font-size: 1rem; text-decoration: none;
+    background: var(--accion); color: var(--btn-tx); font-weight: 700; font-size: 1rem; text-decoration: none;
     transition: background-color 200ms var(--ease), transform 200ms var(--ease);
   }
-  .jornada :global(.btn:hover) { background: var(--bermellon-osc); }
+  .jornada :global(.btn:hover) { background: var(--accion-osc); }
   .jornada :global(.btn:active) { transform: translateY(1px); }
   .jornada :global(.btn-linea) { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 2px var(--tinta); }
-  .jornada :global(.btn-linea:hover) { background: var(--tinta); color: var(--ticket); }
+  .jornada :global(.btn-linea:hover) { background: var(--tinta); color: var(--reves); }
   .jornada :global(.link) { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
   .jornada :global(a:focus-visible), .jornada :global(button:focus-visible) { outline: 3px solid currentColor; outline-offset: 3px; }
 </style>

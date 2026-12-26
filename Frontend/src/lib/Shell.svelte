@@ -126,11 +126,13 @@
 <style>
   .shell { display: grid; min-height: 100vh; min-height: 100dvh; }
   .main { min-width: 0; } /* evita que el contenido ancho ensanche la página */
-  .skip { position: absolute; left: 12px; top: -60px; z-index: 80; padding: 10px 16px; border-radius: 10px; background: #00312c; color: #fff; font-weight: 600; text-decoration: none; }
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 80; padding: 10px 16px; border-radius: 10px; background: var(--btn); color: var(--btn-ink); font-weight: 600; text-decoration: none; }
   .skip:focus { top: 12px; }
 
   /* Barra lateral sobre el mismo lienzo; el lugar donde estás es la única pieza blanca y elevada */
   .side { display: none; flex-direction: column; gap: 4px; padding: 20px 14px 14px; color: var(--side-text); position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; border-right: 1px solid var(--side-line); background: var(--side); }
+  .side :global(.logo) { --logo: var(--side-text); color: var(--side-text); }
+  .side :global(:focus-visible) { outline-color: var(--side-text); }
   .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 8px 22px; }
   .tag { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--side-mark); color: var(--side-mark-ink); }
   .side nav { display: grid; gap: 2px; }

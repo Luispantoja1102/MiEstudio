@@ -50,10 +50,10 @@
   .tabs button:first-child { margin-left: -18px; }
   .tabs button:first-child[aria-selected='true'] { margin-left: 0; }
   .tabs button:hover { color: var(--tinta); }
-  .tabs button[aria-selected='true'] { background: var(--activo); color: #00312c; }
+  .tabs button[aria-selected='true'] { background: var(--activo); color: var(--activo-tx); }
   .tabs button:focus-visible { outline-offset: -3px; }
   .texto { min-height: 3.2em; margin: 20px 0 28px; max-width: 58ch; font-size: 1.1875rem; line-height: 1.5; text-wrap: pretty; }
-  .pantalla { position: relative; aspect-ratio: 16 / 10; border-radius: 16px; overflow: clip; background: #eef8f6; box-shadow: 0 40px 88px -32px rgb(0 49 44 / 0.6), 0 2px 8px rgb(0 49 44 / 0.12); }
+  .pantalla { position: relative; aspect-ratio: 16 / 10; border-radius: 16px; overflow: clip; background: #f5f8f6; box-shadow: 0 40px 88px -32px rgb(10 46 32 / 0.6), 0 2px 8px rgb(10 46 32 / 0.12); }
   picture { position: absolute; inset: 0; opacity: 0; transform: translateY(16px); transition: opacity 350ms var(--ease), transform 500ms var(--ease); }
   picture.on { opacity: 1; transform: none; }
   img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }

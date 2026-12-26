@@ -15,7 +15,7 @@
     <h2 id="t-incluye" class="titulo">Todo lo que incluye.</h2>
     <div class="hojas">
       {#each carta as [nombre, items]}
-        <div class="hoja">
+        <div class="grupo">
           <h3>{nombre}</h3>
           <dl>{#each items as [que, plan]}<div><dt>{que}</dt><i aria-hidden="true"></i><dd class:todos={plan === T}>{plan}</dd></div>{/each}</dl>
         </div>
@@ -32,7 +32,7 @@
   dl div { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; line-height: 1.4; }
   dt { flex: 0 1 auto; }
   /* los puntos que llevan la vista del servicio al precio, como en la carta de la pared */
-  i { flex: 1 1 24px; min-width: 24px; border-bottom: 2px dotted rgb(227 246 243 / 0.35); transform: translateY(-4px); }
+  i { flex: 1 1 24px; min-width: 24px; border-bottom: 2px dotted rgb(255 255 255 / 0.35); transform: translateY(-4px); }
   dd { flex: none; margin: 0; font-weight: 600; white-space: nowrap; }
   dd.todos { font-weight: 400; color: var(--tinta-suave); }
   @media (max-width: 860px) { .hojas { grid-template-columns: minmax(0, 1fr); gap: 48px; margin-top: 48px; } }

@@ -115,8 +115,8 @@
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    color: var(--side-mark-ink);
-    background: var(--side-mark);
+    color: var(--mark-ink);
+    background: var(--mark);
     border: 2px solid var(--bg);
     border-radius: 999px;
   }

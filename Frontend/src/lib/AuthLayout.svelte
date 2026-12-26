@@ -3,7 +3,7 @@
   import { legalLink } from '$lib/legal/legal.svelte.js';
   import Logo from '$lib/Logo.svelte';
 
-  // Acceso: a un lado el turquesa de la landing con sus fotos enmarcadas, al otro el formulario.
+  // Acceso: a un lado el verde de la landing con sus fotos enmarcadas, al otro el formulario.
   // title + accent forman el titular. lado: contenido bajo las fotos; sin él, dos columnas de fotos llenan el panel.
   let { title, accent = '', subtitle = '', wide = false, lado, children } = $props();
   const fotos = [['navaja', 'masaje', 'maquillaje'], ['unas', 'corte', 'facial']];
@@ -35,11 +35,11 @@
 <style>
   /* Los colores de la landing viven aquí: el panel conserva los suyos (app.css). */
   .auth {
-    --campo: #12bfae; --tinta: #00312c;
-    --bg: #fff; --surface: #fff; --surface-2: #eaf6f4; --text: #00312c; --muted: #45645f; --border: #cde4df;
-    --accent: #00766a; --accent-hover: #005c53; --accent-soft: #cdeeea; --control-border: #7d9d97;
+    --campo: #0d4f36; --tinta: #0d4f36;
+    --bg: #fff; --surface: #fff; --surface-2: #eef4f0; --text: #10211a; --muted: #51625a; --border: #d3dfd8;
+    --accent: #0d6b47; --accent-hover: #0a4f35; --accent-soft: #d9efe3; --control-border: #83988d;
     color-scheme: light; --danger: #a52f2a; --danger-soft: #fbe9e7; --warn: #785400; --warn-soft: #fbf2da; --success: #276047; --success-soft: #eaf3ed;
-    --info: #00534b; --info-soft: #e0f4f1; --logo: var(--tinta);
+    --info: #0a4f35; --info-soft: #e4f2ea;
     --font-body: 'Figtree Variable', system-ui, sans-serif; --font-heading: var(--font-body);
     --radius-sm: 12px;
     min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr;
@@ -48,7 +48,7 @@
   .auth :global(.btn) { min-height: 48px; font-weight: 700; }
   .auth :global(.btn.lg) { min-height: 54px; }
   .auth :global(.btn:not(.ghost)) { background: var(--tinta); border-color: var(--tinta); color: #fff; }
-  .auth :global(.btn:not(.ghost):hover) { background: #00524a; border-color: #00524a; }
+  .auth :global(.btn:not(.ghost):hover) { background: #0a3a28; border-color: #0a3a28; }
   .auth :global(.btn.ghost) { border: 2px solid var(--tinta); }
   .auth :global(input:not([type='checkbox']):not([type='radio'])), .auth :global(select) { min-height: 52px; font-size: 1rem; }
   .auth :global(.field) { font-size: 1rem; font-weight: 600; }
@@ -57,7 +57,7 @@
   .auth :global(.error)::first-letter { text-transform: uppercase; }
 
   /* en celular la marca queda como la barra de la landing */
-  .brand { background: var(--campo); color: var(--tinta); display: flex; align-items: center; min-height: 64px; padding: 0 16px; border-bottom: 3px solid var(--tinta); }
+  .brand { --tinta: #fff; --logo: #fff; background: var(--campo); color: var(--tinta); display: flex; align-items: center; min-height: 64px; padding: 0 16px; border-bottom: 3px solid var(--tinta); }
   .brand :global(.logo) { min-height: 44px; }
   .brand :global(.word) { font-family: var(--font-body); font-weight: 800; font-size: 1.375rem; letter-spacing: -0.03em; color: var(--tinta); }
   .fila, .lado, .muro { display: none; }

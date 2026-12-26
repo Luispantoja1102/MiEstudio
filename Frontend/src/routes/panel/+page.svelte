@@ -154,7 +154,7 @@
   {/if}
 
   <div class="lead">
-    <section class="now" aria-label="Siguiente cita">
+    <section class="now sobre-tinta" aria-label="Siguiente cita">
       {#if next}
         <p class="k"><span class="pulse" aria-hidden="true"></span>{role === 'staff' ? 'Tu siguiente cita' : 'Siguiente cita'}<span class="wait">{wait}</span></p>
         <div class="who">
@@ -272,7 +272,7 @@
 <style>
   .lead { display: grid; gap: 16px; margin-bottom: 16px; }
 
-  /* la siguiente cita: el único bloque turquesa de la pantalla, porque es lo primero que se busca */
+  /* la siguiente cita: el único bloque verde de la pantalla, porque es lo primero que se busca */
   .now { display: grid; align-content: space-between; gap: 24px; min-width: 0; padding: 24px; border-radius: var(--radius); background: var(--ink); color: var(--ink-text); }
   .now p { margin: 0; }
   .k { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; color: var(--ink-text); }
@@ -285,14 +285,14 @@
   h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
   .who p { color: var(--ink-muted); font-size: 0.9375rem; }
   .do { display: flex; gap: 8px; }
-    .btn.dim { background: transparent; border-color: var(--ink-text); color: var(--ink-text); }
+  .btn.dim { background: transparent; border-color: var(--ink-text); color: var(--ink-text); }
   .btn.dim:hover { background: color-mix(in srgb, var(--ink-text) 10%, transparent); }
 
   .strip { --h: 8px; }
   .track { position: relative; height: calc(var(--rows) * (var(--h) + 3px)); min-height: 24px; }
   .track i { position: absolute; height: var(--h); border-radius: 4px; background: var(--ink-text); }
   .track i.past { opacity: 0.3; }
-  .track i.next { background: var(--ink-rev); }
+  .track i:not(.past, .next) { opacity: 0.65; }
   .track b { position: absolute; top: -5px; bottom: -5px; width: 2px; border-radius: 1px; background: var(--ink-text); }
   .track b::before { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-text); }
   .marks { position: relative; height: 16px; margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink-text) 30%, transparent); font-size: 0.75rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }

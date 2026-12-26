@@ -42,7 +42,7 @@
   .mas::after { transform: translate(-50%, -50%) rotate(90deg); }
   details[open] .mas::after { transform: translate(-50%, -50%) rotate(0deg); }
   details[open] .mas { background: var(--activo); }
-  details[open] .mas::before, details[open] .mas::after { background: #00312c; }
+  details[open] .mas::before, details[open] .mas::after { background: var(--activo-tx); }
   p { margin: 0 0 24px; max-width: 60ch; line-height: 1.6; color: var(--tinta-suave); text-wrap: pretty; }
   summary:focus-visible { outline: 3px solid var(--tinta); outline-offset: 4px; border-radius: 4px; }
   @media (max-width: 860px) { .rejilla { grid-template-columns: 1fr; gap: 32px; } header { position: static; } summary { font-size: 1rem; } }

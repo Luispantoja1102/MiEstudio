@@ -1,31 +1,32 @@
 /* ───────── Tokens ───────── */
-/* Barbella es un solo color: turquesa a plena fuerza, tinta para texto y líneas, blanco como único reverso.
-   Regla: sobre turquesa lo activo se voltea a blanco; sobre blanco lo activo se llena de turquesa (--mark).
-   --btn: la acción principal. --accent: el turquesa oscurecido para texto, enlaces y foco (5.4:1 sobre blanco). --ink: bloque destacado.
+/* Barbella es un solo color: verde botella a plena fuerza, blanco como reverso y un verde casi negro para el texto.
+   Regla: sobre verde lo activo y la acción se voltean a blanco; sobre blanco lo activo se llena de verde (--mark).
+   --btn: la acción principal. --accent: el verde para texto, enlaces y foco (6.5:1 sobre blanco). --ink: bloque destacado.
+   Los bloques --ink usan la clase .sobre-tinta, que voltea sus botones y su foco.
    «Oscuro» es una composición aparte (más abajo). «Marfil» y «lino» solo existen para páginas públicas de negocios que los eligieron. */
 :root,
 :root[data-theme='light'] {
-  --bg: #eef8f6;
+  --bg: #f5f8f6;
   --surface: #ffffff;
-  --surface-2: #e4f3f0;
-  --text: #00312c;
-  --muted: #45645f;
-  --border: #cde4df;
-  --accent: #00766a;
-  --accent-hover: #005c53;
+  --surface-2: #e8efeb;
+  --text: #10211a;
+  --muted: #51625a;
+  --border: #d3dfd8;
+  --accent: #0d6b47;
+  --accent-hover: #0a4f35;
   --accent-contrast: #ffffff;
-  --accent-soft: #d3f3ee;
-  --mark: #12bfae;
-  --mark-ink: #00312c;
-  --btn: #00312c;
-  --btn-hover: #00524a;
+  --accent-soft: #d9efe3;
+  --mark: #0d4f36;
+  --mark-ink: #ffffff;
+  --btn: #0d4f36;
+  --btn-hover: #0a3a28;
   --btn-ink: #ffffff;
-  --ink: #12bfae;
-  --ink-text: #00312c;
-  --ink-muted: #00453e;
-  --ink-soft: #d3f3ee;
+  --ink: #0d4f36;
+  --ink-text: #ffffff;
+  --ink-muted: #cfe6da;
+  --ink-soft: #d9efe3;
   --ink-rev: #ffffff;           /* lo activo dentro de un bloque --ink */
-  --ink-rev-text: #00312c;
+  --ink-rev-text: #0d4f36;
   --marigold: #8a6400;
   --marigold-soft: #fbf0d0;
   --clay: #a8400f;
@@ -35,21 +36,21 @@
   --warn: #7a5300;
   --warn-soft: #fcf0cc;
   /* un color por profesional (agenda, Inicio): distinguibles entre sí; siempre van acompañados del nombre */
-  --p1: #00766a; --p2: #b3471d; --p3: #6d4bb0; --p4: #856000; --p5: #1f62a8; --p6: #a93369;
+  --p1: #0d6b47; --p2: #a84017; --p3: #6d4bb0; --p4: #856000; --p5: #1f62a8; --p6: #a93369;
   --on-who: #ffffff;
-  --side: #12bfae;
-  --side-text: #00312c;
-  --side-muted: #00312c;
-  --side-hover: rgb(0 49 44 / 0.1);
+  --side: #0d4f36;
+  --side-text: #ffffff;
+  --side-muted: #e3f1e9;
+  --side-hover: rgb(255 255 255 / 0.12);
   --side-active: #ffffff;
-  --side-line: rgb(0 49 44 / 0.22);
-  --side-mark: #00312c;
-  --side-mark-ink: #ffffff;
-  --side-active-ink: #00312c;
-  --logo: #00312c;
-  --scrim: rgb(0 32 29 / 0.5);
+  --side-line: rgb(255 255 255 / 0.22);
+  --side-mark: #ffffff;
+  --side-mark-ink: #0d4f36;
+  --side-active-ink: #0d4f36;
+  --logo: #0d4f36;
+  --scrim: rgb(6 28 19 / 0.5);
   --shadow-sm: none;
-  --shadow: 0 2px 6px rgb(0 49 44 / 0.08), 0 28px 64px -20px rgb(0 49 44 / 0.38);
+  --shadow: 0 2px 6px rgb(10 46 32 / 0.08), 0 28px 64px -20px rgb(10 46 32 / 0.38);
   color-scheme: light;
 }
 
@@ -126,29 +127,29 @@
   color-scheme: light;
 }
 
-/* Oscuro: el local de noche. Fondos de tinta y el turquesa como luz: marca lo activo y la acción principal. */
+/* Oscuro: el local de noche. Fondos casi negros; el verde botella, un paso más claro, marca lo activo y la acción principal. */
 :root[data-theme='dark'] {
-  --bg: #001916;
-  --surface: #052925;
-  --surface-2: #0b3a35;
-  --text: #e3f6f3;
-  --muted: #94bdb7;
-  --border: #15473f;
-  --accent: #3fd6c6;
-  --accent-hover: #6fe3d7;
-  --accent-contrast: #00211e;
-  --accent-soft: #0a423b;
-  --mark: #12bfae;
-  --mark-ink: #00211e;
-  --btn: #12bfae;
-  --btn-hover: #3fd6c6;
-  --btn-ink: #00211e;
-  --ink: #0a423b;
-  --ink-text: #e3f6f3;
-  --ink-muted: #a5cfc9;
-  --ink-soft: #0a423b;
-  --ink-rev: #12bfae;
-  --ink-rev-text: #00211e;
+  --bg: #0a1510;
+  --surface: #11211a;
+  --surface-2: #1a2f26;
+  --text: #e8f2ec;
+  --muted: #a0b8ac;
+  --border: #274237;
+  --accent: #8fd3aa;
+  --accent-hover: #b0e2c4;
+  --accent-contrast: #0a1510;
+  --accent-soft: #1b4030;
+  --mark: #1c7350;
+  --mark-ink: #ffffff;
+  --btn: #1c7350;
+  --btn-hover: #238560;
+  --btn-ink: #ffffff;
+  --ink: #0d4f36;
+  --ink-text: #ffffff;
+  --ink-muted: #cfe6da;
+  --ink-soft: #d9efe3;
+  --ink-rev: #ffffff;
+  --ink-rev-text: #0d4f36;
   --marigold: #e8c25a;
   --marigold-soft: #352b0c;
   --clay: #ff9d76;
@@ -157,21 +158,21 @@
   --danger-soft: #431813;
   --warn: #f0c75e;
   --warn-soft: #352b0c;
-  --p1: #3fd6c6; --p2: #ff9d76; --p3: #bba4f3; --p4: #e8c25a; --p5: #80b9f3; --p6: #f391bd;
-  --on-who: #00211e;
-  --side: #00110f;
-  --side-text: #e3f6f3;
-  --side-muted: #a5cfc9;
-  --side-hover: rgb(227 246 243 / 0.07);
-  --side-active: #12bfae;
-  --side-line: #113a34;
-  --side-mark: #12bfae;
-  --side-mark-ink: #00211e;
-  --side-active-ink: #00211e;
-  --logo: #12bfae;
-  --scrim: rgb(0 8 7 / 0.7);
+  --p1: #8fd3aa; --p2: #ff9d76; --p3: #bba4f3; --p4: #e8c25a; --p5: #80b9f3; --p6: #f391bd;
+  --on-who: #0a1510;
+  --side: #07100c;
+  --side-text: #e8f2ec;
+  --side-muted: #b3c9be;
+  --side-hover: rgb(232 242 236 / 0.07);
+  --side-active: #1c7350;
+  --side-line: #1c3128;
+  --side-mark: #1c7350;
+  --side-mark-ink: #ffffff;
+  --side-active-ink: #ffffff;
+  --logo: #8fd3aa;
+  --scrim: rgb(3 9 6 / 0.7);
   --shadow-sm: none;
-  --shadow: 0 0 0 1px #15473f, 0 28px 64px -16px rgb(0 0 0 / 0.8);
+  --shadow: 0 0 0 1px #274237, 0 28px 64px -16px rgb(0 0 0 / 0.8);
   color-scheme: dark;
 }
 
@@ -205,6 +206,10 @@
 /* Marfil: un filete de oro champán firma la cabecera y los botones principales brillan al pasar el cursor */
 :root[data-theme='ivory'] .btn:not(.ghost):hover { box-shadow: inset 0 0 0 1px var(--marigold); }
 :root[data-theme='ivory'] ::selection { background: var(--marigold-soft); }
+
+/* dentro de un bloque --ink los botones, el foco y el logo van al revés */
+.sobre-tinta { --btn: var(--ink-rev); --btn-hover: var(--ink-soft); --btn-ink: var(--ink-rev-text); --logo: var(--ink-text); }
+.sobre-tinta :focus-visible { outline-color: var(--ink-text); }
 
 /* ───────── Base ───────── */
 * { box-sizing: border-box; }

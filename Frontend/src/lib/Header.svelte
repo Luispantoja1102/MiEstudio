@@ -3,7 +3,7 @@
   let { children } = $props();
 </script>
 
-<header>
+<header class="sobre-tinta">
   <div class="container bar">
     <Logo />
     <nav aria-label="Principal">

@@ -792,7 +792,7 @@
           </details>
         </div>
 
-        <div class="t-foot">
+        <div class="t-foot sobre-tinta">
           <div class="quick">
             <button type="button" disabled={!selected || selected.kind === 'package'} title="Cantidad del renglón (F3)" onclick={openQty}><Icon name="hash" size={18} />Cantidad</button>
             <button type="button" class:on={discountCents > 0} title="Descuento al ticket (F9)" onclick={openDiscount}><Icon name="percent" size={18} />{discountCents ? `Dcto ${money(discountCents)}` : 'Descuento'}</button>

@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import Logo from '$lib/Logo.svelte';
-  // Barra de la landing: una franja del mismo turquesa con la línea de la agenda. La sección en pantalla se voltea a blanco,
+  // Barra de la landing: una franja del mismo verde con la línea de la agenda. La sección en pantalla se voltea a blanco,
   // igual que la cita que sigue en la portada. En celular las secciones viven en un menú (popover nativo: Escape y clic fuera lo cierran).
   const links = [['Funciones', 'funciones'], ['Para quién', 'para-quien'], ['Precios', 'precios'], ['Preguntas', 'preguntas']];
   let aqui = $state('');

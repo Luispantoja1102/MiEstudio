@@ -19,7 +19,7 @@
 
 <style>
   .logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
-  .mark { display: grid; place-items: center; color: var(--logo, #00312c); }
+  .mark { display: grid; place-items: center; color: var(--logo, #0d4f36); }
   .word { font-family: 'Figtree Variable', system-ui, sans-serif; font-weight: 800; font-size: 1.3rem; letter-spacing: -0.03em; }
   .on-dark { --logo: #f8f6f2; color: #f8f6f2; }
 </style>

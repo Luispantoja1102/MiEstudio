@@ -58,7 +58,7 @@
   .titulo { max-width: 15ch; }
   .periodo { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgb(var(--ink-rgb) / 0.07); }
   .periodo button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-suave); font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background-color 200ms var(--ease), color 200ms var(--ease); }
-  .periodo button.on { background: var(--activo); color: #00312c; font-weight: 700; }
+  .periodo button.on { background: var(--activo); color: var(--activo-tx); font-weight: 700; }
 
   /* un renglón por plan: se comparan de arriba a abajo; el recomendado es el único con fondo */
   .planes { list-style: none; margin: 56px 0 0; padding: 0; }
@@ -70,7 +70,7 @@
   .precio { font-variant-numeric: tabular-nums; }
   .precio b { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.035em; color: var(--tinta); }
   .planes .btn { width: 100%; padding: 0 12px; white-space: nowrap; }
-  li.fuerte { margin: 0 -32px; padding: 40px 32px; border: 0; border-radius: 16px; background: #12bfae; color: #00312c; --tinta: #00312c; --tinta-suave: #00453e; --bermellon: #00312c; --bermellon-osc: #00524a; --btn-tx: #fff; }
+  li.fuerte { margin: 0 -32px; padding: 40px 32px; border: 0; border-radius: 16px; background: #0d4f36; color: #fff; --tinta: #fff; --tinta-suave: #cfe6da; --accion: #fff; --accion-osc: #d9efe3; --btn-tx: #0d4f36; }
   li.fuerte + li { border-top: 0; }
   li.fuerte h3, li.fuerte .precio b { font-size: 2.25rem; }
   .nota { margin: 32px 0 0; max-width: 70ch; font-size: 0.9375rem; color: var(--tinta-suave); }

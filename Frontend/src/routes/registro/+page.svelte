@@ -301,7 +301,7 @@
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .confirma { padding: 0; margin-bottom: 16px; font-size: 1.25rem; font-weight: 700; }
 
-  /* los pasos usan la línea de la agenda: el actual va en turquesa */
+  /* los pasos usan la línea de la agenda: el actual va en verde */
   .pasos { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 24px; padding: 0; }
   .pasos button { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; border-top: 3px solid var(--border); background: none; color: var(--muted); font: inherit; font-size: 0.9375rem; font-weight: 600; text-align: left; }
   .pasos b { font-weight: 800; }
@@ -315,7 +315,7 @@
   .giros img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
   .giros label span { flex: 1; display: grid; place-items: center; padding: 10px 6px; }
   .giros label:hover { background: var(--accent-soft); }
-  .giros label:has(:checked) { background: var(--campo); box-shadow: 0 0 0 3px var(--campo); }
+  .giros label:has(:checked) { background: var(--campo); color: #fff; box-shadow: 0 0 0 3px var(--campo); }
   .giros label:has(:focus-visible) { outline: 3px solid var(--tinta); outline-offset: 4px; }
 
   .sigue h2 { margin: 0 0 20px; font-size: 1.25rem; font-weight: 700; }

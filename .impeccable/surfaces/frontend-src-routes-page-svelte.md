@@ -14,8 +14,8 @@ Constraints: la galería de dos filas se queda; precios desde `/api/plans`; tema
 
 ## Direction contract
 
-- **THESIS:** Un solo color, dueño de todo: turquesa a plena fuerza, con la agenda impresa directamente sobre él. Refuses the white SaaS page with a colored button.
-- **OWN-WORLD:** Turquesa #12bfae as ground, tinta #00312c for text and lines, white as the only reverse. Style Script lettering (OFL), plain white, no shadow or tilt; stand-in for "Barbershop Script" (owner's pick, personal-use license only), only for the two biggest lines; Figtree for everything else. On turquesa the active thing turns white; on white the active thing turns turquesa. Night is its own composition: tinta grounds, turquesa as light.
+- **THESIS:** Un solo color, dueño de todo: verde botella a plena fuerza, con la agenda impresa directamente sobre él. Refuses the white SaaS page with a colored button.
+- **OWN-WORLD:** Verde botella #0d4f36 as ground, white for text and lines, near-black green #10211a for text on white. Style Script lettering (OFL), plain white, no shadow or tilt; stand-in for "Barbershop Script" (owner's pick, personal-use license only), only for the two biggest lines; Figtree for everything else. On verde botella the active thing turns white; on white the active thing turns verde botella. Night is its own composition: tinta grounds, verde botella as light.
 - **STORY:** Entiende que citas, caja y clientes viven en un lugar; ve su propio giro y el producto real; compara precio; crea la cuenta.
 - **FIRST VIEWPORT:** «Todo en orden» in Style Script at the center, two appointments ruled in tinta on each side with big hours, the next one reversed in white; primary action centered under the line.
 - **FORM:** User-steered round 2, grounded card «Turquesa»; seed:97bf51f5b75ac766. User change: professional headline instead of the playful one.
