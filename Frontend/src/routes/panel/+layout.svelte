@@ -1,5 +1,5 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import Icon from '$lib/Icon.svelte';
   import SectionTabs from '$lib/SectionTabs.svelte';
@@ -9,6 +9,8 @@
   import { api } from '$lib/api.js';
   import { hasPos, homeFor, isPlatform, loadSession, session } from '$lib/session.svelte.js';
   import { syncPrintStation } from '$lib/pos/printing.svelte.js';
+  import OutboxBar from '$lib/pos/OutboxBar.svelte';
+  import { clearOfflineCache, startOutbox } from '$lib/offline.svelte.js';
 
   let { children } = $props();
 
@@ -69,12 +71,18 @@
     return Math.max(0, Math.ceil((new Date(b.trial_ends_at) - Date.now()) / 86400000));
   });
 
+  let stopOutbox;
+  onDestroy(() => stopOutbox?.());
+
   onMount(async () => {
     try {
       await loadSession();
       if (isPlatform()) goto('/plataforma');
       else if (homeFor(session.me) === '/bienvenida') goto('/bienvenida', { replaceState: true });
-      else syncPrintStation(); // la computadora de la caja empieza a recibir los tickets de los otros dispositivos
+      else {
+        stopOutbox = startOutbox(session.me.business.id ?? 0);
+        syncPrintStation(); // la computadora de la caja empieza a recibir los tickets de los otros dispositivos
+      }
     } catch {
       goto('/login');
     }
@@ -82,6 +90,7 @@
 
   async function logout() {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    clearOfflineCache();
     session.me = null;
     goto('/');
   }
@@ -110,6 +119,7 @@
       {#if trialLeft !== null && session.me.role === 'admin' && trialLeft <= 7}
         <p class="banner" role="status">Tu prueba gratis termina {trialLeft === 0 ? 'hoy' : `en ${trialLeft} ${trialLeft === 1 ? 'día' : 'días'}`}. <a href="/panel/suscripcion">Elegir un plan</a></p>
       {/if}
+      <OutboxBar />
       {#if inSettings}<a class="back" href="/panel/ajustes"><Icon name="arrow" size={16} />Ajustes</a>{/if}
       {#if tabs}<SectionTabs {tabs} />{/if}
       {#if posBlocked}

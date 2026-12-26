@@ -1,5 +1,5 @@
 <script>
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, untrack } from 'svelte';
   import BranchPicker from '$lib/BranchPicker.svelte';
   import { autoPrints, clearPrintIssue, printInBrowser, printSale, printing, retryPrint } from '$lib/pos/printing.svelte.js';
   import PayDialog from '$lib/pos/PayDialog.svelte';
@@ -17,6 +17,7 @@
   import { branches, loadBranches } from '$lib/branch.svelte.js';
   import { fmtTime, todayIn } from '$lib/time.js';
   import { session } from '$lib/session.svelte.js';
+  import { cacheGet, cacheSet, enqueueSale, isNetworkError, net } from '$lib/offline.svelte.js';
   import ProductThumb from '$lib/ProductThumb.svelte';
   import { page } from '$app/state';
 
@@ -88,16 +89,32 @@
     ready = false;
     const branchId = branches.id;
     if (!branchId) return (ready = true);
-    const [c, s, p, a, st, pk, ct, pm] = await Promise.all([
-      api(`/api/cash/current?branch_id=${branchId}`),
-      api('/api/services'),
-      api('/api/products'),
-      api('/api/agenda?' + new URLSearchParams({ branch_id: branchId, date: todayIn(tz) })),
-      api(`/api/payments/point/status?branch_id=${branchId}`),
-      api('/api/packages'),
-      api('/api/service-categories'),
-      api('/api/pay-methods')
-    ]);
+    const copy = `sales_${session.me.business.id ?? 0}_${branchId}`;
+    let c, s, p, a, st, pk, ct, pm;
+    try {
+      [c, s, p, a, st, pk, ct, pm] = await Promise.all([
+        api(`/api/cash/current?branch_id=${branchId}`),
+        api('/api/services'),
+        api('/api/products'),
+        api('/api/agenda?' + new URLSearchParams({ branch_id: branchId, date: todayIn(tz) })),
+        api(`/api/payments/point/status?branch_id=${branchId}`),
+        api('/api/packages'),
+        api('/api/service-categories'),
+        api('/api/pay-methods')
+      ]);
+      cacheSet(copy, { c, s, p, a, pk, ct, pm });
+      net.offline = false;
+    } catch (e) {
+      // sin internet se vende con la última copia: servicios, productos, personal y la caja que ya estaba abierta
+      const saved = cacheGet(copy);
+      if (!isNetworkError(e) || !saved) {
+        if (isNetworkError(e)) throw new Error('Sin conexión y este equipo aún no tiene datos guardados. Conéctalo una vez a internet para poder vender sin red.');
+        throw e;
+      }
+      ({ c, s, p, a, pk, ct, pm } = saved);
+      st = { ok: false, message: 'Sin conexión', code: '' };
+      net.offline = true;
+    }
     disabledMethods = pm.disabled;
     packages = pk;
     cats = ct;
@@ -119,6 +136,16 @@
       }
     }
   }
+
+  // al volver la red (o terminar de enviar las ventas guardadas) se actualiza con lo del servidor
+  let wasOffline = false;
+  $effect(() => {
+    const off = net.offline;
+    untrack(() => {
+      if (wasOffline && !off && ready) load().catch(() => {});
+      wasOffline = off;
+    });
+  });
 
   onMount(async () => {
     window.addEventListener('keydown', onKey);
@@ -301,6 +328,7 @@
     try {
       receipt = await api('/api/sales', { method: 'POST', body });
     } catch (err) {
+      if (isNetworkError(err)) return saveOffline(body, extra);
       if (err.message.includes('abre la caja')) {
         payOpen = false;
         await load();
@@ -310,6 +338,20 @@
     printSale(receipt); // sale sola si este dispositivo tiene térmica o estación; los fallos quedan en printing.issue
     resetTicket();
     await load();
+    searchEl?.focus();
+  }
+
+  // sin internet solo se puede cobrar en efectivo: la venta se guarda aquí y se envía sola al volver la red
+  function saveOffline(body, extra) {
+    if (!cash) throw new Error('Sin conexión no se puede abrir la caja. Ábrela cuando vuelva el internet.');
+    if (body.payments.some((p) => p.method !== 'cash') || extra.length === 0)
+      throw new Error('Sin conexión solo se puede cobrar en efectivo, y sin anticipos ni paquetes. Cobra en efectivo o espera a que vuelva el internet.');
+    const paid = extra.reduce((n, p) => n + p.amount_cents, 0);
+    const handed = extra.reduce((n, p) => n + (p.received_cents ?? p.amount_cents), 0);
+    enqueueSale({ ...body, sold_at: new Date().toISOString() }, { total_cents: paid, change_cents: Math.max(handed - paid, 0) });
+    net.offline = true;
+    receipt = { queued: true, id: body.client_token, total_cents: paid, change_cents: Math.max(handed - paid, 0) };
+    resetTicket();
     searchEl?.focus();
   }
 
@@ -652,9 +694,15 @@
         <div class="t-empty">
           {#if receipt}
             <span class="done-ico"><Icon name="check" size={26} /></span>
-            <p><strong>Venta #{receipt.folio} registrada</strong></p>
+            {#if receipt.queued}
+              <p><strong>Venta guardada sin internet</strong></p>
+            {:else}
+              <p><strong>Venta #{receipt.folio} registrada</strong></p>
+            {/if}
             <p class="meta">{money(receipt.total_cents)}{receipt.change_cents ? ` · cambio ${money(receipt.change_cents)}` : ''}</p>
-            {#if printing.issue}
+            {#if receipt.queued}
+              <p class="meta">{net.pending.some((p) => p.id === receipt.id) ? 'Se enviará sola al volver la conexión.' : 'Ya quedó registrada en el sistema.'} El ticket se puede imprimir desde el historial.</p>
+            {:else if printing.issue}
               <div class="print-issue" role="alert">
                 <p><strong>No se imprimió el ticket.</strong> {printing.issue} La venta sí quedó registrada.</p>
                 <div>
@@ -767,7 +815,7 @@
     </div>
   </div>
 
-  <PayDialog bind:open={payOpen} due={Math.max(toPay, 0)} {items} branchId={branches.id} saleKey={token} {point} disabled={disabledMethods} usdRate={cash?.usd_rate_cents} onpay={sell} />
+  <PayDialog bind:open={payOpen} due={Math.max(toPay, 0)} {items} branchId={branches.id} saleKey={token} {point} disabled={net.offline ? [...disabledMethods, 'card', 'transfer'] : disabledMethods} usdRate={cash?.usd_rate_cents} onpay={sell} />
 
   <Modal bind:open={discOpen} title="Descuento">
     <form onsubmit={applyDiscount} class="mini-form">

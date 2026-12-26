@@ -47,6 +47,7 @@ type saleIn struct {
 	Payments      []paymentIn  `json:"payments"`
 	Note          string       `json:"note"`
 	ClientToken   string       `json:"client_token"` // repetir la misma petición no cobra dos veces
+	SoldAt        *time.Time   `json:"sold_at"`      // venta hecha sin internet y enviada después: la hora en que se cobró
 }
 
 type saleItemOut struct {
@@ -222,6 +223,15 @@ func (a *API) createSale(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, s)
+}
+
+// saleTime es la hora de la venta: la que mandó la caja si es creíble (no futura ni de hace más de 3 días), y si no, ahora.
+func (a *API) saleTime(sold *time.Time) time.Time {
+	now := a.now()
+	if sold == nil || sold.After(now.Add(5*time.Minute)) || sold.Before(now.Add(-72*time.Hour)) {
+		return now
+	}
+	return *sold
 }
 
 // buildSale valida, calcula y guarda la venta dentro de la transacción recibida.
@@ -566,7 +576,7 @@ func (a *API) buildSale(ctx context.Context, tx pgx.Tx, p *auth.Principal, req s
 		   subtotal_cents, discount_cents, total_cents, tip_cents, tip_staff_id, note, client_token, created_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
 		bizID, req.BranchID, sessionID, clientID, req.AppointmentID, p.UserID, folio,
-		subtotal, req.DiscountCents, total, req.TipCents, tipStaff, req.Note, token, a.now()).Scan(&saleID); err != nil {
+		subtotal, req.DiscountCents, total, req.TipCents, tipStaff, req.Note, token, a.saleTime(req.SoldAt)).Scan(&saleID); err != nil {
 		return 0, err
 	}
 	for _, l := range lines {

@@ -1,9 +1,19 @@
 import { api } from '$lib/api.js';
+import { cacheGet, cacheSet, isNetworkError, net } from '$lib/offline.svelte.js';
 
 export const session = $state({ me: null });
 
 export async function loadSession() {
-  session.me = await api('/api/me');
+  try {
+    session.me = await api('/api/me');
+    cacheSet('me', session.me);
+  } catch (e) {
+    // sin internet se abre con la última sesión conocida; si no hay copia, es un error de verdad
+    const saved = cacheGet('me');
+    if (!isNetworkError(e) || !saved) throw e;
+    session.me = saved;
+    net.offline = true;
+  }
   return session.me;
 }
 
