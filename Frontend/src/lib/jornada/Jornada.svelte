@@ -12,6 +12,7 @@
   import Precios from '$lib/sitio/Precios.svelte';
   import Preguntas from '$lib/sitio/Preguntas.svelte';
   import Final from '$lib/sitio/Final.svelte';
+  import Pie from '$lib/sitio/Pie.svelte';
 </script>
 
 <div class="jornada despues">
@@ -28,6 +29,7 @@
     <Preguntas />
     <Final />
   </main>
+  <Pie />
 </div>
 
 <style>
