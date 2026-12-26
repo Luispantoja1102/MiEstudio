@@ -2,7 +2,7 @@
   // Landing de Barbella: portada «Todo en orden» y, debajo, la página de producto. Cada sección vive en lib/sitio.
   import '@fontsource-variable/archivo/wdth.css';
   import '@fontsource-variable/figtree/wght.css';
-  import '@fontsource/marcellus/400.css';
+  import '@fontsource/style-script/400.css';
   import Logo from '$lib/Logo.svelte';
   import Tour from '$lib/sitio/Tour.svelte';
   import Orden from '$lib/sitio/Orden.svelte';
@@ -109,7 +109,7 @@
   nav a:hover, .entrar:hover { color: var(--tinta); background: rgb(var(--ink-rgb) / 0.06); }
 
   /* Un solo color: turquesa a plena fuerza («campo»), tinta para texto y líneas, blanco como reverso. Cada sección se para sobre uno de
-     tres fondos: el campo (por omisión), .sobre-blanco y .sobre-noche. El rótulo (Marcellus) solo aparece al inicio y al cierre. */
+     tres fondos: el campo (por omisión), .sobre-blanco y .sobre-noche. El rótulo (Style Script) solo aparece al inicio y al cierre. */
   .despues {
     --campo: #12bfae;
     --tinta: #00312c;
@@ -148,7 +148,7 @@
   .despues :global(.ejemplo) { margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--tinta-suave); }
   .despues :global(.por-ver) { opacity: 0; transform: translateY(28px); transition: opacity 800ms var(--ease) var(--retraso, 0ms), transform 800ms var(--ease) var(--retraso, 0ms); }
   .despues :global(.por-ver.visto) { opacity: 1; transform: none; }
-  .despues :global(.letra) { margin: 0; font: 400 clamp(4.25rem, 11vw, 11rem) / 0.94 'Marcellus', serif; letter-spacing: -0.035em; color: var(--letra); }
+  .despues :global(.letra) { margin: 0; font: 400 clamp(6.5rem, 16vw, 16rem) / 0.82 'Style Script', cursive; color: var(--letra); }
   .despues :global(.letra span) { display: block; white-space: nowrap; }
   .despues :global(.btn) { border-radius: 12px; }
 
