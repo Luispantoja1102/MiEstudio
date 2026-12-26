@@ -27,10 +27,11 @@
 <style>
   .wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 0.925rem; }
-  th { padding: 12px 20px; text-align: left; font-size: 0.8rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
-  td { padding: 12px 20px; min-height: 52px; vertical-align: middle; border-bottom: 1px solid var(--border); }
+  th { padding: 12px 24px 10px; text-align: left; font-size: 0.8125rem; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 12px 24px; min-height: 52px; vertical-align: middle; border-bottom: 1px solid var(--border); }
   tbody tr:last-child td { border-bottom: 0; }
-  tbody tr:nth-child(even) { background: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); }
+  tbody tr { transition: background-color var(--dur-ui) var(--ease); }
+  tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
   .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
 
   @media (max-width: 640px) {

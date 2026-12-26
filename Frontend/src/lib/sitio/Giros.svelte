@@ -1,70 +1,54 @@
 <script>
-  import { revelar } from './revelar.js';
-  // Para quién es: una tarjeta por oficio, cada una con su color y lo que de verdad le cambia.
+  // Para quién es: cinco fotos altas en fila; la que se toca (o recorre con el teclado) se abre y cuenta qué le resuelve a ese oficio.
+  // En celular son una tira que se desliza con el dedo, todas abiertas.
   const giros = [
-    { id: 'barberia', foto: 'Barberos atendiendo a sus clientes en una barbería', nombre: 'Barberías', dato: 'Citas de 30 a 45 min', texto: 'Una fila de barberos, citas una tras otra. Cada quien con su agenda y su comisión calculada sola.', usa: ['Agenda por barbero', 'Comisiones', 'Venta de productos'] },
-    { id: 'salon', foto: 'Estilista secando el cabello de una clienta', nombre: 'Estéticas y salones', dato: 'Servicios de duración variable', texto: 'Tintes, cortes y tratamientos con varias personas atendiendo a la vez, sin empalmarse.', usa: ['Servicios por duración', 'Equipo completo', 'Caja y propinas'] },
-    { id: 'unas', foto: 'Manicurista trabajando en las uñas de una clienta', nombre: 'Uñas', dato: 'Citas de 2 a 3 horas', texto: 'Servicios largos que no pueden perderse por un no show: se apartan con anticipo.', usa: ['Anticipo al reservar', 'Recordatorio por WhatsApp', 'Tarjeta de sellos'] },
-    { id: 'pestanas', foto: 'Aplicación de extensiones de pestañas con pinzas', nombre: 'Pestañas y cejas', dato: 'Retoques cada 2 a 3 semanas', texto: 'Barbella le recuerda a tu clienta cuándo le toca regresar.', usa: ['Paquetes de sesiones', 'Reactivación', 'Ficha con notas'] },
-    { id: 'spa', foto: 'Cabina de masaje lista para la siguiente sesión', nombre: 'Spas y masajes', dato: 'Cabinas y paquetes', texto: 'Terapeutas, cabinas y paquetes de varias sesiones con el saldo siempre a la vista.', usa: ['Paquetes y membresías', 'Varias sucursales', 'Encuesta después de la cita'] }
+    { id: 'barberia', nombre: 'Barberías', texto: 'Citas de 30 a 45 minutos, una tras otra. Cada barbero ve su agenda y su comisión sale sola.', foto: 'Barberos atendiendo a sus clientes en una barbería' },
+    { id: 'salon', nombre: 'Estéticas', texto: 'Tintes y tratamientos de duración distinta, con varias personas atendiendo a la vez sin empalmarse.', foto: 'Estilista secando el cabello de una clienta' },
+    { id: 'unas', nombre: 'Uñas', texto: 'Dos o tres horas por clienta no se regalan: el lugar se aparta con anticipo.', foto: 'Manicurista trabajando en las uñas de una clienta' },
+    { id: 'pestanas', nombre: 'Pestañas', texto: 'Las fórmulas y alergias quedan en su ficha, y un mensaje la invita a volver si deja de ir.', foto: 'Aplicación de extensiones de pestañas con pinzas' },
+    { id: 'spa', nombre: 'Spas', texto: 'Paquetes de varias sesiones con el saldo de cada cliente siempre a la vista.', foto: 'Cabina de masaje lista para la siguiente sesión' }
   ];
+  let abierto = $state(0);
 </script>
 
 <section id="para-quien" class="giros" aria-labelledby="t-giros">
-  <div class="envoltura">
-    <header use:revelar>
-      <p class="rotulo">Para quién es</p>
-      <h2 id="t-giros" class="titulo">Hecho para quien vive del oficio de la belleza.</h2>
-    </header>
-
-    <ul class="rejilla">
-      {#each giros as g, i}
-        <li class="g {g.id} {i < 2 ? 'sd-izq' : 'sd-der'}" use:revelar={{ retraso: i * 70 }}>
-          <div class="foto">
-            <img src="/img/giros/{g.id}.jpg" alt={g.foto} width="1200" height="806" loading="lazy" decoding="async" />
-            <span class="dato">{g.dato}</span>
-          </div>
-          <div class="cuerpo">
-          <h3>{g.nombre}</h3>
-          <p>{g.texto}</p>
-          <ul class="usa" aria-label="Lo que más usa">{#each g.usa as u}<li>{u}</li>{/each}</ul>
-          </div>
-        </li>
-      {/each}
-    </ul>
-  </div>
+  <div class="envoltura"><h2 id="t-giros" class="titulo">Hecho para quien vive de poner guapa a la gente.</h2></div>
+  <ul>
+    {#each giros as g, i (g.id)}
+      <li class:on={abierto === i}>
+        <button type="button" aria-expanded={abierto === i} onclick={() => (abierto = i)} onpointerenter={(e) => e.pointerType === 'mouse' && (abierto = i)} onfocus={() => (abierto = i)}>
+          <img src="/img/giros/{g.id}.jpg" alt={g.foto} width="1200" height="806" loading="lazy" decoding="async" />
+          <span class="pie"><b>{g.nombre}</b><span class="t"><span>{g.texto}</span></span></span>
+        </button>
+      </li>
+    {/each}
+  </ul>
 </section>
 
 <style>
-  .giros { padding: clamp(64px, 9vw, 120px) 0; overflow-x: clip; }
-  header { max-width: 680px; }
-  .rejilla { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
-  .g { grid-column: span 2; display: flex; flex-direction: column; padding: 8px; border-radius: 20px; border: 1px solid rgb(17 17 20 / 0.06); box-shadow: var(--sombra); transition: transform 500ms var(--ease), box-shadow 500ms var(--ease); }
-  .g:nth-child(-n + 2) { grid-column: span 3; }
-  .g:hover { transform: translateY(-4px); box-shadow: var(--sombra-alta); }
-  .barberia { background: #17171a; color: #f4f4f5; --suave: #a1a1aa; --chip: rgb(255 255 255 / 0.1); --chip-borde: rgb(255 255 255 / 0.14); }
-  .salon { background: #fbeef0; --suave: #6b4b52; --chip: rgb(255 255 255 / 0.7); --chip-borde: rgb(139 46 60 / 0.15); }
-  .unas { background: #8b2e3c; color: #fff; --suave: rgb(255 255 255 / 0.78); --chip: rgb(255 255 255 / 0.14); --chip-borde: rgb(255 255 255 / 0.2); }
-  .pestanas { background: #eeecf8; --suave: #55506e; --chip: rgb(255 255 255 / 0.75); --chip-borde: rgb(60 50 120 / 0.14); }
-  .spa { background: #e6f1eb; --suave: #46604f; --chip: rgb(255 255 255 / 0.75); --chip-borde: rgb(47 122 91 / 0.16); }
-  .foto { position: relative; overflow: clip; border-radius: 12px; aspect-ratio: 4 / 3; background: rgb(17 17 20 / 0.08); }
-  .g:nth-child(-n + 2) .foto { aspect-ratio: 16 / 9; }
-  .foto img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 900ms var(--ease); }
-  .g:hover .foto img { transform: scale(1.05); }
-  .foto .dato { position: absolute; left: 12px; top: 12px; background: rgb(255 255 255 / 0.9); color: #111114; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  .cuerpo { display: flex; flex-direction: column; gap: 12px; flex: 1; padding: 16px 16px 16px; }
-  .dato { align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 500; background: var(--chip); box-shadow: inset 0 0 0 1px var(--chip-borde); }
-  h3 { margin: 0; font-size: clamp(1.5rem, 2.4vw, 1.875rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; }
-  p { margin: 0; line-height: 1.55; color: var(--suave); text-wrap: pretty; }
-  .usa { list-style: none; margin: auto 0 0; padding: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .usa li { padding: 4px 10px; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; background: var(--chip); box-shadow: inset 0 0 0 1px var(--chip-borde); }
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .foto img { scale: 1.18; animation: deriva linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
-    }
+  .giros { padding: clamp(80px, 11vw, 160px) 0 0; background: var(--carta); }
+  .titulo { max-width: 16ch; }
+  ul { list-style: none; display: flex; gap: 8px; margin: 56px 0 0; padding: 0 8px; }
+  li { flex: 1 1 0; min-width: 0; transition: flex-grow 700ms var(--ease); }
+  li.on { flex-grow: 4.2; }
+  button { position: relative; display: flex; flex-direction: column; width: 100%; height: clamp(440px, 46vw, 640px); padding: 0; overflow: clip; border: 0; border-radius: 16px; background: var(--noche); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  img { flex: 1; min-height: 0; width: 100%; object-fit: cover; filter: grayscale(1) brightness(0.8); transition: filter 700ms var(--ease); }
+  .on img { filter: none; }
+  .pie { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 32px; min-height: 104px; padding: 20px 24px; transition: background-color 500ms var(--ease); }
+  .on .pie { background: var(--bermellon); }
+  b { font-size: clamp(1.125rem, 1.7vw, 1.75rem); font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
+  .t { overflow: hidden; opacity: 0; transition: opacity 200ms var(--ease); }
+  .t span { display: block; width: min(46ch, 34vw); line-height: 1.5; color: rgb(255 255 255 / 0.9); }
+  .on .t { opacity: 1; transition: opacity 400ms var(--ease) 300ms; }
+  button:focus-visible { outline: 3px solid var(--bermellon); outline-offset: 3px; }
+  @media (max-width: 860px) {
+    ul { gap: 12px; margin-top: 40px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    li, li.on { flex: 0 0 82%; scroll-snap-align: center; }
+    button { height: 460px; }
+    img { filter: none; }
+    .pie { grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 148px; background: var(--bermellon); }
+    .t, .on .t { opacity: 1; }
+    .t span { width: auto; }
+    b { font-size: 1.375rem; }
   }
-  @keyframes deriva { from { translate: 0 -7%; } to { translate: 0 7%; } }
-  @media (max-width: 960px) { .rejilla { grid-template-columns: 1fr 1fr; } .g, .g:nth-child(-n + 2) { grid-column: span 1; } .g:last-child { grid-column: 1 / -1; } }
-  @media (max-width: 600px) { .rejilla { grid-template-columns: 1fr; } .g:nth-child(n) .foto { aspect-ratio: 16 / 10; } }
-  @media (prefers-reduced-motion: reduce) { .g:hover, .g:hover .foto img { transform: none; } }
 </style>

@@ -17,8 +17,9 @@
   import { addDays, clockToMin, fmtTime, minToClock, minutesOfDay, todayIn } from '$lib/time.js';
   import { dayHead, gaps, rangeFor, rangeLabel, shift, weekday, withLanes } from '$lib/agenda.js';
   import { hasPos, session } from '$lib/session.svelte.js';
+  import { avisar, confirmar } from '$lib/avisos.svelte.js';
 
-  const PX = 1.4; // píxeles por minuto
+  const PX = 1.6; // píxeles por minuto
   const tz = session.me.business.timezone || 'America/Tijuana';
   const role = session.me.role;
   const canBook = ['admin', 'reception', 'staff'].includes(role);
@@ -148,7 +149,7 @@
   }
 
   async function removeBlock(b) {
-    if (!canBook || !confirm('¿Quitar este bloqueo?')) return;
+    if (!canBook || !(await confirmar({ title: '¿Quitar este bloqueo?', text: `Se libera de ${fmtTime(b.starts_at, tz)} a ${fmtTime(b.ends_at, tz)}.`, action: 'Quitar bloqueo' }))) return;
     try {
       await api(`/api/blocks/${b.id}`, { method: 'DELETE' });
       await load();
@@ -162,6 +163,8 @@
     const id = Number(page.url.searchParams.get('cita'));
     const d = page.url.searchParams.get('date');
     if (id && branchId) openFromLink(id, d);
+    // «Nueva cita» desde cualquier pantalla: ?nueva=1
+    if (page.url.searchParams.has('nueva') && branchId) (goto('/panel/agenda', { replaceState: true, noScroll: true, keepFocus: true }), canBook && openNew());
   });
   async function openFromLink(id, d) {
     await goto('/panel/agenda', { replaceState: true, noScroll: true, keepFocus: true });
@@ -173,23 +176,60 @@
     if (a) openDetail(a);
   }
 
-  const done = async () => {
+  const done = async (text) => {
     newOpen = blockOpen = detailOpen = false;
+    if (typeof text === 'string') avisar(text);
     await load();
   };
+
+  // hora actual sobre la rejilla (se actualiza cada minuto) y desplazamiento inicial hasta ella
+  let nowMin = $state(minutesOfDay(new Date().toISOString(), tz));
+  let wrapEl = $state();
+  onMount(() => {
+    const t = setInterval(() => (nowMin = minutesOfDay(new Date().toISOString(), tz)), 60000);
+    return () => clearInterval(t);
+  });
+  const nowTop = $derived(nowMin >= range.start && nowMin <= range.end ? (nowMin - range.start) * PX : null);
+  let scrolled = '';
+  $effect(() => {
+    const key = `${view}|${date}`;
+    if (!wrapEl || !data || scrolled === key || nowTop === null || !(view === 'week' ? weekDays.includes(today) : date === today)) return;
+    scrolled = key;
+    wrapEl.scrollTop = Math.max(0, nowTop - 160);
+  });
+
+  // un clic en un hueco libre de la rejilla abre «Nueva cita» con ese día, hora y persona
+  let preset = $state(null);
+  function openNew(p = null) {
+    preset = p;
+    newOpen = true;
+  }
+  function slotClick(e, d, staffId = null) {
+    if (!canBook || e.target !== e.currentTarget) return;
+    const min = range.start + Math.floor(e.offsetY / PX / 15) * 15;
+    openNew({ date: d, staffId, time: minToClock(min) });
+  }
+  let hover = $state(null); // { key, top, label }: hueco bajo el cursor
+  function slotHover(e, key) {
+    if (!canBook || e.pointerType !== 'mouse') return;
+    if (e.target !== e.currentTarget) return void (hover = null);
+    const min = range.start + Math.floor(e.offsetY / PX / 15) * 15;
+    hover = { key, top: (min - range.start) * PX, label: minToClock(min) };
+  }
 </script>
 
 {#snippet body(a, showStaff)}
-  <span class="t">{fmtTime(a.starts_at, tz)}{#if a.id === nextId} · Siguiente{/if}</span>
+  <span class="t">{fmtTime(a.starts_at, tz)}</span>
   <span class="n">{a.client_name}</span>
-  <span class="m">{#if showStaff}{a.staff_name} · {/if}{a.service_name}{#if mark(a)}<em>{mark(a)}</em>{/if}</span>
+  <span class="m">{#if showStaff}{a.staff_name} · {/if}{a.service_name}</span>
+  {#if mark(a)}<em>{mark(a)}</em>{/if}
 {/snippet}
 
-<PageHeader title="Agenda" description="{cap(rangeLabel(view, date))} · {counts} {counts === 1 ? 'cita agendada' : 'citas agendadas'}{who && staffAll.length ? ' · ' + staffAll.find((s) => s.id === who)?.name : ''}">
+<PageHeader title="Agenda" description="{counts} {counts === 1 ? 'cita por atender' : 'citas por atender'}{view === 'week' ? ' esta semana' : view === 'month' ? ' este mes' : date === today ? ' hoy' : ' este día'}{who && staffAll.length ? ' · ' + staffAll.find((s) => s.id === who)?.name : ''}">
   {#snippet actions()}
     {#if canBook && branchId}
-      <button class="btn ghost" onclick={() => (blockOpen = true)}>Bloquear horario</button>
-      <button class="btn" onclick={() => (newOpen = true)}>Nueva cita</button>
+      <button class="btn ghost" onclick={() => (blockOpen = true)}><Icon name="lock" size={18} />Bloquear horario</button>
+      <button class="btn" onclick={() => openNew()}><Icon name="plus" size={18} />Nueva cita</button>
     {/if}
   {/snippet}
 </PageHeader>
@@ -198,34 +238,38 @@
 
 <div class="canvas">
   <div class="bar">
-    <SegmentedControl label="Vista" options={VIEW_OPTIONS} value={view} onchange={setView} />
     <div class="nav">
-      <button class="nb" onclick={() => go(shift(view, date, -1))} aria-label="Anterior"><span class="flip"><Icon name="arrow" size={16} /></span></button>
-      <button class="nb today" onclick={() => go(todayIn(tz))}>Hoy</button>
-      <button class="nb" onclick={() => go(shift(view, date, 1))} aria-label="Siguiente"><Icon name="arrow" size={16} /></button>
-      <input class="dateinput" type="date" bind:value={date} onchange={load} aria-label="Fecha" />
+      <button class="icon-btn" onclick={() => go(shift(view, date, -1))} aria-label="Anterior"><Icon name="chevron-left" size={20} /></button>
+      <button class="icon-btn" onclick={() => go(shift(view, date, 1))} aria-label="Siguiente"><Icon name="chevron-right" size={20} /></button>
+      <button class="btn ghost sm" onclick={() => go(todayIn(tz))} disabled={date === today}>Hoy</button>
+      <label class="when-lbl"><span>{cap(rangeLabel(view, date)).replace(/ de \d{4}$/, '')}</span><Icon name="chevron-down" size={16} />
+        <input type="date" bind:value={date} onchange={load} aria-label="Elegir fecha" onclick={(e) => e.currentTarget.showPicker?.()} />
+      </label>
     </div>
-    {#if branches.length > 1}
-      <select class="branchsel" bind:value={branchId} onchange={load} aria-label="Sucursal">
-        {#each branches as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
-      </select>
-    {/if}
-    <label class="check"><input type="checkbox" bind:checked={showCancelled} />Ver canceladas</label>
+    <div class="opts">
+      {#if branches.length > 1}
+        <select class="branchsel" bind:value={branchId} onchange={load} aria-label="Sucursal">
+          {#each branches as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+        </select>
+      {/if}
+      <button class="btn quiet sm canc" aria-pressed={showCancelled} onclick={() => (showCancelled = !showCancelled)}><Icon name={showCancelled ? 'eye-off' : 'eye'} size={16} />Canceladas</button>
+      <SegmentedControl label="Vista" options={VIEW_OPTIONS} value={view} onchange={setView} />
+    </div>
   </div>
 
   {#if staffAll.length > 1}
-    <div class="people" role="group" aria-label="Persona">
+  <div class="people" role="group" aria-label="Persona">
       <button aria-pressed={who === 0} onclick={() => (who = 0)}>Todos</button>
       {#each staffAll as s (s.id)}
-        <button aria-pressed={who === s.id} onclick={() => (who = s.id)}><i class="dot" style="background: {color(s.id)}"></i>{s.name}</button>
+        <button aria-pressed={who === s.id} onclick={() => (who = who === s.id ? 0 : s.id)} style="--c: {color(s.id)}"><i class="dot"></i>{s.name}</button>
       {/each}
-    </div>
+  </div>
   {/if}
 
   {#if !data}
     {#if !error}<LoadingState label="Cargando la agenda…" />{/if}
   {:else if staffAll.length === 0}
-    <EmptyState title="Aún no hay personas en la agenda.">
+    <EmptyState icon="users" title="Aún no hay personas en la agenda">
       {#snippet actions()}
         {#if role === 'admin'}<span>Ve a <a href="/panel/equipo">Equipo</a>, marca «En agenda» y define su horario.</span>{/if}
       {/snippet}
@@ -233,7 +277,9 @@
 
   {:else if view === 'list'}
     {#if listItems.length === 0}
-      <EmptyState title="No hay citas {who ? 'para esta persona' : ''} este día." />
+      <EmptyState title="No hay citas {who ? 'para esta persona ' : ''}este día" description="Elige otra fecha o agenda la primera.">
+        {#snippet actions()}{#if canBook}<button class="btn" onclick={() => openNew()}>Nueva cita</button>{/if}{/snippet}
+      </EmptyState>
     {:else}
       <ol class="daylist">
         {#each listItems as a (a.id)}
@@ -251,22 +297,26 @@
                 {/if}
               </span>
             </button>
-            {#if sells && a.status === 'scheduled'}<a class="btn sm ghost" href={`/panel/ventas?cita=${a.id}`}>Cobrar</a>{/if}
+            {#if sells && a.status === 'scheduled' && (a.id === nextId || a.arrived_at || new Date(a.ends_at) < new Date())}<a class="btn sm ghost" href={`/panel/ventas?cita=${a.id}`}>Cobrar</a>{/if}
           </li>
         {/each}
       </ol>
     {/if}
 
   {:else if view === 'day'}
-    <div class="wrap cal">
-      <div class="grid" style="grid-template-columns: 52px repeat({shown.length}, minmax(170px, 1fr))">
+    <div class="wrap cal" bind:this={wrapEl}>
+      <div class="grid" style="grid-template-columns: 60px repeat({shown.length}, minmax(168px, 1fr))">
         <div class="corner"></div>
-        {#each shown as s (s.id)}<div class="colhead"><i class="dot" style="background: {color(s.id)}"></i>{s.name}</div>{/each}
+        {#each shown as s (s.id)}<div class="colhead" style="--c: {color(s.id)}"><span class="ini" aria-hidden="true">{s.name.split(' ').filter((w) => /[A-ZÁÉÍÓÚÑ]/i.test(w[0])).slice(0, 2).map((w) => w[0]).join('')}</span><span class="cn"><b>{s.name}</b><small>{apptsOn(date).filter((a) => a.staff_id === s.id && a.status !== 'cancelled').length || 'Sin'} {apptsOn(date).filter((a) => a.staff_id === s.id && a.status !== 'cancelled').length === 1 ? 'cita' : 'citas'}</small></span></div>{/each}
         <div class="axis" style="height: {height}px">
           {#each hours as h (h)}<span style="top: {(h - range.start) * PX}px">{minToClock(h)}</span>{/each}
+          {#if nowTop !== null && (view === 'week' ? weekDays.includes(today) : date === today)}<em style="top: {nowTop}px">{minToClock(nowMin)}</em>{/if}
         </div>
         {#each shown as s (s.id)}
-          <div class="col" style="height: {height}px; --hour: {60 * PX}px">
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div class="col" class:book={canBook} style="height: {height}px; --hour: {60 * PX}px" onclick={(e) => slotClick(e, date, s.id)} onpointermove={(e) => slotHover(e, s.id)} onpointerleave={() => (hover = null)}>
+            {#if hover?.key === s.id}<div class="ghost-slot" style="top: {hover.top}px; height: {30 * PX}px">+ Cita {hover.label}</div>{/if}
+            {#if nowTop !== null && date === today}<div class="nowline" style="top: {nowTop}px"></div>{/if}
             {#each gaps(segsOf(s, weekday(date)), range.start, range.end) as [a, b]}
               <div class="closed" style="top: {(a - range.start) * PX}px; height: {(b - a) * PX}px"></div>
             {/each}
@@ -278,7 +328,8 @@
               </button>
             {/each}
             {#each apptsOn(date).filter((a) => a.staff_id === s.id) as a (a.id)}
-              <button class="appt {a.status}" class:online={a.source === 'online'} class:arrived={a.status === 'scheduled' && a.arrived_at} class:action={needsAction(a)} class:next={a.id === nextId}
+              <button class="appt {a.status}" class:online={a.source === 'online'} class:arrived={a.status === 'scheduled' && a.arrived_at} class:action={needsAction(a)} class:next={a.id === nextId} class:short={new Date(a.ends_at) - new Date(a.starts_at) < 40 * 60000}
+                title="{fmtTime(a.starts_at, tz)}–{fmtTime(a.ends_at, tz)} · {a.client_name} · {a.service_name} · {a.staff_name}"
                 style="top: {top(a.starts_at)}px; height: {span(a.starts_at, a.ends_at)}px; --who: {color(a.staff_id)}" onclick={() => openDetail(a)}>
                 {@render body(a, false)}
               </button>
@@ -289,8 +340,8 @@
     </div>
 
   {:else if view === 'week'}
-    <div class="wrap cal">
-      <div class="grid" style="grid-template-columns: 52px repeat(7, minmax(128px, 1fr))">
+    <div class="wrap cal" bind:this={wrapEl}>
+      <div class="grid" style="grid-template-columns: 60px repeat(7, minmax(128px, 1fr))">
         <div class="corner"></div>
         {#each weekDays as d (d)}
           <button class="colhead dayhead" class:today={d === today} onclick={() => openDay(d)} aria-label="Abrir el día {d}">
@@ -299,9 +350,13 @@
         {/each}
         <div class="axis" style="height: {height}px">
           {#each hours as h (h)}<span style="top: {(h - range.start) * PX}px">{minToClock(h)}</span>{/each}
+          {#if nowTop !== null && (view === 'week' ? weekDays.includes(today) : date === today)}<em style="top: {nowTop}px">{minToClock(nowMin)}</em>{/if}
         </div>
         {#each weekDays as d (d)}
-          <div class="col" class:todaycol={d === today} style="height: {height}px; --hour: {60 * PX}px">
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div class="col" class:book={canBook} class:todaycol={d === today} style="height: {height}px; --hour: {60 * PX}px" onclick={(e) => slotClick(e, d)} onpointermove={(e) => slotHover(e, d)} onpointerleave={() => (hover = null)}>
+            {#if hover?.key === d}<div class="ghost-slot" style="top: {hover.top}px; height: {30 * PX}px">+ {hover.label}</div>{/if}
+            {#if nowTop !== null && d === today}<div class="nowline" style="top: {nowTop}px"></div>{/if}
             {#each gaps(unionSegs(weekday(d)), range.start, range.end) as [a, b]}
               <div class="closed" style="top: {(a - range.start) * PX}px; height: {(b - a) * PX}px"></div>
             {/each}
@@ -312,7 +367,8 @@
               </button>
             {/each}
             {#each laneAppts(d) as a (a.id)}
-              <button class="appt tight {a.status}" class:online={a.source === 'online'} class:arrived={a.status === 'scheduled' && a.arrived_at} class:action={needsAction(a)} class:next={a.id === nextId}
+              <button class="appt tight {a.status}" class:online={a.source === 'online'} class:arrived={a.status === 'scheduled' && a.arrived_at} class:action={needsAction(a)} class:next={a.id === nextId} class:short={new Date(a.ends_at) - new Date(a.starts_at) < 40 * 60000}
+                title="{fmtTime(a.starts_at, tz)}–{fmtTime(a.ends_at, tz)} · {a.client_name} · {a.service_name} · {a.staff_name}"
                 style="top: {top(a.starts_at)}px; height: {span(a.starts_at, a.ends_at)}px; {lane(a)}; --who: {color(a.staff_id)}" onclick={() => openDetail(a)}>
                 {@render body(a, !who)}
               </button>
@@ -339,141 +395,158 @@
   {/if}
 </div>
 
-<Modal bind:open={newOpen} title="Nueva cita">
-  <NewAppointment {branchId} {date} {tz} ondone={done} />
+<Modal bind:open={newOpen} title="Nueva cita" side>
+  <NewAppointment {branchId} date={preset?.date ?? date} staff={preset?.staffId ?? null} time={preset?.time ?? ''} {tz} ondone={() => done('Cita agendada')} />
 </Modal>
 <Modal bind:open={blockOpen} title="Bloquear horario">
-  <BlockForm staff={data?.staff ?? []} {date} {tz} selfId={role === 'staff' ? session.me.id : null} ondone={done} />
+  <BlockForm staff={data?.staff ?? []} {date} {tz} selfId={role === 'staff' ? session.me.id : null} ondone={() => done('Horario bloqueado')} />
 </Modal>
-<Modal bind:open={detailOpen} title="Cita">
+<Modal bind:open={detailOpen} title="Cita" side>
   {#if detail}<AppointmentDetail appt={detail} {tz} date={dateOf(detail.starts_at)} {canBook} ondone={done} />{/if}
 </Modal>
 
 <style>
-  /* Toda la agenda usa una sola familia con cifras de ancho fijo, para que horas y fechas se lean parejas */
+  /* cifras de ancho fijo en toda la agenda, para que horas y fechas se lean parejas */
   .canvas, .cal, .nav, .people, .daylist { font-variant-numeric: tabular-nums lining-nums; }
 
-  /* lienzo blanco: barra de herramientas arriba y el calendario o la lista debajo */
-  .canvas { overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
-  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
-  .nb { flex: none; display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 14px; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid var(--control-border); border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease); }
-  .nb:not(.today) { padding: 0; }
-  .nb:hover { background: var(--surface-2); border-color: var(--text); }
-  .nb:active { transform: scale(0.96); }
-  .flip { display: inline-flex; transform: rotate(180deg); }
-  .dateinput, .branchsel { width: auto; min-width: 0; flex: 1 1 150px; height: 44px; min-height: 44px; margin: 0; padding: 0 12px; font-size: 0.9rem; }
+  .canvas { overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px 10px; }
+  .nav, .opts { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .opts { gap: 8px; }
+  .nav .btn { margin: 0 6px 0 4px; }
+  /* la fecha es el título de la rejilla y también abre el calendario */
+  .when-lbl { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; min-width: 0; border-radius: var(--radius-sm); font-size: 1.125rem; font-weight: 600; letter-spacing: -0.025em; cursor: pointer; }
+  .when-lbl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .when-lbl :global(svg) { flex: none; color: var(--muted); }
+  .when-lbl:hover { background: var(--surface-2); }
+  .when-lbl:focus-within { outline: 2px solid var(--accent); }
+  .when-lbl input:not([type='checkbox']):not([type='radio']) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+  .branchsel { width: auto; margin: 0; }
 
-  /* filtro por profesional: el color es solo un punto junto al nombre */
-  .people { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
-  .people button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font: inherit; font-size: 0.9rem; font-weight: 500; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease); }
-  .people button:hover { border-color: var(--text); }
-  .people button[aria-pressed='true'] { color: var(--text); background: var(--ink-soft); border-color: var(--ink); font-weight: 600; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  /* filtro por persona: el color es un punto junto al nombre y tiñe la elegida */
+  .people { display: flex; align-items: center; gap: 6px; padding: 0 16px 14px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+  .people button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--muted); background: transparent; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease); }
+  .people button:hover { color: var(--text); border-color: var(--control-border); }
+  .people button[aria-pressed='true'] { color: var(--surface); background: var(--c, var(--ink)); border-color: transparent; }
+  .canc { color: var(--muted); }
+  .canc[aria-pressed='true'] { background: var(--surface-2); color: var(--text); }
+  @media (pointer: coarse) { .people button { min-height: 44px; } }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c); }
+  .people [aria-pressed='true'] .dot { background: var(--surface); }
 
-  /* lista: filas separadas por filetes, operable con teclado (cada fila es un botón) */
-  .daylist { list-style: none; margin: 0; padding: 0; }
-  .daylist li { display: flex; align-items: center; gap: 8px; padding-right: 16px; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; }
-  .daylist li:last-child { border-bottom: 0; }
-  .daylist li.next { border-left-color: var(--accent); background: var(--accent-soft); }
+  /* lista: cada fila es un botón */
+  .daylist { list-style: none; margin: 0; padding: 8px; }
+  .daylist li { position: relative; display: flex; align-items: center; gap: 8px; padding-right: 12px; border-radius: 12px; transition: background-color var(--dur-ui) var(--ease); }
+  .daylist li + li::before { content: ''; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--border); }
+  .daylist li:hover { background: var(--surface-2); }
+  .daylist li.next { background: var(--accent-soft); }
+  .daylist li.next::before, .daylist li.next + li::before { opacity: 0; }
   .daylist li.cancelled b { text-decoration: line-through; color: var(--muted); }
-  .daylist .row { flex: 1; min-width: 0; display: grid; grid-template-columns: 4rem 1fr; gap: 12px; align-items: center; min-height: 64px; padding: 12px 8px 12px 16px; font: inherit; text-align: left; color: var(--text); background: transparent; border: 0; cursor: pointer; }
-  .daylist .row:hover { background: var(--surface-2); }
-  .daylist .row:focus-visible { outline-offset: -3px; }
-  .daylist .when { font-size: 1.1rem; font-weight: 700; }
-  .daylist .what { display: grid; gap: 2px; justify-items: start; min-width: 0; }
+  .daylist .row { flex: 1; min-width: 0; display: grid; grid-template-columns: 3.4rem 1fr; gap: 12px; align-items: baseline; min-height: 64px; padding: 12px; font: inherit; text-align: left; color: var(--text); background: transparent; border: 0; border-radius: 12px; cursor: pointer; }
+  .daylist .row:focus-visible { outline-offset: -2px; }
+  .daylist .when { font-weight: 600; letter-spacing: -0.02em; }
+  .daylist .what { display: grid; gap: 2px; justify-items: start; min-width: 0; line-height: 1.35; }
+  .daylist .what b { font-weight: 600; font-size: 0.9375rem; }
   .daylist .meta { font-size: 0.875rem; color: var(--muted); }
   .daylist .sep { margin: 0 6px; }
   .daylist .stf { display: inline-flex; align-items: center; gap: 6px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
   /* rejilla de horas: día y semana */
-  .wrap { overflow: auto; max-height: 74vh; }
+  .wrap { overflow: auto; max-height: max(480px, calc(100dvh - 310px)); overscroll-behavior: contain; }
   .grid { display: grid; min-width: min-content; }
-  .corner, .colhead { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--border); }
-  .corner { left: 0; z-index: 4; }
-  .colhead { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 0.5rem; font-size: 0.9rem; font-weight: 600; border-left: 1px solid var(--border); }
-  .dayhead { flex-direction: column; gap: 2px; justify-content: center; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--text); border-top: 0; border-right: 0; cursor: pointer; }
-  .dayhead span { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); }
-  .dayhead b { display: grid; place-items: center; min-width: 30px; height: 30px; font-size: 1.05rem; font-weight: 700; border-radius: 999px; }
-  .dayhead.today b { color: var(--side-mark-ink); background: var(--side-mark); }
-  .dayhead.today span { color: var(--accent); }
+  .corner, .colhead { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .corner { left: 0; z-index: 6; }
+  .colhead { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 60px; padding: 8px 12px; border-left: 1px solid var(--border); }
+  .ini { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 0.78rem; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--surface)); }
+  .cn { display: grid; min-width: 0; line-height: 1.3; }
+  .cn b { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cn small { font-size: 0.78rem; color: var(--muted); }
+  .dayhead { flex-direction: column; justify-content: center; gap: 2px; font: inherit; color: var(--text); border-top: 0; border-right: 0; cursor: pointer; }
+  .dayhead span { font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
+  .dayhead span::first-letter { text-transform: uppercase; }
+  .dayhead b { display: grid; place-items: center; min-width: 32px; height: 32px; font-size: 1.0625rem; font-weight: 600; border-radius: 999px; }
+  .dayhead.today b { color: #fff; background: var(--accent); }
+  .dayhead.today span { color: var(--accent); font-weight: 600; }
   .dayhead:hover { background: var(--surface-2); }
 
-  .axis { position: sticky; left: 0; z-index: 2; background: var(--surface); }
-  .axis span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 0.78rem; font-weight: 500; color: var(--muted); }
-  .axis span:first-child { transform: none; }
+  .axis { position: sticky; left: 0; z-index: 4; background: var(--surface); }
+  .axis span { position: absolute; right: 10px; transform: translateY(-50%); font-size: 0.78rem; color: var(--muted); }
+  .axis span:first-child { transform: translateY(4px); }
+  .axis em { position: absolute; right: 4px; transform: translateY(-50%); padding: 2px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.75rem; font-style: normal; font-weight: 600; }
 
-  .col {
-    position: relative;
-    border-left: 1px solid var(--border);
-    background-image:
-      repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hour) - 1px), color-mix(in srgb, var(--border) 90%, transparent) calc(var(--hour) - 1px), color-mix(in srgb, var(--border) 90%, transparent) var(--hour)),
-      repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hour) / 2 - 1px), color-mix(in srgb, var(--border) 35%, transparent) calc(var(--hour) / 2 - 1px), color-mix(in srgb, var(--border) 35%, transparent) calc(var(--hour) / 2));
-  }
-  .todaycol { background-color: color-mix(in srgb, var(--accent-soft) 30%, transparent); }
-  .closed { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--surface-2) 90%, transparent); pointer-events: none; }
-  .off { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
+  .col { position: relative; border-left: 1px solid var(--border); background-image: repeating-linear-gradient(to bottom, var(--border) 0, var(--border) 1px, transparent 1px, transparent var(--hour)); }
+  .col.book { cursor: cell; }
+  .todaycol { background-color: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+  .closed { position: absolute; left: 0; right: 0; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(17 17 20 / 0.035) 6px 7px), color-mix(in srgb, var(--bg) 75%, transparent); }
+  .off { position: absolute; top: 14px; left: 0; right: 0; text-align: center; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
+  .nowline { position: absolute; left: 0; right: 0; z-index: 3; height: 2px; background: var(--accent); pointer-events: none; }
+  .ghost-slot { position: absolute; left: 4px; right: 4px; display: flex; padding: 5px 9px; border-radius: 10px; font-size: 0.8rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 40%, transparent); pointer-events: none; }
 
-  /* citas y bloqueos: la altura sale de la duración (no se agranda); el profesional va como filete a la izquierda */
-  .appt, .block { position: absolute; left: 4px; right: 4px; z-index: 1; overflow: hidden; display: flex; flex-direction: column; gap: 1px; padding: 6px 9px; font: inherit; line-height: 1.25; text-align: left; color: var(--text); border-radius: var(--radius-xs); cursor: pointer; }
-  .appt {
-    --who: var(--accent);
-    background: var(--surface);
-    border: 1px solid var(--control-border);
-    border-left: 4px solid var(--who);
-    transition: background-color var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease);
-  }
-  .appt .t { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.01em; color: var(--text); }
-  .appt .n { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .appt .m { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .appt .m em { margin-left: 6px; font-style: normal; font-weight: 700; color: var(--text); }
-  /* citas cortas de la semana: hora y nombre en la misma línea y el detalle debajo, para que quepan en 30 minutos */
-  .appt.tight { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; align-content: start; padding: 4px 7px; }
-  .appt.tight .m { grid-column: 1 / -1; }
+  /* la cita se tiñe con el color de quien atiende; el estado cambia la intensidad, no el color */
+  .appt, .block { position: absolute; left: 4px; right: 4px; z-index: 1; overflow: hidden; display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; font: inherit; line-height: 1.3; text-align: left; color: var(--text); border: 0; border-radius: 10px; cursor: pointer; }
+  .appt { --who: var(--accent); --fondo: color-mix(in srgb, var(--who) 13%, var(--surface)); background: var(--fondo); box-shadow: inset 3px 0 0 var(--who), 0 0 0 1.5px var(--surface); transition: box-shadow var(--dur-ui) var(--ease), filter var(--dur-ui) var(--ease); }
+  .appt:hover { z-index: 4; box-shadow: inset 3px 0 0 var(--who), 0 0 0 1.5px var(--surface), 0 8px 20px -6px rgb(17 17 20 / 0.3); }
+  .appt .t { font-size: 0.75rem; font-weight: 600; color: color-mix(in srgb, var(--who) 82%, var(--text)); }
+  .appt .n { font-size: 0.875rem; font-weight: 600; letter-spacing: -0.01em; }
+  .appt .n, .appt .m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appt .m { font-size: 0.8rem; color: color-mix(in srgb, var(--text) 72%, var(--fondo)); }
+  .appt em { position: absolute; top: 5px; right: 5px; padding: 1px 7px; border-radius: 999px; background: var(--surface); font-size: 0.72rem; font-style: normal; font-weight: 600; white-space: nowrap; }
+  /* citas de media hora: hora y nombre en una línea, servicio en la otra */
+  .appt.short, .appt.tight { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; align-content: start; align-items: baseline; padding: 4px 9px; }
+  .appt.short .m, .appt.tight .m { grid-column: 1 / -1; }
+  .appt.short:has(em) .n { padding-right: 76px; }
+  .appt.tight { padding: 4px 7px; }
   .appt.tight .n { font-size: 0.8rem; }
-  .appt.arrived { background: var(--ink-soft); border-color: var(--ink); border-left-color: var(--who); }
-  .appt.completed { background: var(--surface-2); border-color: var(--border); border-left-color: var(--who); }
-  .appt.completed .t { color: var(--muted); }
-  .appt.no_show { background: var(--warn-soft); border-color: var(--warn); border-left-color: var(--who); }
-  .appt.pending_payment { background: var(--surface); border-style: dashed; border-left-style: solid; }
-  .appt.action { border-color: var(--warn); outline: 2px solid var(--warn); outline-offset: -3px; }
-  .appt.cancelled { background: var(--surface-2); border-color: var(--border); border-left-color: var(--border); }
-  .appt.cancelled .n { text-decoration: line-through; color: var(--muted); }
-  .appt.next { z-index: 2; border-color: var(--accent); background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -3px; }
-  .appt.next .t { color: var(--accent); }
-  .appt:hover { background: var(--surface-2); }
-  .appt.next:hover { background: var(--accent-soft); }
-  .appt:active { transform: scale(0.99); }
-  .appt:focus-visible, .block:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; z-index: 3; }
-  .block { color: var(--muted); font-size: 0.8rem; border: 1px dashed var(--muted); background: var(--surface-2); }
-  .block b { font-weight: 700; font-size: 0.75rem; color: var(--text); }
+  .appt.tight em { display: none; }
+  .appt.completed, .appt.no_show { --fondo: var(--surface-2); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--who) 40%, var(--surface)), 0 0 0 1.5px var(--surface); }
+  .appt.completed .n, .appt.no_show .n, .appt.completed .t, .appt.no_show .t { color: var(--muted); font-weight: 500; }
+  .appt.no_show .n { text-decoration: line-through; }
+  .appt.pending_payment { background: repeating-linear-gradient(135deg, var(--fondo) 0 8px, var(--surface) 8px 12px); }
+  .appt.action em { background: var(--warn); color: #fff; }
+  .appt.arrived em { background: var(--success); color: #fff; }
+  .appt.cancelled { --fondo: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+  .appt.cancelled .n { text-decoration: line-through; color: var(--muted); font-weight: 500; }
+  /* la siguiente cita va en sólido: se encuentra de un vistazo */
+  .appt.next { --fondo: var(--who); color: #fff; }
+  .appt.next .t, .appt.next .m { color: rgb(255 255 255 / 0.85); }
+  .appt:focus-visible, .block:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 4; }
+  .block { flex-direction: row; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 0.8125rem; background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, #e7e7ec 6px 7px); }
+  .block b { font-weight: 600; color: var(--text); }
 
   /* mes */
   .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .mh { padding: 0.65rem 0.5rem; text-align: center; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); border-bottom: 1px solid var(--border); }
-  .cell { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 112px; padding: 8px; font: inherit; text-align: left; color: var(--text); background: transparent; border: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; overflow: hidden; transition: background-color var(--dur-ui) var(--ease); }
+  .mh { padding: 10px 8px; text-align: center; font-size: 0.8125rem; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .cell { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 118px; padding: 8px; font: inherit; text-align: left; color: var(--text); background: transparent; border: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; overflow: hidden; transition: background-color var(--dur-ui) var(--ease); }
   .cell:nth-child(7n + 7) { border-right: 0; }
+  .cell:nth-last-child(-n + 7) { border-bottom: 0; }
   .cell:hover { background: var(--surface-2); }
   .cell:focus-visible { outline-offset: -3px; }
-  .cell.out { color: var(--muted); background: var(--bg); }
-  .num { align-self: flex-start; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; font-size: 0.9rem; font-weight: 700; border-radius: 999px; }
-  .cell.today .num { background: var(--side-mark); color: var(--side-mark-ink); }
-  .mini { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.78rem; line-height: 1.35; }
-  .mini b { flex: none; font-weight: 700; }
+  .cell.out { color: var(--muted); background: color-mix(in srgb, var(--bg) 60%, var(--surface)); }
+  .num { align-self: flex-start; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; font-size: 0.9rem; font-weight: 600; border-radius: 999px; }
+  .cell.today .num { background: var(--accent); color: #fff; }
+  .mini { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.78rem; line-height: 1.4; }
+  .mini b { flex: none; font-weight: 600; }
   .mini span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mini.cancelled { opacity: 0.6; text-decoration: line-through; }
-  .mini.action span { font-weight: 700; color: var(--warn); }
-  .more { font-size: 0.78rem; font-weight: 700; color: var(--accent); }
+  .mini.action span { font-weight: 600; color: var(--warn); }
+  .more { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
 
   @media (max-width: 699px) {
-    .bar { padding: 12px; }
-    .people { flex-wrap: nowrap; overflow-x: auto; padding: 8px 12px; }
-    .people button { flex: none; }
-    .cell { min-height: 78px; padding: 5px; }
-    .mini { display: none; }
-    .mini:first-of-type { display: flex; }
-    .daylist li { padding-right: 12px; }
-    .daylist .row { grid-template-columns: 3.4rem 1fr; padding-left: 12px; }
+    .bar { padding: 10px 10px 8px; }
+    .nav, .opts { width: 100%; }
+    .opts { flex-wrap: wrap; }
+    .canc { display: none; }
+    .when-lbl { flex: 1; justify-content: flex-end; font-size: 1rem; }
+    .opts :global(.seg) { flex: 1; }
+    .opts :global(.seg button) { flex: 1; padding: 0 8px; }
+    .people { padding: 0 10px 10px; }
+    .daylist { padding: 4px; }
+    .wrap { max-height: calc(100dvh - 320px); }
+    .cell { min-height: 72px; padding: 5px; align-items: center; }
+    .num { align-self: center; }
+    .mini b, .mini span { display: none; }
+    .mini { display: inline-flex; }
+    .more { font-size: 0.7rem; }
   }
 </style>

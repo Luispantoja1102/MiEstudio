@@ -5,7 +5,6 @@
   import '@fontsource-variable/geist/wght.css';
   import Logo from '$lib/Logo.svelte';
   import Recorrido from './Recorrido.svelte';
-  import Confianza from '$lib/sitio/Confianza.svelte';
   import Problema from '$lib/sitio/Problema.svelte';
   import Tour from '$lib/sitio/Tour.svelte';
   import Galeria from '$lib/sitio/Galeria.svelte';
@@ -45,12 +44,11 @@
     <Recorrido />
     <!-- Todo lo posterior al video vive en un ámbito claro propio (paleta de Barbella): el hero y la barra conservan sus tokens oscuros -->
     <div class="despues">
-      <Confianza />
       <Problema />
       <Galeria />
       <Tour />
-      <Lema />
       <Giros />
+      <Lema />
       <Pasos />
       <Incluye />
       <Precios />
@@ -91,6 +89,8 @@
 
     font-family: var(--texto);
     font-size: 1rem;
+    line-height: 1.6;
+    letter-spacing: normal;      /* no hereda los ajustes del panel */
     color: var(--tinta);
     background: var(--ticket);
     color-scheme: dark;
@@ -168,34 +168,20 @@
   }
   .despues :global(.envoltura) { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
   .despues :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .despues :global(.rotulo) { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 4px 12px 4px 8px; border-radius: 999px; background: var(--carta); box-shadow: 0 0 0 1px var(--linea), 0 1px 2px rgb(17 17 20 / 0.05); font-size: 0.8125rem; font-weight: 500; color: var(--tinta); }
-  .despues :global(.rotulo::before) { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--bermellon); }
   .despues :global(.titulo) { margin: 0; font-family: var(--display); font-weight: 600; font-size: clamp(2rem, 4.2vw, 3.5rem); line-height: 1.05; letter-spacing: -0.035em; text-wrap: balance; }
   .despues :global(.entrada) { margin: 16px 0 0; max-width: 58ch; font-size: 1.125rem; line-height: 1.6; color: var(--tinta-suave); text-wrap: pretty; }
   .despues :global(.ejemplo) { margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--tinta-suave); }
-  .despues :global(.tarjeta) { background: var(--carta); border: 1px solid var(--linea); border-radius: 20px; box-shadow: var(--sombra); }
-  /* Movimiento ligado al scroll (como la galería). Usa translate/scale sueltos para no chocar con el transform de revelar.
-     sd-izq / sd-der: deriva horizontal; sd-sube / sd-baja: parallax vertical; sd-entra: se acerca al entrar. */
+  /* Lema y cierre: deriva horizontal y acercamiento ligados al scroll. Las demás secciones traen su propio movimiento. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      .despues :global(:is(.sd-izq, .sd-der, .sd-sube, .sd-baja, .titulo)) { animation: linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
-      .despues :global(.sd-izq) { animation-name: sd-izq; }
-      .despues :global(.sd-der) { animation-name: sd-der; }
-      .despues :global(.sd-sube) { animation-name: sd-sube; }
-      .despues :global(.sd-baja) { animation-name: sd-baja; }
-      .despues :global(.titulo) { animation-name: sd-titulo; animation-range: entry 0% cover 40%; }
+      .despues :global(.sd-der) { animation: sd-der linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
       .despues :global(.sd-entra) { animation: sd-entra linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
-      @media (max-width: 860px) { .despues :global(:is(.sd-sube, .sd-baja)) { animation: none; } }
     }
   }
-  @keyframes -global-sd-izq { from { translate: 5% 0; } to { translate: -5% 0; } }
   @keyframes -global-sd-der { from { translate: -5% 0; } to { translate: 5% 0; } }
-  @keyframes -global-sd-sube { from { translate: 0 48px; } to { translate: 0 -48px; } }
-  @keyframes -global-sd-baja { from { translate: 0 -24px; } to { translate: 0 24px; } }
-  @keyframes -global-sd-titulo { from { translate: -6% 0; opacity: 0.2; } to { translate: 0 0; opacity: 1; } }
   @keyframes -global-sd-entra { from { scale: 0.9; opacity: 0.5; } to { scale: 1; opacity: 1; } }
-  .despues :global(.por-ver) { opacity: 0; transform: translateY(28px); filter: blur(6px); transition: opacity 800ms var(--ease) var(--retraso, 0ms), transform 800ms var(--ease) var(--retraso, 0ms), filter 800ms var(--ease) var(--retraso, 0ms); }
-  .despues :global(.por-ver.visto) { opacity: 1; transform: none; filter: none; }
+  .despues :global(.por-ver) { opacity: 0; transform: translateY(28px); transition: opacity 800ms var(--ease) var(--retraso, 0ms), transform 800ms var(--ease) var(--retraso, 0ms); }
+  .despues :global(.por-ver.visto) { opacity: 1; transform: none; }
   .despues :global(a.btn) { font-weight: 600; border-radius: 12px; box-shadow: 0 1px 2px rgb(17 17 20 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.14); }
   .despues :global(a.btn:hover) { transform: translateY(-1px); box-shadow: 0 6px 16px -6px rgb(139 46 60 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.14); }
   .despues :global(a.btn-linea) { background: var(--carta); color: var(--tinta); box-shadow: 0 0 0 1px var(--linea), 0 1px 2px rgb(17 17 20 / 0.06); }

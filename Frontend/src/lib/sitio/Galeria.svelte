@@ -24,7 +24,6 @@
 <section class="galeria" aria-labelledby="t-galeria">
   <div class="envoltura">
     <header use:revelar>
-      <p class="rotulo">Un sistema, muchos oficios</p>
       <h2 id="t-galeria" class="titulo">Corte, color, uñas, pestañas o masaje: cada servicio con su tiempo y su precio.</h2>
     </header>
   </div>

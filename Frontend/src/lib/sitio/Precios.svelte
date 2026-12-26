@@ -1,6 +1,5 @@
 <script>
   import { onMount } from 'svelte';
-  import { revelar } from './revelar.js';
   // La fuente es GET /api/plans (la plataforma puede cambiarlos). Este respaldo solo se usa si el catálogo no carga.
   let plans = $state([
     { id: 'individual', name: 'Individual', description: 'Para quien trabaja solo: agenda, citas y anticipo por transferencia', price_month: 150, price_year: 1500, max_staff: 1, max_branches: 1, pos: false, deposits: true, deposits_mp: false, terminal: false, support: 'por correo' },
@@ -21,87 +20,66 @@
     }
   });
   const money = (n) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
-  const filas = (p) => [
-    [true, 'Agenda y reserva en línea'],
-    [true, p.max_staff === null ? 'Equipo sin límite' : p.max_staff === 1 ? '1 persona' : `Hasta ${p.max_staff} personas`],
-    [true, p.max_branches === 1 ? '1 sucursal' : `Hasta ${p.max_branches} sucursales`],
-    [p.pos, 'Caja, ventas, paquetes e inventario'],
-    [p.pos, 'Comisiones y reportes'],
-    [p.deposits, 'Anticipo por transferencia, con comprobante'],
-    [p.deposits_mp, 'Anticipo con Mercado Pago'],
-    [p.terminal, 'Cobro con terminal Mercado Pago'],
-    [true, `Soporte ${p.support}`]
-  ];
+  // solo lo que cambia entre planes; lo demás está en «La carta completa»
+  const gente = (p) => (p.max_staff === null ? 'Equipo sin límite' : p.max_staff === 1 ? '1 persona' : `Hasta ${p.max_staff} personas`);
+  const locales = (p) => (p.max_branches === 1 ? '1 sucursal' : `Hasta ${p.max_branches} sucursales`);
+  const trae = (p) => (p.pos ? 'Agenda, reservas, caja, inventario, comisiones y reportes' : 'Agenda, reservas en línea y recordatorios');
+  const anticipo = (p) => (p.deposits_mp ? 'Anticipo por Mercado Pago o transferencia' : p.deposits ? 'Anticipo por transferencia' : 'Sin anticipos');
   const fuerte = (p) => p.id === 'crecimiento';
 </script>
 
 <section id="precios" class="precios" aria-labelledby="t-precios">
   <div class="envoltura">
-    <div class="cab" use:revelar>
-      <div>
-        <p class="rotulo">Precios</p>
-        <h2 id="t-precios" class="titulo">Un precio en pesos, sin sorpresas.</h2>
-        <p class="entrada">Prueba 14 días con todo incluido, sin tarjeta. Después eliges el plan que va con el tamaño de tu local y lo cambias cuando quieras.</p>
-      </div>
+    <div class="cab">
+      <h2 id="t-precios" class="titulo">Pagas por el tamaño de tu local, no por función.</h2>
       <div class="periodo" role="group" aria-label="Periodo de pago">
         <button type="button" aria-pressed={!anual} class:on={!anual} onclick={() => (anual = false)}>Mensual</button>
-        <button type="button" aria-pressed={anual} class:on={anual} onclick={() => (anual = true)}>Anual <span>2 meses gratis</span></button>
+        <button type="button" aria-pressed={anual} class:on={anual} onclick={() => (anual = true)}>Anual, 2 meses gratis</button>
       </div>
     </div>
 
-    <div class="planes">
-      {#each plans as p, i (p.id)}
-        <article use:revelar={{ retraso: i * 110 }} class="plan {i % 2 ? 'sd-sube' : 'sd-baja'}" class:fuerte={fuerte(p)} aria-label="Plan {p.name}">
-          {#if fuerte(p)}<span class="marca">El más elegido por salones</span>{/if}
-          <h3>{p.name}</h3>
-          <p class="desc">{p.description}</p>
-          <p class="precio">
-            <b>{money(anual ? Math.round(p.price_year / 12) : p.price_month)}</b><span>/mes</span>
-          </p>
-          <p class="nota">{anual ? `${money(p.price_year)} al año` : `o ${money(p.price_year)} al año`}</p>
-          <ul>
-            {#each filas(p) as [si, t]}
-              <li class:no={!si}><span class="sr">{si ? 'Incluye' : 'No incluye'}:</span>{t}</li>
-            {/each}
-          </ul>
-          <a class={fuerte(p) ? 'btn' : 'btn btn-linea'} href={`/registro?plan=${p.id}`}>Probar 14 días gratis</a>
-        </article>
+    <ul class="planes">
+      {#each plans as p (p.id)}
+        <li class:fuerte={fuerte(p)}>
+          <div class="nom"><h3>{p.name}</h3><p>{gente(p)}, {locales(p).toLowerCase()}</p></div>
+          <p class="trae">{trae(p)}<span>{anticipo(p)}</span></p>
+          <p class="precio"><b>{money(anual ? Math.round(p.price_year / 12) : p.price_month)}</b> al mes<span>{anual ? `${money(p.price_year)} al año` : `o ${money(p.price_year)} al año`}</span></p>
+          <a class="btn" class:btn-linea={!fuerte(p)} href={`/registro?plan=${p.id}`}>Probar {p.name}</a>
+        </li>
       {/each}
-    </div>
+    </ul>
+    <p class="nota">Todos empiezan con 14 días gratis y sin tarjeta. Precios en pesos mexicanos. Cambias o cancelas cuando quieras.</p>
   </div>
 </section>
 
 <style>
-  .precios { padding: clamp(64px, 9vw, 120px) 0; }
-  .cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px; }
-  .cab > div:first-child { max-width: 680px; }
-  .periodo { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--linea); }
-  .periodo button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-suave); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 300ms var(--ease), color 300ms var(--ease); }
-  .periodo button.on { background: var(--carta); color: var(--tinta); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 0.1); }
-  .periodo span { font-size: 0.75rem; color: var(--salvia); }
+  .precios { padding: clamp(80px, 11vw, 160px) 0; }
+  .cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 32px; }
+  .titulo { max-width: 15ch; }
+  .periodo { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--papel-2); }
+  .periodo button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-suave); font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background-color 200ms var(--ease), color 200ms var(--ease); }
+  .periodo button.on { background: var(--carta); color: var(--tinta); font-weight: 600; }
 
-  .planes { margin-top: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-  .plan { position: relative; display: grid; grid-template-rows: auto auto auto auto 1fr auto; padding: 24px; border-radius: 20px; background: var(--carta); border: 1px solid var(--linea); box-shadow: var(--sombra); }
-  .plan.fuerte { background: #17171a; color: #f4f4f5; border-color: #17171a; box-shadow: var(--sombra-alta); --tinta-suave: #a1a1aa; --ink-rgb: 244 244 245; --salvia: #6fcf9f; }
-  .marca { position: absolute; top: -12px; left: 24px; padding: 4px 10px; border-radius: 999px; background: var(--bermellon); color: #fff; font-size: 0.75rem; font-weight: 600; box-shadow: 0 4px 12px -4px rgb(139 46 60 / 0.6); }
-  h3 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
-  .desc { margin: 8px 0 0; min-height: 3em; font-size: 0.875rem; line-height: 1.5; color: var(--tinta-suave); }
-  .precio { margin: 24px 0 0; display: flex; align-items: baseline; gap: 4px; }
-  .precio b { font-family: var(--display); font-stretch: var(--ancho); font-size: 2.25rem; font-weight: 600; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-  .precio span { color: var(--tinta-suave); }
-  .nota { margin: 6px 0 0; font-size: 0.8125rem; color: var(--tinta-suave); }
-  ul { list-style: none; margin: 24px 0; padding: 0; display: grid; gap: 10px; align-content: start; font-size: 0.875rem; }
-  li { position: relative; padding-left: 22px; line-height: 1.4; }
-  li::before { content: ''; position: absolute; left: 0; top: 0.45em; width: 12px; height: 7px; border-left: 2px solid var(--salvia); border-bottom: 2px solid var(--salvia); transform: rotate(-45deg) translate(1px, -1px); }
-  li.no { color: rgb(var(--ink-rgb) / 0.4); }
-  li.no::before { width: 10px; height: 0; border-left: 0; border-bottom: 2px solid rgb(var(--ink-rgb) / 0.3); transform: none; top: 0.65em; }
-  .plan a.btn { width: 100%; min-height: 48px; }
-  .plan.fuerte a.btn { background: #fff; color: var(--bermellon); }
-  @media (max-width: 1060px) {
-    .planes { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 24px; }
+  /* un renglón por plan: se comparan de arriba a abajo; el recomendado es el único con fondo */
+  .planes { list-style: none; margin: 56px 0 0; padding: 0; }
+  li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 0.9fr) 176px; gap: 12px 32px; align-items: center; padding: 28px 0; border-top: 1px solid rgb(var(--ink-rgb) / 0.16); }
+  li p { margin: 0; line-height: 1.45; }
+  h3 { margin: 0; font-size: 1.75rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.035em; }
+  .nom p, .trae span, .precio, .precio span { color: var(--tinta-suave); }
+  .trae span, .precio span { display: block; font-size: 0.9375rem; }
+  .precio { font-variant-numeric: tabular-nums; }
+  .precio b { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.035em; color: var(--tinta); }
+  .planes .btn { width: 100%; padding: 0 12px; white-space: nowrap; }
+  li.fuerte { margin: 0 -32px; padding: 40px 32px; border: 0; border-radius: 16px; background: var(--noche); color: #f4f4f5; --tinta: #f4f4f5; --tinta-suave: #b4b4bf; }
+  li.fuerte + li { border-top: 0; }
+  li.fuerte h3, li.fuerte .precio b { font-size: 2.25rem; }
+  .nota { margin: 32px 0 0; max-width: 70ch; font-size: 0.9375rem; color: var(--tinta-suave); }
+  @media (max-width: 1280px) { li.fuerte { margin: 0 -16px; padding: 32px 16px; } }
+  @media (max-width: 960px) {
+    li { grid-template-columns: minmax(0, 1fr) auto; }
+    .trae { grid-column: 1 / -1; order: 3; }
+    .precio { text-align: right; }
+    .planes .btn { grid-column: 1 / -1; order: 4; margin-top: 8px; }
   }
-  @media (max-width: 620px) {
-    .planes { grid-template-columns: 1fr; }
-    .desc { min-height: 0; }
-  }
+  @media (max-width: 520px) { li { grid-template-columns: minmax(0, 1fr); } .precio { text-align: left; } }
 </style>

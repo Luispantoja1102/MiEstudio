@@ -95,17 +95,17 @@
     height: 44px;
     color: var(--text);
     background: transparent;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border: 0;
+    border-radius: 12px;
     cursor: pointer;
     transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.12s var(--ease);
   }
-  .toggle:hover { background: var(--surface-2); border-color: var(--muted); }
+  .toggle:hover { background: rgb(17 17 20 / 0.06); }
   .toggle:active { transform: scale(0.96); }
   .count {
     position: absolute;
-    top: -6px;
-    right: -6px;
+    top: 1px;
+    right: 0;
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
@@ -131,7 +131,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    box-shadow: 0 18px 50px rgba(10, 20, 45, 0.22);
+    box-shadow: var(--shadow);
     animation: pop 0.16s var(--ease);
     transform-origin: top right;
   }

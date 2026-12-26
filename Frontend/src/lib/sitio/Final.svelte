@@ -9,7 +9,7 @@
   <div class="caja sd-entra">
     <div class="foto" aria-hidden="true"><img src="/img/galeria/interior2.jpg" alt="" width="640" height="854" loading="lazy" decoding="async" /></div>
     <div class="texto">
-    <h2 id="t-final" class="titulo">Mañana abres con la agenda llena.</h2>
+    <h2 id="t-final" class="titulo">Abre mañana con tu agenda en línea.</h2>
     <p class="entrada">Crea tu cuenta, da de alta tus servicios y comparte tu enlace hoy mismo. 14 días con todo incluido, sin tarjeta.</p>
     <div class="acciones">
       <a class="btn" href="/registro">Crear mi cuenta gratis</a>
@@ -54,15 +54,15 @@
   .final .acciones .link { color: #fff; }
   .final :global(a:focus-visible) { outline-color: #fff; }
 
-  .pie { padding: 64px 0 32px; background: var(--noche); color: #efe6dc; }
+  .pie { padding: 64px 0 32px; background: var(--noche); color: #f4f4f5; }
   .cols { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 40px; }
-  .marca p { margin: 16px 0 0; max-width: 36ch; font-size: 0.875rem; line-height: 1.6; color: #b9ada2; }
-  .pie :global(.logo) { --logo: #efe6dc; color: #efe6dc; }
-  h3 { margin: 0 0 12px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #c9a86a; }
+  .marca p { margin: 16px 0 0; max-width: 36ch; font-size: 0.875rem; line-height: 1.6; color: #a8a8b3; }
+  .pie :global(.logo) { --logo: #f4f4f5; color: #f4f4f5; }
+  h3 { margin: 0 0 12px; font-size: 0.875rem; font-weight: 500; color: #a8a8b3; }
   nav { display: grid; align-content: start; gap: 2px; }
-  nav a { display: inline-flex; align-items: center; min-height: 36px; color: #efe6dc; text-decoration: none; font-size: 0.875rem; }
+  nav a { display: inline-flex; align-items: center; min-height: 36px; color: #f4f4f5; text-decoration: none; font-size: 0.875rem; }
   nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
-  .copy { margin: 48px 0 0; padding-top: 24px; border-top: 1px solid rgb(239 230 220 / 0.15); font-size: 0.8125rem; color: #b9ada2; }
+  .copy { margin: 48px 0 0; padding-top: 24px; border-top: 1px solid rgb(255 255 255 / 0.12); font-size: 0.8125rem; color: #a8a8b3; }
   .copy a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 860px) { .cols { grid-template-columns: 1fr 1fr; } .marca { grid-column: 1 / -1; } }
 </style>

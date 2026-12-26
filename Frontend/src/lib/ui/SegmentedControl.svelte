@@ -15,9 +15,10 @@
 </div>
 
 <style>
-  .seg { display: inline-flex; gap: 4px; padding: 4px; max-width: 100%; overflow-x: auto; background: var(--surface-2); border-radius: var(--radius); }
-  button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease); }
-  button:hover:not(:disabled):not(.on) { color: var(--text); }
-  button.on { background: var(--accent); color: var(--accent-contrast); font-weight: 600; }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: color-mix(in srgb, var(--text) 6%, var(--bg)); border-radius: 12px; }
+  button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease), box-shadow var(--dur-ui) var(--ease); }
+  button:hover { color: var(--text); }
+  button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgb(17 17 20 / 0.1), 0 2px 8px -2px rgb(17 17 20 / 0.1); }
+  @media (pointer: coarse) { button { min-height: 44px; } }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

@@ -48,6 +48,36 @@
     { label: 'Ventas', href: '/panel/reportes', roles: ['admin'] },
     { label: 'Comisiones', href: '/panel/comisiones', roles: ['admin', 'staff'] }
   ];
+  // todo lo que se puede abrir desde el buscador: [icono, nombre, ruta, palabras con las que también se encuentra, roles]
+  const PAGES = [
+    ['plus', 'Nueva cita', '/panel/agenda?nueva=1', 'agendar reservar', ['admin', 'reception', 'staff']],
+    ['home', 'Inicio', '/panel', 'hoy resumen', []],
+    ['calendar', 'Agenda', '/panel/agenda', 'citas calendario', []],
+    ['clock', 'Lista de espera', '/panel/espera', 'huecos', ['admin', 'reception', 'staff']],
+    ['users', 'Clientes', '/panel/clientes', 'cartera contactos', []],
+    ['receipt', 'Cobrar', '/panel/ventas', 'venta ticket punto de venta', SELL],
+    ['wallet', 'Caja', '/panel/caja', 'corte efectivo abrir cerrar', SELL],
+    ['notes', 'Historial de ventas', '/panel/ventas/historial', 'folios cancelar reimprimir', SELL],
+    ['scissors', 'Servicios', '/panel/servicios', 'precios duración catálogo paquetes', []],
+    ['package', 'Inventario', '/panel/inventario', 'productos existencias stock', []],
+    ['chart', 'Reportes', '/panel/reportes', 'ventas ocupación retención números', ['admin']],
+    ['percent', 'Comisiones', '/panel/comisiones', 'pagos equipo', ['admin', 'staff']],
+    ['store', 'Datos del negocio', '/panel/ajustes', 'nombre dirección horario ajustes', ['admin']],
+    ['users', 'Equipo', '/panel/equipo', 'personas roles horarios', ['admin']],
+    ['pin', 'Sucursales', '/panel/ajustes/sucursales', 'locales', ['admin']],
+    ['globe', 'Reserva en línea', '/panel/reserva', 'enlace anticipo transferencia', ['admin']],
+    ['store', 'Página pública', '/panel/ajustes/catalogo', 'catálogo productos fotos', ['admin']],
+    ['message', 'Mensajes a clientes', '/panel/mensajes', 'cumpleaños reactivación encuesta opiniones', ['admin']],
+    ['gift', 'Tarjeta de lealtad', '/panel/ajustes/fidelidad', 'sellos premios', ['admin']],
+    ['wallet', 'Formas de pago', '/panel/ajustes/formas', 'dólares métodos', ['admin']],
+    ['card', 'Mercado Pago', '/panel/pagos', 'terminal', ['admin']],
+    ['printer', 'Impresora y ticket', '/panel/ajustes/impresora', 'térmica', SELL],
+    ['shield', 'Privacidad y ARCO', '/panel/privacidad', 'datos solicitudes', ['admin']],
+    ['star', 'Suscripción y plan', '/panel/suscripcion', 'pagar plan', ['admin']],
+    ['user', 'Mi cuenta', '/panel/cuenta', 'contraseña verificación', []]
+  ];
+  const pages = $derived(PAGES.filter(([, , href, , roles]) => (!roles.length || roles.includes(session.me?.role)) && (hasPos() || !POS_PATHS.some((x) => href.startsWith(x)))));
+  const canBook = $derived(['admin', 'reception', 'staff'].includes(session.me?.role));
   const under = (paths) => paths.some((h) => page.url.pathname === h || page.url.pathname.startsWith(h + '/'));
   // Básico solo trae agenda y citas: sin caja, ventas, inventario, comisiones ni reportes (el catálogo de servicios sí)
   const POS_PATHS = ['/panel/ventas', '/panel/caja', '/panel/inventario', '/panel/reportes', '/panel/comisiones'];
@@ -97,7 +127,11 @@
 </script>
 
 {#if session.me && !isPlatform()}
-  <Shell {items} {footer} title={session.me.business.name} onlogout={logout}>
+  <Shell {items} {footer} {pages} clients title={session.me.business.name} user={{ name: session.me.name, detail: session.me.business.name, href: '/panel/cuenta' }} onlogout={logout}>
+    {#snippet quick()}
+      {#if canBook && !blocked && !lapsed && page.url.pathname !== '/panel/agenda'}<a class="btn ghost" href="/panel/agenda?nueva=1"><Icon name="plus" size={18} />Nueva cita</a>{/if}
+      {#if SELL.includes(session.me.role) && hasPos() && !blocked && !lapsed && page.url.pathname !== '/panel/ventas'}<a class="btn" href="/panel/ventas"><Icon name="receipt" size={18} />Cobrar</a>{/if}
+    {/snippet}
     {#snippet tools()}{#if ['admin', 'reception'].includes(session.me.role)}<NotificationBell />{/if}{/snippet}
     {#if blocked}
       <div class="card state">
@@ -120,7 +154,7 @@
         <p class="banner" role="status">Tu prueba gratis termina {trialLeft === 0 ? 'hoy' : `en ${trialLeft} ${trialLeft === 1 ? 'día' : 'días'}`}. <a href="/panel/suscripcion">Elegir un plan</a></p>
       {/if}
       <OutboxBar />
-      {#if inSettings}<a class="back" href="/panel/ajustes"><Icon name="arrow" size={16} />Ajustes</a>{/if}
+      {#if inSettings}<a class="back" href="/panel/ajustes"><Icon name="chevron-right" size={16} />Ajustes</a>{/if}
       {#if tabs}<SectionTabs {tabs} />{/if}
       {#if posBlocked}
         <div class="card state">
@@ -136,7 +170,7 @@
 {/if}
 
 <style>
-  .state { max-width: 560px; margin-top: 2rem; }
-  .state h1 { font-size: 1.8rem; }
+  .state { max-width: 520px; margin: 8vh auto 0; padding: 40px; text-align: center; }
+  .state h1 { font-size: 1.5rem; }
   .state p { color: var(--muted); margin: 0; }
 </style>

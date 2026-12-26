@@ -16,7 +16,7 @@
   .pkg { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .ticks { display: flex; flex-wrap: wrap; gap: 4px; }
-  i { width: 22px; height: 8px; border-radius: 2px; background: var(--accent); }
+  i { flex: 1; max-width: 32px; height: 8px; border-radius: 4px; background: var(--accent); }
   i.used { background: var(--surface-2); }
   p { margin: 0; color: var(--muted); font-size: 0.875rem; }
 </style>
