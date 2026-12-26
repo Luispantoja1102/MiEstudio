@@ -31,7 +31,7 @@
     </nav>
     <div class="acciones">
       <a class="entrar" href="/login">Entrar</a>
-      <a class="btn" href="/registro">Probar gratis</a>
+      <a class="btn" href="/registro"><span>Probar <span class="gratis">gratis</span></span></a>
       <button type="button" class="abrir" class:abierto popovertarget="menu-landing" aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'}><i></i><i></i></button>
     </div>
   </div>
@@ -88,7 +88,16 @@
     .barra :global(.word) { font-size: 1.375rem; }
   }
   @media (min-width: 961px) { .menu.menu { display: none; } }
-  @media (max-width: 520px) { .entrar { display: none; } .acciones .btn.btn { padding: 0 16px; } }
+  /* en celular «Entrar» se queda a la vista: quien ya tiene cuenta no debe buscarlo en el menú */
+  @media (max-width: 520px) {
+    .dentro { gap: 8px; }
+    .acciones { gap: 4px; }
+    .entrar { padding: 0 8px; }
+    .acciones .btn.btn { padding: 0 14px; font-size: 0.9375rem; }
+    .barra :global(.logo) { gap: 8px; }
+    .barra :global(.word) { font-size: 1.25rem; }
+  }
+  @media (max-width: 374px) { .gratis { display: none; } }
   @media (max-width: 340px) { .barra :global(.word) { display: none; } }
   @media (prefers-reduced-motion: reduce) { .marca, .abrir i { transition: none; } .menu:popover-open { animation: none; } }
 </style>
