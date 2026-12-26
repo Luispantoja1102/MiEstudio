@@ -24,7 +24,7 @@
 
 <style>
   .final { padding: clamp(112px, 14vw, 208px) 16px clamp(96px, 11vw, 160px); text-align: center; }
-  .final .letra.letra { margin-bottom: clamp(56px, 7.4vw, 112px); }
+  .final .letra.letra { margin-bottom: clamp(24px, 3vw, 44px); }
   @media (min-width: 700px) { .final .letra span { display: inline; } }
   .final p { margin: 0 auto 28px; max-width: 44ch; font-size: 1.25rem; font-weight: 600; line-height: 1.45; text-wrap: balance; }
   .acciones { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px 32px; }

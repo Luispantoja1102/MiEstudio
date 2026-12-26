@@ -2,7 +2,7 @@
   // Landing de Barbella: portada «Todo en orden» y, debajo, la página de producto. Cada sección vive en lib/sitio.
   import '@fontsource-variable/archivo/wdth.css';
   import '@fontsource-variable/figtree/wght.css';
-  import '@fontsource/molle/400-italic.css';
+  import '@fontsource/marcellus/400.css';
   import Logo from '$lib/Logo.svelte';
   import Tour from '$lib/sitio/Tour.svelte';
   import Orden from '$lib/sitio/Orden.svelte';
@@ -109,7 +109,7 @@
   nav a:hover, .entrar:hover { color: var(--tinta); background: rgb(var(--ink-rgb) / 0.06); }
 
   /* Un solo color: turquesa a plena fuerza («campo»), tinta para texto y líneas, blanco como reverso. Cada sección se para sobre uno de
-     tres fondos: el campo (por omisión), .sobre-blanco y .sobre-noche. El rótulo (Molle) solo aparece al inicio y al cierre. */
+     tres fondos: el campo (por omisión), .sobre-blanco y .sobre-noche. El rótulo (Marcellus) solo aparece al inicio y al cierre. */
   .despues {
     --campo: #12bfae;
     --tinta: #00312c;
@@ -118,7 +118,6 @@
     --ticket: var(--campo);
     --ticket-rgb: 18 191 174;
     --letra: #ffffff;
-    --letra-som: #00312c;
     --activo: #ffffff;           /* lo activo se voltea */
     --activo-tx: #00312c;
     --carta: #ffffff;
@@ -139,7 +138,7 @@
   .despues :global(.sobre-blanco) { --tinta-suave: #45645f; --activo: #12bfae; --linea: #cde4df; background: var(--carta); color: var(--tinta); }
   .despues :global(.sobre-noche) { --tinta: #e3f6f3; --tinta-suave: #a5cfc9; --ink-rgb: 227 246 243; --linea: rgb(227 246 243 / 0.2); --activo: #12bfae; --bermellon: #12bfae; --bermellon-osc: #3fd6c6; --btn-tx: #00211e; --logo: #12bfae; background: #001f1c; color: var(--tinta); }
   /* oscuro: el campo se apaga y el turquesa queda como luz en el rótulo, lo activo y la acción */
-  :global(:root[data-theme='dark']) .despues { --campo: #00312c; --tinta: #e3f6f3; --tinta-suave: #a5cfc9; --ink-rgb: 227 246 243; --ticket-rgb: 0 49 44; --letra: #12bfae; --letra-som: #00110f; --activo: #12bfae; --activo-tx: #00211e; --carta: #052925; --linea: rgb(227 246 243 / 0.22); --bermellon: #12bfae; --bermellon-osc: #3fd6c6; --btn-tx: #00211e; color-scheme: dark; }
+  :global(:root[data-theme='dark']) .despues { --campo: #00312c; --tinta: #e3f6f3; --tinta-suave: #a5cfc9; --ink-rgb: 227 246 243; --ticket-rgb: 0 49 44; --letra: #12bfae; --activo: #12bfae; --activo-tx: #00211e; --carta: #052925; --linea: rgb(227 246 243 / 0.22); --bermellon: #12bfae; --bermellon-osc: #3fd6c6; --btn-tx: #00211e; color-scheme: dark; }
   :global(:root[data-theme='dark']) .despues :global(.sobre-blanco) { --tinta-suave: #94bdb7; --linea: #15473f; }
   .despues :global(:is(h2, h3):not(.letra)) { font-family: var(--display); }
   .despues :global(.envoltura) { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
@@ -149,7 +148,7 @@
   .despues :global(.ejemplo) { margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--tinta-suave); }
   .despues :global(.por-ver) { opacity: 0; transform: translateY(28px); transition: opacity 800ms var(--ease) var(--retraso, 0ms), transform 800ms var(--ease) var(--retraso, 0ms); }
   .despues :global(.por-ver.visto) { opacity: 1; transform: none; }
-  .despues :global(.letra) { margin: 0; font: italic 400 clamp(5.25rem, 12.4vw, 11rem) / 0.8 'Molle', cursive; color: var(--letra); text-shadow: 0 0.03em 0 var(--letra-som); rotate: -5deg; }
+  .despues :global(.letra) { margin: 0; font: 400 clamp(4.25rem, 11vw, 11rem) / 0.94 'Marcellus', serif; letter-spacing: -0.035em; color: var(--letra); }
   .despues :global(.letra span) { display: block; white-space: nowrap; }
   .despues :global(.btn) { border-radius: 12px; }
 
