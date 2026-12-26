@@ -272,7 +272,7 @@
 <style>
   .lead { display: grid; gap: 16px; margin-bottom: 16px; }
 
-  /* la siguiente cita: el único bloque verde de la pantalla, porque es lo primero que se busca */
+  /* la siguiente cita: el único bloque marino de la pantalla, porque es lo primero que se busca */
   .now { display: grid; align-content: space-between; gap: 24px; min-width: 0; padding: 24px; border-radius: var(--radius); background: var(--ink); color: var(--ink-text); }
   .now p { margin: 0; }
   .k { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; color: var(--ink-text); }

@@ -68,7 +68,7 @@
   .day.free { color: var(--text); font-weight: 600; background: var(--surface); border-color: var(--control-border, var(--border)); cursor: pointer; transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.12s var(--ease); }
   .day.free:not(.sel):hover { border-color: var(--accent); background: var(--accent-soft); }
   .day.free:active { transform: scale(0.95); }
-  .day.sel { color: var(--mark-ink); background: var(--mark); border-color: var(--mark); font-weight: 800; }
+  .day.sel { color: var(--mark-ink); background: var(--mark); border-color: var(--accent); font-weight: 800; }
   .day:disabled:not(.free) { opacity: 0.45; font-weight: 400; }
   .key { display: flex; align-items: center; gap: 8px; margin: 0.75rem 0 0; font-size: 0.78rem; color: var(--muted); }
   .k { display: inline-block; width: 12px; height: 12px; border-radius: 4px; }

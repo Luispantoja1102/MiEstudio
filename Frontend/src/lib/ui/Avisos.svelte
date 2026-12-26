@@ -16,12 +16,12 @@
 
 <style>
   .avisos { position: fixed; z-index: 90; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
-  .aviso { pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px 6px 12px; border-radius: 14px; background: #10211a; color: #fff; font-size: 0.9rem; font-weight: 500; box-shadow: var(--shadow); animation: sube 360ms var(--ease); }
+  .aviso { pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px 6px 12px; border-radius: 14px; background: #0f1a36; color: #fff; font-size: 0.9rem; font-weight: 500; box-shadow: var(--shadow); animation: sube 360ms var(--ease); }
   @keyframes sube { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
-  .ico { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #8fd3aa; color: #10211a; }
+  .ico { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #8fd3aa; color: #0f1a36; }
   .ico :global(svg) { stroke-width: 3; }
   .ico.danger { background: #c0392f; }
-  .ico.info { background: #9cc8f5; color: #10211a; }
+  .ico.info { background: #9cc8f5; color: #0f1a36; }
   .do { min-height: 36px; padding: 0 12px; font: inherit; font-weight: 600; color: #fff; background: rgb(255 255 255 / 0.12); border: 0; border-radius: 8px; cursor: pointer; }
   .do:hover { background: rgb(255 255 255 / 0.2); }
   .x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; color: #b3c9be; background: transparent; border: 0; border-radius: 8px; cursor: pointer; }

@@ -3,7 +3,7 @@
   import { legalLink } from '$lib/legal/legal.svelte.js';
   import Logo from '$lib/Logo.svelte';
 
-  // Acceso: a un lado el verde de la landing con sus fotos enmarcadas, al otro el formulario.
+  // Acceso: a un lado el marino de la landing con sus fotos enmarcadas, al otro el formulario.
   // title + accent forman el titular. lado: contenido bajo las fotos; sin él, dos columnas de fotos llenan el panel.
   let { title, accent = '', subtitle = '', wide = false, lado, children } = $props();
   const fotos = [['navaja', 'masaje', 'maquillaje'], ['unas', 'corte', 'facial']];
@@ -35,11 +35,11 @@
 <style>
   /* Los colores de la landing viven aquí: el panel conserva los suyos (app.css). */
   .auth {
-    --campo: #0d4f36; --tinta: #0d4f36;
-    --bg: #fff; --surface: #fff; --surface-2: #eef4f0; --text: #10211a; --muted: #51625a; --border: #d3dfd8;
-    --accent: #0d6b47; --accent-hover: #0a4f35; --accent-soft: #d9efe3; --control-border: #83988d;
+    --campo: #13234b; --tinta: #13234b;
+    --bg: #fff; --surface: #fff; --surface-2: #eef2f8; --text: #0f1a36; --muted: #555f78; --border: #d5dce9;
+    --accent: #23509c; --accent-hover: #183a75; --accent-soft: #e0f0ff; --control-border: #8490a8;
     color-scheme: light; --danger: #a52f2a; --danger-soft: #fbe9e7; --warn: #785400; --warn-soft: #fbf2da; --success: #276047; --success-soft: #eaf3ed;
-    --info: #0a4f35; --info-soft: #e4f2ea;
+    --info: #183a75; --info-soft: #e0f0ff;
     --font-body: 'Figtree Variable', system-ui, sans-serif; --font-heading: var(--font-body);
     --radius-sm: 12px;
     min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr;
@@ -48,7 +48,7 @@
   .auth :global(.btn) { min-height: 48px; font-weight: 700; }
   .auth :global(.btn.lg) { min-height: 54px; }
   .auth :global(.btn:not(.ghost)) { background: var(--tinta); border-color: var(--tinta); color: #fff; }
-  .auth :global(.btn:not(.ghost):hover) { background: #0a3a28; border-color: #0a3a28; }
+  .auth :global(.btn:not(.ghost):hover) { background: #24376b; border-color: #24376b; }
   .auth :global(.btn.ghost) { border: 2px solid var(--tinta); }
   .auth :global(input:not([type='checkbox']):not([type='radio'])), .auth :global(select) { min-height: 52px; font-size: 1rem; }
   .auth :global(.field) { font-size: 1rem; font-weight: 600; }

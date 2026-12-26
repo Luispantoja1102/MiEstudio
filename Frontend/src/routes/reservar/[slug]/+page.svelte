@@ -395,7 +395,7 @@
 <style>
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; padding: 0; margin: 0 0 1.25rem; font-size: 0.8rem; color: var(--muted); }
   .steps li { border-top: 4px solid var(--border); min-width: 0; }
-  .steps li.on { border-top-color: var(--mark); color: var(--text); }
+  .steps li.on { border-top-color: var(--accent); color: var(--text); }
   .steps li > span, .steps li > button { display: inline-flex; align-items: flex-start; gap: 5px; max-width: 100%; min-height: 44px; padding-top: 8px !important; font: inherit; color: inherit; background: transparent; border: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .steps li > button { cursor: pointer; }
   .steps li[aria-current='step'] { font-weight: 700; }
@@ -418,7 +418,7 @@
   .who legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
   .who label { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px 8px 10px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease); }
   .who label:hover { border-color: var(--control-border); }
-  .who label.on { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
+  .who label.on { background: var(--mark); border-color: var(--accent); color: var(--mark-ink); }
   .who label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .who input { position: absolute; opacity: 0; }
   .who b { font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
@@ -442,7 +442,7 @@
   .time small { font-size: 0.68rem; font-weight: 500; color: var(--muted); }
   .time:hover:not(.busy) { border-color: var(--accent); background: var(--accent-soft); }
   .time:active:not(.busy) { transform: scale(0.96); }
-  .time[aria-pressed='true'] { color: var(--mark-ink); background: var(--mark); border-color: var(--mark); }
+  .time[aria-pressed='true'] { color: var(--mark-ink); background: var(--mark); border-color: var(--accent); }
   .time[aria-pressed='true'] small { color: inherit; opacity: 0.85; }
   .time.busy { color: var(--muted); background: var(--surface-2); border-color: transparent; cursor: not-allowed; }
   .time.busy { text-decoration: none; }

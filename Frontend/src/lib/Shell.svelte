@@ -173,7 +173,7 @@
   .content { width: 100%; max-width: 1320px; margin-inline: auto; padding: 12px 16px calc(112px + env(safe-area-inset-bottom)); outline: none; }
 
   /* celular: barra flotante de vidrio, como la de la landing */
-  .bottom { position: fixed; inset: auto 10px calc(10px + env(safe-area-inset-bottom)); z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 5px; border-radius: 20px; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--border); box-shadow: 0 12px 32px -8px rgb(0 32 29 / 0.35); }
+  .bottom { position: fixed; inset: auto 10px calc(10px + env(safe-area-inset-bottom)); z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 5px; border-radius: 20px; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--border); box-shadow: 0 12px 32px -8px rgb(15 26 54 / 0.35); }
   .bottom a, .bottom button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; font: inherit; font-size: 0.72rem; font-weight: 500; color: var(--muted); background: transparent; border: 0; border-radius: 15px; text-decoration: none; cursor: pointer; transition: color var(--dur-ui) var(--ease), background-color var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease); }
   .bottom a:active, .bottom button:active { transform: scale(0.95); }
   .bottom .active { color: var(--mark-ink); background: var(--mark); font-weight: 700; }

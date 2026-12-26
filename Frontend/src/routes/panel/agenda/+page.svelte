@@ -491,7 +491,7 @@
   /* la cita se tiñe con el color de quien atiende; el estado cambia la intensidad, no el color */
   .appt, .block { position: absolute; left: 4px; right: 4px; z-index: 1; overflow: hidden; display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; font: inherit; line-height: 1.3; text-align: left; color: var(--text); border: 0; border-radius: 10px; cursor: pointer; }
   .appt { --who: var(--accent); --fondo: color-mix(in srgb, var(--who) 22%, var(--surface)); background: var(--fondo); box-shadow: 0 0 0 1.5px var(--surface); transition: box-shadow var(--dur-ui) var(--ease), filter var(--dur-ui) var(--ease); }
-  .appt:hover { z-index: 4; box-shadow: 0 0 0 1.5px var(--surface), 0 8px 20px -6px rgb(6 28 19 / 0.4); }
+  .appt:hover { z-index: 4; box-shadow: 0 0 0 1.5px var(--surface), 0 8px 20px -6px rgb(9 17 38 / 0.4); }
   .appt .t { font-size: 0.75rem; font-weight: 600; color: color-mix(in srgb, var(--who) 82%, var(--text)); }
   .appt .n { font-size: 0.875rem; font-weight: 600; letter-spacing: -0.01em; }
   .appt .n, .appt .m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

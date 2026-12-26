@@ -234,7 +234,7 @@
   .ppl { display: flex; flex-wrap: wrap; gap: 6px; }
   .ppl button { min-height: 38px; padding: 0 14px; font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease); }
   .ppl button:hover { border-color: var(--control-border); }
-  .ppl button[aria-pressed='true'], .days button[aria-pressed='true'] { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); font-weight: 600; }
+  .ppl button[aria-pressed='true'], .days button[aria-pressed='true'] { background: var(--mark); border-color: var(--accent); color: var(--mark-ink); font-weight: 600; }
 
   .days { display: flex; gap: 6px; margin: 0 -24px 16px; padding: 2px 24px; overflow-x: auto; scrollbar-width: none; }
   .days button, .other { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; width: 52px; height: 60px; padding: 0; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; cursor: pointer; transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease); }

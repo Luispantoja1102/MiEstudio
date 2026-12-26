@@ -1,32 +1,32 @@
 /* ───────── Tokens ───────── */
-/* Barbella es un solo color: verde botella a plena fuerza, blanco como reverso y un verde casi negro para el texto.
-   Regla: sobre verde lo activo y la acción se voltean a blanco; sobre blanco lo activo se llena de verde (--mark).
-   --btn: la acción principal. --accent: el verde para texto, enlaces y foco (6.5:1 sobre blanco). --ink: bloque destacado.
+/* Barbella es azul marino con celeste. El marino es el color principal: barra lateral, bloques destacados y botones sobre blanco.
+   Regla: el celeste marca lo activo (--mark) y, sobre marino, también la acción; siempre lleva texto marino encima, nunca blanco.
+   Sobre blanco el celeste no alcanza para texto ni líneas: ahí va --accent, un azul medio (7.8:1).
    Los bloques --ink usan la clase .sobre-tinta, que voltea sus botones y su foco.
    «Oscuro» es una composición aparte (más abajo). «Marfil» y «lino» solo existen para páginas públicas de negocios que los eligieron. */
 :root,
 :root[data-theme='light'] {
-  --bg: #f5f8f6;
+  --bg: #f6f8fb;
   --surface: #ffffff;
-  --surface-2: #e8efeb;
-  --text: #10211a;
-  --muted: #51625a;
-  --border: #d3dfd8;
-  --accent: #0d6b47;
-  --accent-hover: #0a4f35;
+  --surface-2: #e9edf5;
+  --text: #0f1a36;
+  --muted: #555f78;
+  --border: #d5dce9;
+  --accent: #23509c;
+  --accent-hover: #183a75;
   --accent-contrast: #ffffff;
-  --accent-soft: #d9efe3;
-  --mark: #0d4f36;
-  --mark-ink: #ffffff;
-  --btn: #0d4f36;
-  --btn-hover: #0a3a28;
+  --accent-soft: #e0f0ff;
+  --mark: #a9d6ff;
+  --mark-ink: #0f1a36;
+  --btn: #13234b;
+  --btn-hover: #24376b;
   --btn-ink: #ffffff;
-  --ink: #0d4f36;
+  --ink: #13234b;
   --ink-text: #ffffff;
-  --ink-muted: #cfe6da;
-  --ink-soft: #d9efe3;
-  --ink-rev: #ffffff;           /* lo activo dentro de un bloque --ink */
-  --ink-rev-text: #0d4f36;
+  --ink-muted: #cdd7ec;
+  --ink-soft: #cae6ff;
+  --ink-rev: #a9d6ff;           /* lo activo dentro de un bloque --ink */
+  --ink-rev-text: #0f1a36;
   --marigold: #8a6400;
   --marigold-soft: #fbf0d0;
   --clay: #a8400f;
@@ -36,21 +36,21 @@
   --warn: #7a5300;
   --warn-soft: #fcf0cc;
   /* un color por profesional (agenda, Inicio): distinguibles entre sí; siempre van acompañados del nombre */
-  --p1: #0d6b47; --p2: #a84017; --p3: #6d4bb0; --p4: #856000; --p5: #1f62a8; --p6: #a93369;
+  --p1: #1f62a8; --p2: #a84017; --p3: #6d4bb0; --p4: #856000; --p5: #0d6b47; --p6: #a93369;
   --on-who: #ffffff;
-  --side: #0d4f36;
+  --side: #13234b;
   --side-text: #ffffff;
-  --side-muted: #e3f1e9;
+  --side-muted: #cdd7ec;
   --side-hover: rgb(255 255 255 / 0.12);
-  --side-active: #ffffff;
+  --side-active: #a9d6ff;
   --side-line: rgb(255 255 255 / 0.22);
-  --side-mark: #ffffff;
-  --side-mark-ink: #0d4f36;
-  --side-active-ink: #0d4f36;
-  --logo: #0d4f36;
-  --scrim: rgb(6 28 19 / 0.5);
+  --side-mark: #a9d6ff;
+  --side-mark-ink: #0f1a36;
+  --side-active-ink: #0f1a36;
+  --logo: #13234b;
+  --scrim: rgb(9 17 38 / 0.5);
   --shadow-sm: none;
-  --shadow: 0 2px 6px rgb(10 46 32 / 0.08), 0 28px 64px -20px rgb(10 46 32 / 0.38);
+  --shadow: 0 2px 6px rgb(15 26 54 / 0.08), 0 28px 64px -20px rgb(15 26 54 / 0.38);
   color-scheme: light;
 }
 
@@ -127,29 +127,29 @@
   color-scheme: light;
 }
 
-/* Oscuro: el local de noche. Fondos casi negros; el verde botella, un paso más claro, marca lo activo y la acción principal. */
+/* Oscuro: el local de noche. Fondos marino casi negro; el celeste marca lo activo y la acción principal. */
 :root[data-theme='dark'] {
-  --bg: #0a1510;
-  --surface: #11211a;
-  --surface-2: #1a2f26;
-  --text: #e8f2ec;
-  --muted: #a0b8ac;
-  --border: #274237;
-  --accent: #8fd3aa;
-  --accent-hover: #b0e2c4;
-  --accent-contrast: #0a1510;
-  --accent-soft: #1b4030;
-  --mark: #1c7350;
-  --mark-ink: #ffffff;
-  --btn: #1c7350;
-  --btn-hover: #238560;
-  --btn-ink: #ffffff;
-  --ink: #0d4f36;
+  --bg: #0a1122;
+  --surface: #111b33;
+  --surface-2: #1a2745;
+  --text: #e8eef9;
+  --muted: #a3b1cc;
+  --border: #283859;
+  --accent: #a9d6ff;
+  --accent-hover: #cae6ff;
+  --accent-contrast: #0a1122;
+  --accent-soft: #1b3358;
+  --mark: #a9d6ff;
+  --mark-ink: #0a1122;
+  --btn: #a9d6ff;
+  --btn-hover: #cae6ff;
+  --btn-ink: #0a1122;
+  --ink: #1a2a54;
   --ink-text: #ffffff;
-  --ink-muted: #cfe6da;
-  --ink-soft: #d9efe3;
-  --ink-rev: #ffffff;
-  --ink-rev-text: #0d4f36;
+  --ink-muted: #cdd7ec;
+  --ink-soft: #cae6ff;
+  --ink-rev: #a9d6ff;
+  --ink-rev-text: #0f1a36;
   --marigold: #e8c25a;
   --marigold-soft: #352b0c;
   --clay: #ff9d76;
@@ -158,21 +158,21 @@
   --danger-soft: #431813;
   --warn: #f0c75e;
   --warn-soft: #352b0c;
-  --p1: #8fd3aa; --p2: #ff9d76; --p3: #bba4f3; --p4: #e8c25a; --p5: #80b9f3; --p6: #f391bd;
-  --on-who: #0a1510;
-  --side: #07100c;
-  --side-text: #e8f2ec;
-  --side-muted: #b3c9be;
-  --side-hover: rgb(232 242 236 / 0.07);
-  --side-active: #1c7350;
-  --side-line: #1c3128;
-  --side-mark: #1c7350;
-  --side-mark-ink: #ffffff;
-  --side-active-ink: #ffffff;
-  --logo: #8fd3aa;
-  --scrim: rgb(3 9 6 / 0.7);
+  --p1: #80b9f3; --p2: #ff9d76; --p3: #bba4f3; --p4: #e8c25a; --p5: #8fd3aa; --p6: #f391bd;
+  --on-who: #0a1122;
+  --side: #070d1b;
+  --side-text: #e8eef9;
+  --side-muted: #b4c0d8;
+  --side-hover: rgb(232 238 249 / 0.07);
+  --side-active: #a9d6ff;
+  --side-line: #1c2946;
+  --side-mark: #a9d6ff;
+  --side-mark-ink: #0a1122;
+  --side-active-ink: #0a1122;
+  --logo: #a9d6ff;
+  --scrim: rgb(3 6 14 / 0.7);
   --shadow-sm: none;
-  --shadow: 0 0 0 1px #274237, 0 28px 64px -16px rgb(0 0 0 / 0.8);
+  --shadow: 0 0 0 1px #283859, 0 28px 64px -16px rgb(0 0 0 / 0.8);
   color-scheme: dark;
 }
 
@@ -200,7 +200,7 @@
 /* los temas de páginas públicas no definen el reverso de la marca: usan su acento */
 :root:is([data-theme='ivory'], [data-theme='lino']) {
   --mark: var(--accent); --mark-ink: var(--accent-contrast); --btn: var(--accent); --btn-hover: var(--accent-hover); --btn-ink: var(--accent-contrast);
-  --ink: var(--text); --ink-text: var(--surface); --ink-muted: var(--border); --ink-rev: var(--surface); --ink-rev-text: var(--text); --on-who: #fff; --logo: var(--text); --scrim: rgb(0 0 0 / 0.5);
+  --ink: var(--text); --ink-text: var(--surface); --ink-muted: var(--border); --ink-soft: var(--border); --ink-rev: var(--surface); --ink-rev-text: var(--text); --on-who: #fff; --logo: var(--text); --scrim: rgb(0 0 0 / 0.5);
 }
 
 /* Marfil: un filete de oro champán firma la cabecera y los botones principales brillan al pasar el cursor */
@@ -428,7 +428,7 @@ textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3
 .chip { transition: background-color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease); }
 .chip:hover { border-color: var(--control-border); }
 .chip:active { transform: scale(0.96); }
-.chip[aria-pressed='true'] { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); font-weight: 600; }
+.chip[aria-pressed='true'] { background: var(--mark); border-color: var(--accent); color: var(--mark-ink); font-weight: 600; }
 
 /* ───────── Compatibilidad con lo que se agregó en main mientras se rediseñaba ─────────
    Las pantallas nuevas de main (impresora, fidelidad, finanzas, reportes de ocupación, etc.) usan estas clases y variables. */

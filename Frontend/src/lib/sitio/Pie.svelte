@@ -9,7 +9,7 @@
   ];
 </script>
 
-<footer class="pie sobre-noche">
+<footer class="pie sobre-celeste">
   <div class="dentro">
     <div class="firma">
       <Logo />

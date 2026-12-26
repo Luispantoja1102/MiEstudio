@@ -70,7 +70,7 @@
   .precio { font-variant-numeric: tabular-nums; }
   .precio b { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.035em; color: var(--tinta); }
   .planes .btn { width: 100%; padding: 0 12px; white-space: nowrap; }
-  li.fuerte { margin: 0 -32px; padding: 40px 32px; border: 0; border-radius: 16px; background: #0d4f36; color: #fff; --tinta: #fff; --tinta-suave: #cfe6da; --accion: #fff; --accion-osc: #d9efe3; --btn-tx: #0d4f36; }
+  li.fuerte { margin: 0 -32px; padding: 40px 32px; border: 0; border-radius: 16px; background: #13234b; color: #fff; --tinta: #fff; --tinta-suave: #cdd7ec; --accion: #a9d6ff; --accion-osc: #cae6ff; --btn-tx: #0f1a36; }
   li.fuerte + li { border-top: 0; }
   li.fuerte h3, li.fuerte .precio b { font-size: 2.25rem; }
   .nota { margin: 32px 0 0; max-width: 70ch; font-size: 0.9375rem; color: var(--tinta-suave); }

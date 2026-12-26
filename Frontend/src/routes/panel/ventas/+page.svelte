@@ -827,13 +827,13 @@
   .cita small { color: var(--muted); font-size: 0.875rem; }
   .cita b { font-weight: 600; }
   .cita:hover:not(.on) .hora { color: var(--accent); }
-  .cita.on { padding-left: 14px; background: var(--mark); border-color: var(--mark); border-radius: 12px; color: var(--mark-ink); }
+  .cita.on { padding-left: 14px; background: var(--mark); border-color: var(--accent); border-radius: 12px; color: var(--mark-ink); }
   .cita.on :is(small, em) { color: inherit; }
 
   .temas { display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
   .temas button { flex: none; min-height: 48px; padding: 0; font: inherit; font-size: 1.0625rem; font-weight: 600; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; transition: color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease); }
   .temas button:hover { color: var(--text); }
-  .temas button[aria-pressed='true'] { color: var(--text); border-color: var(--mark); }
+  .temas button[aria-pressed='true'] { color: var(--text); border-color: var(--accent); }
   .temas button:focus-visible { outline-offset: -3px; }
   .cats { margin: 16px 0 4px; }
   .temas ~ .nota, .vacio { padding: 20px 0; }

@@ -36,26 +36,26 @@
   .jornada { --ease: cubic-bezier(0.32, 0.72, 0, 1); font-size: 1rem; line-height: 1.6; letter-spacing: normal; -webkit-font-smoothing: antialiased; }
   .jornada :global(*) { box-sizing: border-box; }
 
-  .saltar { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 10px 16px; border-radius: 8px; background: #fff; color: #0d4f36; font-weight: 600; }
+  .saltar { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 10px 16px; border-radius: 8px; background: #fff; color: #13234b; font-weight: 600; }
   .saltar:focus { top: 12px; }
 
   .jornada :global(.word) { font-family: 'Figtree Variable', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.03em; }
 
-  /* Un solo color: verde botella a plena fuerza («campo») con blanco encima. Cada sección se para sobre uno de tres fondos:
-     el campo (por omisión), .sobre-blanco y .sobre-noche. El rótulo (Style Script) solo aparece al inicio y al cierre. */
+  /* Azul marino («campo») con blanco encima y celeste para lo activo y la acción. Cada sección se para sobre uno de tres fondos:
+     el campo (por omisión), .sobre-blanco y .sobre-celeste. El rótulo (Style Script) solo aparece al inicio y al cierre. */
   .despues {
-    --campo: #0d4f36;
+    --campo: #13234b;
     --tinta: #ffffff;            /* texto y líneas */
-    --tinta-suave: #cfe6da;
+    --tinta-suave: #cdd7ec;
     --ink-rgb: 255 255 255;
     --letra: #ffffff;
-    --activo: #ffffff;           /* lo activo se voltea */
-    --activo-tx: #0d4f36;
+    --activo: #a9d6ff;           /* lo activo, en celeste */
+    --activo-tx: #0f1a36;
     --carta: #ffffff;
     --linea: rgb(255 255 255 / 0.28);
-    --accion: #ffffff;           /* acción principal */
-    --accion-osc: #d9efe3;
-    --btn-tx: #0d4f36;
+    --accion: #a9d6ff;           /* acción principal */
+    --accion-osc: #cae6ff;
+    --btn-tx: #0f1a36;
     --reves: var(--campo);       /* texto sobre un relleno de --tinta */
     --display: 'Figtree Variable', system-ui, sans-serif;
     --texto: 'Figtree Variable', system-ui, sans-serif;
@@ -67,11 +67,11 @@
     color-scheme: light;
     overflow-x: clip;            /* clip no rompe sticky ni view() */
   }
-  .despues :global(.sobre-blanco) { --tinta: #10211a; --tinta-suave: #51625a; --ink-rgb: 16 33 26; --activo: #0d4f36; --activo-tx: #fff; --linea: #d3dfd8; --accion: #0d4f36; --accion-osc: #0a3a28; --btn-tx: #fff; --reves: #fff; background: var(--carta); color: var(--tinta); }
-  .despues :global(.sobre-noche) { --tinta-suave: #b3c9be; --linea: rgb(255 255 255 / 0.2); --activo: #a9dcbf; --reves: #071c13; background: #071c13; color: var(--tinta); }
-  /* oscuro: el campo se apaga y las secciones blancas pasan a verde casi negro */
-  :global(:root[data-theme='dark']) .despues { --campo: #0a3d2a; --carta: #11211a; color-scheme: dark; }
-  :global(:root[data-theme='dark']) .despues :global(.sobre-blanco) { --tinta: #e8f2ec; --tinta-suave: #a0b8ac; --ink-rgb: 232 242 236; --activo: #1c7350; --linea: #274237; --accion: #1c7350; --accion-osc: #238560; --reves: #11211a; }
+  .despues :global(.sobre-blanco) { --tinta: #0f1a36; --tinta-suave: #555f78; --ink-rgb: 15 26 54; --activo: #13234b; --activo-tx: #fff; --linea: #d5dce9; --accion: #13234b; --accion-osc: #24376b; --btn-tx: #fff; --reves: #fff; background: var(--carta); color: var(--tinta); }
+  .despues :global(.sobre-celeste) { --tinta: #0f1a36; --tinta-suave: #33466b; --ink-rgb: 15 26 54; --linea: rgb(15 26 54 / 0.25); --activo: #0f1a36; --activo-tx: #fff; --accion: #13234b; --accion-osc: #24376b; --btn-tx: #fff; --reves: #a9d6ff; --logo: #13234b; background: #a9d6ff; color: var(--tinta); }
+  /* oscuro: el campo se apaga y las secciones blancas pasan a marino casi negro; el celeste se queda */
+  :global(:root[data-theme='dark']) .despues { --campo: #0f1c3d; --carta: #0a1122; color-scheme: dark; }
+  :global(:root[data-theme='dark']) .despues :global(.sobre-blanco) { --tinta: #e8eef9; --tinta-suave: #a3b1cc; --ink-rgb: 232 238 249; --activo: #a9d6ff; --activo-tx: #0f1a36; --linea: #283859; --accion: #a9d6ff; --accion-osc: #cae6ff; --btn-tx: #0f1a36; --reves: #0a1122; }
   .despues :global(:is(h2, h3):not(.letra)) { font-family: var(--display); }
   .despues :global(.envoltura) { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
   .despues :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
