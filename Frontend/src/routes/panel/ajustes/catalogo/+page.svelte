@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { api } from '$lib/api.js';
+  import { avisar } from '$lib/avisos.svelte.js';
   import InlineNotice from '$lib/ui/InlineNotice.svelte';
   import LoadingState from '$lib/ui/LoadingState.svelte';
   import PageHeader from '$lib/ui/PageHeader.svelte';
@@ -12,7 +13,6 @@
   let loading = $state(true);
   let busy = $state(false);
   let error = $state('');
-  let saved = $state(false);
   let copied = $state(false);
 
   onMount(async () => {
@@ -29,11 +29,10 @@
   async function save(e) {
     e.preventDefault();
     error = '';
-    saved = false;
     busy = true;
     try {
       await api('/api/catalog', { method: 'PUT', body: form });
-      saved = true;
+      avisar('Cambios guardados');
     } catch (err) {
       error = err.message;
     } finally {
@@ -62,18 +61,18 @@
     <Surface>
       <form onsubmit={save}>
         <label class="switch">
-          <input type="checkbox" bind:checked={form.enabled} />
+          <input type="checkbox" role="switch" bind:checked={form.enabled} />
           <span><b>{form.enabled ? 'Encendida' : 'Apagada'}</b><small>{form.enabled ? 'Cualquiera con el enlace puede verla.' : 'Mientras esté apagada, el enlace responde «no disponible».'}</small></span>
         </label>
 
         <label class="switch">
-          <input type="checkbox" bind:checked={form.show_products} />
+          <input type="checkbox" role="switch" bind:checked={form.show_products} />
           <span><b>Mostrar productos</b><small>Solo salen los que marques «Mostrar en el catálogo público» en Inventario. Se ve el precio, la foto y si hay o está agotado; nunca el costo ni las existencias.</small></span>
         </label>
         <p class="meta">Ahora hay <b>{info.visible_products}</b> {info.visible_products === 1 ? 'producto visible' : 'productos visibles'}. <a href="/panel/inventario">Elegir en Inventario</a></p>
 
         <label class="switch">
-          <input type="checkbox" bind:checked={form.show_team} />
+          <input type="checkbox" role="switch" bind:checked={form.show_team} />
           <span><b>Mostrar al equipo y sus trabajos</b><small>Cada persona sube hasta 5 fotos de su trabajo en Ajustes → Mis trabajos (o el administrador, desde Equipo). Solo salen quienes ya tienen fotos, con un botón para agendar con ellos.</small></span>
         </label>
         <p class="meta">Ahora hay <b>{info.team_visible}</b> {info.team_visible === 1 ? 'persona con fotos' : 'personas con fotos'}. <a href="/panel/equipo">Ir a Equipo</a></p>
@@ -87,7 +86,6 @@
           <InlineNotice tone="info">Tu reserva en línea está apagada, así que la página saldrá sin el botón «Agendar cita». <a href="/panel/ajustes?s=reserva">Encenderla</a></InlineNotice>
         {/if}
         {#if error}<InlineNotice tone="danger" message={error} />{/if}
-        {#if saved}<InlineNotice tone="success" message="Guardado." />{/if}
         <div class="form-actions"><button class="btn" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button></div>
       </form>
     </Surface>
@@ -107,7 +105,6 @@
   .stack { display: grid; gap: 16px; max-width: 680px; }
   form { display: grid; gap: 1rem; }
   .switch { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; min-height: 44px; }
-  .switch input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
   .switch span { display: grid; gap: 2px; }
   .switch small, .meta, .hint { color: var(--muted); }
   .meta { margin: 0; font-size: 0.9rem; }

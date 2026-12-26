@@ -63,7 +63,7 @@
     </ol>
     {#if local}<p class="meta">Estás en un servidor local: Google Calendar solo puede leer la dirección cuando Barbella está publicado en internet.</p>{/if}
     <label class="check">
-      <input type="checkbox" checked={feed.show_names} disabled={busy} onchange={(e) => send('enable', e.currentTarget.checked)} />
+      <input type="checkbox" role="switch" checked={feed.show_names} disabled={busy} onchange={(e) => send('enable', e.currentTarget.checked)} />
       Mostrar el nombre y teléfono de mis clientes en los eventos
     </label>
     <p class="meta">Apagado, cada evento dice solo «Cita · servicio». Prende esta opción solo si tu calendario es privado: la dirección la puede leer cualquiera que la tenga.</p>

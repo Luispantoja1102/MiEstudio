@@ -120,7 +120,7 @@
         </label>
       {/if}
       <label class="check">
-        <input type="checkbox" checked={printer.drawer} onchange={(e) => savePrinterSettings({ drawer: e.currentTarget.checked })} />
+        <input type="checkbox" role="switch" checked={printer.drawer} onchange={(e) => savePrinterSettings({ drawer: e.currentTarget.checked })} />
         Abrir el cajón de dinero al cobrar en efectivo
       </label>
       <div class="form-actions">

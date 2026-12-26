@@ -335,7 +335,6 @@
   .back:hover { color: var(--accent); }
   .gap { margin-bottom: 16px; }
   .tabs { margin-bottom: 24px; }
-  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; }
   .stack { display: grid; gap: 24px; }
 
   .facts { margin: 0; display: grid; gap: 20px 24px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }

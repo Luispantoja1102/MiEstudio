@@ -57,7 +57,7 @@
     <div class="week">
       {#each order as d (d)}
         <div class="day" class:rest={!days[d].on}>
-          <label class="check day-name"><input type="checkbox" checked={days[d].on} onchange={() => toggle(d)} />{WEEKDAYS[d]}</label>
+          <label class="check day-name"><input type="checkbox" role="switch" checked={days[d].on} onchange={() => toggle(d)} />{WEEKDAYS[d]}</label>
           <div class="blocks">
             {#if !days[d].on}
               <span class="meta">No trabaja</span>

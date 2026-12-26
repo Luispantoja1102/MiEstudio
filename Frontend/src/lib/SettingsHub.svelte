@@ -103,7 +103,7 @@
   .index h1 { font-size: 1.75rem; margin: 0; }
   .ih p { color: var(--muted); margin: 0.4rem 0 0; font-size: 0.9rem; }
   .groups { display: grid; gap: 20px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .gt { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 4px 12px 6px; }
+  .gt { font-size: 0.875rem; font-weight: 600; color: var(--muted); margin: 4px 12px 6px; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
   .row:hover { background: var(--surface-2); }

@@ -49,7 +49,7 @@
     {#if noHours}
       <InlineNotice tone="warning">Aún no hay horarios cargados. Define el horario de cada persona en <a href="/panel/equipo">Equipo</a> para calcular la ocupación.</InlineNotice>
     {:else}
-      <div class="kpis">
+      <div class="metrics">
         <MetricCard label="Ocupación" value={pctText(r.occupancy_pct)} hint={`${hours(r.booked_min)} agendadas de ${hours(r.available_min)} disponibles`} />
         <MetricCard label="Citas" value={r.appointments} hint={`agendadas y terminadas`} />
         <MetricCard label="No llegaron" value={r.no_shows} hint={r.no_show_pct == null ? 'Sin citas' : `${pctText(r.no_show_pct)} de las citas`} />

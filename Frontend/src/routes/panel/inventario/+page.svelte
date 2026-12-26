@@ -4,7 +4,7 @@
   import PhotoCrop from '$lib/PhotoCrop.svelte';
   import ProductThumb from '$lib/ProductThumb.svelte';
   import { api } from '$lib/api.js';
-  import { formatDate, money, toCents, toPesos } from '$lib/format.js';
+  import { formatDate, money, plural, toCents, toPesos } from '$lib/format.js';
   import { planLimit, session } from '$lib/session.svelte.js';
   import PageHeader from '$lib/ui/PageHeader.svelte';
   import Surface from '$lib/ui/Surface.svelte';
@@ -213,8 +213,7 @@
     { key: 'name', label: 'Producto' },
     { key: 'price', label: 'Precio', numeric: true },
     { key: 'stock', label: 'Existencia' },
-    { key: 'status', label: 'Estado' },
-    ...(admin ? [{ key: 'value', label: 'Valor', numeric: true }, { key: 'actions', label: 'Acciones' }] : [])
+    ...(admin ? [{ key: 'value', label: 'Valor', numeric: true }, { key: 'actions', label: '' }] : [])
   ]);
   const filters = $derived([
     { value: 'all', label: 'Todos' },
@@ -242,7 +241,7 @@
     </EmptyState>
   </Surface>
 {:else}
-  <div class="kpis" role="group" aria-label="Resumen del inventario">
+  <div class="metrics" role="group" aria-label="Resumen del inventario">
     <MetricCard label="Productos" value={live.length} hint="{counts.withStock} con existencia" />
     <MetricCard label="Agotados" value={counts.out} hint="sin existencia" />
     <MetricCard label="Poco stock" value={counts.low} hint="en o bajo su mínimo" />
@@ -276,24 +275,26 @@
             {money(row.price_cents)}
             {#if row.cost_cents !== undefined}<small class="code">costo {money(row.cost_cents)}</small>{/if}
           {:else if column.key === 'stock'}
-            <span class="lvl" title={`Existencia ${row.stock} · mínimo ${row.min_stock}`}>
-              <span class="num"><b class="qty" class:out={row.state === 'out'} class:low={row.state === 'low'}>{row.stock}</b><small>{row.min_stock ? `mín. ${row.min_stock}` : 'sin mínimo'}</small></span>
-              <span class="meter" class:out={row.state === 'out'} class:low={row.state === 'low'} aria-hidden="true">
-                <i style:width="{row.fill}%"></i>
-                {#if row.min_stock}<em style:left="{row.minPos}%"></em>{/if}
-              </span>
+            <span class="lvl">
+              <span class="num"><b class="qty" class:out={row.state === 'out'} class:low={row.state === 'low'}>{row.stock}</b>{#if row.min_stock}<small>mín. {row.min_stock}</small>{/if}{#if row.state !== 'ok'}<StatusBadge label={STATE[row.state][0]} tone={STATE[row.state][1]} />{/if}</span>
+              {#if row.min_stock}
+                <span class="meter" class:out={row.state === 'out'} class:low={row.state === 'low'} aria-hidden="true"><i style:width="{row.fill}%"></i><em style:left="{row.minPos}%"></em></span>
+              {/if}
             </span>
-          {:else if column.key === 'status'}
-            <StatusBadge label={STATE[row.state][0]} tone={STATE[row.state][1]} />
           {:else if column.key === 'value'}
             {row.cost_cents ? money(row.value) : '—'}
           {:else}
             <span class="acts">
-              <button class="lnk" aria-label={`Ajustar existencia de ${row.name}`} onclick={() => openStock(row)}>Existencia</button>
-              <button class="lnk" aria-label={`Editar ${row.name}`} onclick={() => startEdit(row)}>Editar</button>
-              <button class="lnk quiet" onclick={() => toggle(row)}>{row.active ? 'Desactivar' : 'Activar'}</button>
+              <button class="btn ghost sm" aria-label={`Ajustar existencia de ${row.name}`} onclick={() => openStock(row)}>Existencia</button>
+              <button class="btn ghost sm" aria-label={`Editar ${row.name}`} onclick={() => startEdit(row)}>Editar</button>
             </span>
           {/if}
+        {/snippet}
+        {#snippet movil({ row })}
+          <div class="renglon">
+            <button class="renglon withthumb" disabled={!admin} onclick={() => startEdit(row)}><ProductThumb name={row.name} photoId={row.photo_id} /><span><b>{row.name}</b><small>{money(row.price_cents)}{row.state === 'ok' ? '' : ` · ${STATE[row.state][0]}`}</small></span></button>
+            {#if admin}<button class="btn ghost sm" aria-label={`Ajustar existencia de ${row.name}: hay ${row.stock}`} onclick={() => openStock(row)}>{plural(row.stock, 'pieza', 'piezas')}</button>{:else}<span class="der">{row.stock}</span>{/if}
+          </div>
         {/snippet}
       </DataTable>
       {#if shown.length > limit}
@@ -328,11 +329,15 @@
       <label class="field">Existencia mínima <input type="number" min="0" step="1" bind:value={form.min} /><span class="hint">Avisa «poco stock» cuando llegue a esta cantidad. 0 = sin aviso.</span></label>
       <label class="field">Código de barras <input bind:value={form.barcode} maxlength="64" autocomplete="off" placeholder="Opcional" /><span class="hint">Con un lector, escanéalo en Cobrar para agregarlo al ticket.</span></label>
       {#if planLimit('catalog') !== false}
-        <label class="check"><input type="checkbox" bind:checked={form.public} /> Mostrar en el catálogo público<span class="hint">Sale con su foto y precio en tu página pública, si la tienes encendida en Ajustes.</span></label>
+        <label class="check"><input type="checkbox" role="switch" bind:checked={form.public} /> <span>Mostrar en el catálogo público<span class="hint">Sale con su foto y precio en tu página pública, si la tienes encendida en Ajustes.</span></span></label>
       {/if}
     </div>
     {#if editing !== null}<p class="hint">Para cambiar la existencia usa «Existencia» en la lista.</p>{/if}
     <div class="actions">
+      {#if editing !== null}
+        {@const cur = products.find((p) => p.id === editing)}
+        {#if cur}<button type="button" class="btn ghost left" onclick={() => (toggle(cur), (formOpen = false))}>{cur.active ? 'Desactivar' : 'Activar'}</button>{/if}
+      {/if}
       <button type="button" class="btn ghost" onclick={() => (formOpen = false)}>Cancelar</button>
       <button class="btn" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
     </div>
@@ -379,7 +384,8 @@
 <style>
   .notice { margin-bottom: 16px; }
   .name { display: inline-block; min-width: 150px; font-weight: 600; }
-  .withthumb { display: flex; align-items: center; gap: 12px; }
+  .actions .left { margin-right: auto; }
+  .withthumb.withthumb { display: flex; align-items: center; gap: 12px; }
   .photo { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
   .photo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
   .photo-acts .hint { flex-basis: 100%; margin: 0; }
@@ -405,9 +411,7 @@
   .acts { display: inline-flex; flex-wrap: nowrap; gap: 0 4px; justify-content: flex-end; }
   @media (max-width: 1100px) and (min-width: 641px) { .acts { flex-direction: column; align-items: flex-end; gap: 0; } }
   @media (max-width: 640px) { .lvl { min-width: 0; width: 55%; } .name { min-width: 0; } .acts { justify-content: flex-start; flex-wrap: wrap; } }
-  .lnk { min-height: 44px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--accent); cursor: pointer; border-radius: var(--radius-xs); white-space: nowrap; }
-  .lnk:hover { background: var(--accent-soft); }
-  .lnk.quiet { color: var(--muted); }
+  .check .hint { display: block; }
   .hint { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
   .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   .now { margin: 0 0 12px; color: var(--muted); }
@@ -423,5 +427,4 @@
   .delta.plus { color: var(--success); }
   .delta.minus { color: var(--danger); }
   .hist .none { display: block; color: var(--muted); }
-  @media (max-width: 640px) { .kpis :global(.value) { font-size: 1.4rem; white-space: nowrap; } }
 </style>

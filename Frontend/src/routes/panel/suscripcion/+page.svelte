@@ -209,7 +209,7 @@
     </div>
   </Surface>
 
-  <div class="usage">
+  <div class="metrics usage">
     <MetricCard label="Personas en agenda" value="{b.usage.staff} / {lim(b.plan.max_staff)}" hint={b.plan.max_staff !== null && b.usage.staff > b.plan.max_staff ? 'Superas el límite de tu plan' : ''} />
     <MetricCard label="Sucursales" value="{b.usage.branches} / {b.plan.max_branches}" hint={b.usage.branches > b.plan.max_branches ? 'Superas el límite de tu plan' : ''} />
     <MetricCard label="Clientes" value={b.usage.clients} />
@@ -310,7 +310,7 @@
   .when { display: grid; gap: 4px; }
   .when strong { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums lining-nums; }
   .lbl { color: var(--muted); font-size: 0.9rem; }
-  .usage { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 16px; }
+  .usage { margin-top: 16px; }
   .sec { font-size: 1.25rem; margin: 2.25rem 0 1rem; }
   .fl { font-weight: 500; }
   .price { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }

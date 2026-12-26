@@ -112,6 +112,12 @@
     <EmptyState title="No hay ventas en ese periodo" description="Cambia las fechas, la sucursal o la búsqueda." />
   {:else}
     <DataTable caption="Ventas del periodo" {columns} {rows}>
+      {#snippet movil({ row })}
+        <button class="renglon" onclick={() => show(row)} aria-label="Ver venta #{row.folio}">
+          <span><b>{row.client_name || 'Mostrador'}</b><small>#{row.folio} · {formatDate(row.created_at)}</small></span>
+          <span class="der"><span class:off={row.status === 'void'}>{money(row.total_cents)}</span><small>{row.status === 'void' ? 'Cancelada' : row.methods.map((m) => METHODS[m]).join(', ')}</small></span>
+        </button>
+      {/snippet}
       {#snippet cell({ row, column })}
         {#if column.key === 'folio'}
           <button class="folio" onclick={() => show(row)} aria-label="Ver venta #{row.folio}">#{row.folio}</button>

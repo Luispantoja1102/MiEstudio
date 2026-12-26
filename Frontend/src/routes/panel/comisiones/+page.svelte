@@ -135,6 +135,12 @@
     <EmptyState title="No hay comisiones en este periodo" description="Prueba con otro rango de fechas." />
   {:else}
     <DataTable caption="Comisiones por persona" columns={STAFF_COLS} rows={report.staff} rowKey="staff_id">
+      {#snippet movil({ row })}
+        <button class="renglon" disabled={!isAdmin} aria-pressed={selected === row.staff_id} onclick={() => pick(row.staff_id)}>
+          <span><b class:sel={selected === row.staff_id}>{row.name}</b><small>{plural(row.items, 'partida', 'partidas')} · vendió {money(row.revenue_cents)}</small></span>
+          <span class="der">{money(row.commission_cents)}<small>+ {money(row.tip_cents)} de propinas</small></span>
+        </button>
+      {/snippet}
       {#snippet cell({ row, column })}
         {#if column.key === 'name'}
           {#if isAdmin}
@@ -152,6 +158,9 @@
   <div class="gap">
     <Surface title="Detalle" description={`${plural(report.lines.length, 'partida', 'partidas')} del periodo`} padding="flush">
       <DataTable caption="Detalle de partidas con comisión" columns={LINE_COLS} rows={report.lines} rowKey={(l) => l.folio + '|' + l.item + '|' + l.created_at + '|' + l.base_cents}>
+        {#snippet movil({ row })}
+          <div class="renglon"><span><b>{row.qty} × {row.item}</b><small>#{row.folio} · {formatDate(row.created_at)}</small></span><span class="der">{money(row.commission_cents)}<small>{row.pct} % de {money(row.base_cents)}</small></span></div>
+        {/snippet}
         {#snippet cell({ row, column })}
           {#if column.key === 'folio'}#{row.folio}
           {:else if column.key === 'item'}{row.qty} × {row.item}
@@ -208,9 +217,8 @@
 {/if}
 
 <style>
-  .metrics { display: grid; gap: 16px; grid-template-columns: 1fr; margin-bottom: 16px; }
-  @media (min-width: 560px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
   .gap { margin-top: 16px; }
+  b.sel { color: var(--accent); }
   .sep { margin: 40px 0 16px; font-size: 1.35rem; }
   .pick { min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; }
   .pick:hover, .pick.sel { color: var(--accent); text-decoration-color: currentColor; }

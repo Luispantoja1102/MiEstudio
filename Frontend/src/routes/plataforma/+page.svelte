@@ -147,7 +147,7 @@
 <style>
   .stack { display: grid; gap: 32px; }
   .hello { margin: 0; color: var(--muted); }
-  .group { margin: 0 0 12px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .group { margin: 0 0 12px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
   .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
   @media (min-width: 760px) { .grid { gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); } .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .cols { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }

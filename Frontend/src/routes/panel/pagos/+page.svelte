@@ -37,7 +37,7 @@
     const back = new URLSearchParams(location.search);
     if (back.get('mp') === 'ok') notice = 'Cuenta de Mercado Pago conectada.';
     if (back.get('mp') === 'error') error = REASONS[back.get('reason')] ?? REASONS.unknown;
-    if (back.has('mp')) history.replaceState(null, '', location.pathname);
+    if (back.has('mp')) history.replaceState(null, '', '?s=pagos');
     try {
       await loadBranches();
       await load();

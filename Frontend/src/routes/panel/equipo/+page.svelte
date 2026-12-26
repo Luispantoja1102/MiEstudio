@@ -1,10 +1,12 @@
 <script>
-  import { confirmar } from '$lib/avisos.svelte.js';
+  import { avisar, confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import HoursEditor from '$lib/HoursEditor.svelte';
   import WorkPhotos from '$lib/WorkPhotos.svelte';
+  import Avatar from '$lib/Avatar.svelte';
   import Modal from '$lib/Modal.svelte';
+  import Icon from '$lib/Icon.svelte';
   import PageHeader from '$lib/ui/PageHeader.svelte';
   import Surface from '$lib/ui/Surface.svelte';
   import StatusBadge from '$lib/ui/StatusBadge.svelte';
@@ -53,6 +55,7 @@
       form = blank();
       showForm = false;
       await load();
+      avisar('Persona agregada');
     } catch (err) {
       error = err.message;
     } finally {
@@ -65,6 +68,7 @@
     try {
       await api(`/api/team/${member.id}`, { method: 'PATCH', body: changes });
       await load();
+      avisar('Cambios guardados');
     } catch (err) {
       error = err.message;
       await load();
@@ -105,13 +109,11 @@
         <li class:off={!m.active}>
           <div class="row" class:nopos={!pos}>
             <div class="who">
-              <span class="name">{m.name}</span>
-              <span class="mail">{m.username} · {m.email}</span>
-              <span class="tags">
-                {#if me}<StatusBadge label="Tú" tone="accent" />{/if}
-                <StatusBadge label={m.active ? 'Activo' : 'Inactivo'} tone={m.active ? 'success' : 'neutral'} />
-                {#if m.two_factor}<StatusBadge label="2 pasos" tone="info" />{/if}
-              </span>
+              <Avatar name={m.name} size="3rem" />
+              <div>
+                <span class="name">{m.name}{#if me}<StatusBadge label="Tú" tone="accent" />{/if}{#if !m.active}<StatusBadge label="Inactivo" tone="neutral" />{/if}{#if m.two_factor}<StatusBadge label="2 pasos" tone="info" />{/if}</span>
+                <span class="mail">{m.email}</span>
+              </div>
             </div>
 
             <div class="field-sm">
@@ -129,26 +131,18 @@
               </div>
             {/if}
 
-            <label class="check agenda"><input type="checkbox" checked={m.bookable} disabled={!m.bookable && staffFull} onchange={(e) => patch(m, { bookable: e.currentTarget.checked })} />En agenda</label>
+            <label class="check agenda"><input type="checkbox" role="switch" checked={m.bookable} disabled={!m.bookable && staffFull} onchange={(e) => patch(m, { bookable: e.currentTarget.checked })} />Atiende citas</label>
 
-            <div class="acts">
-              {#if m.bookable && m.active}
-                <button class="btn ghost sm" aria-expanded={hoursFor === m.id} onclick={() => (hoursFor = hoursFor === m.id ? null : m.id)}>
-                  {hoursFor === m.id ? 'Cerrar horario' : 'Horario'}
-                </button>
-              {/if}
-              {#if m.bookable && m.active && planLimit('catalog') !== false}
-                <button class="btn ghost sm" aria-expanded={worksFor === m.id} onclick={() => (worksFor = worksFor === m.id ? null : m.id)}>
-                  {worksFor === m.id ? 'Cerrar trabajos' : 'Trabajos'}
-                </button>
-              {/if}
-              {#if m.two_factor && !me}
-                <button class="btn ghost sm" onclick={() => resetTwoFactor(m)}>Quitar 2 pasos</button>
-              {/if}
-              {#if !me && (m.active || !m.bookable || !staffFull)}
-                <button class="btn ghost sm" onclick={() => patch(m, { active: !m.active })}>{m.active ? 'Desactivar' : 'Reactivar'}</button>
-              {/if}
-            </div>
+          </div>
+          <div class="acts">
+            {#if m.bookable && m.active}
+              <button class="btn ghost sm" aria-expanded={hoursFor === m.id} onclick={() => ((worksFor = null), (hoursFor = hoursFor === m.id ? null : m.id))}><Icon name="clock" size={16} />Horario</button>
+            {/if}
+            {#if m.bookable && m.active && planLimit('catalog') !== false}
+              <button class="btn ghost sm" aria-expanded={worksFor === m.id} onclick={() => ((hoursFor = null), (worksFor = worksFor === m.id ? null : m.id))}><Icon name="camera" size={16} />Trabajos</button>
+            {/if}
+            {#if m.two_factor && !me}<button class="btn quiet sm" onclick={() => resetTwoFactor(m)}>Quitar 2 pasos</button>{/if}
+            {#if !me && (m.active || !m.bookable || !staffFull)}<button class="btn quiet sm" onclick={() => patch(m, { active: !m.active })}>{m.active ? 'Desactivar' : 'Reactivar'}</button>{/if}
           </div>
           {#if hoursFor === m.id}<HoursEditor member={m} {branches} />{/if}
           {#if worksFor === m.id}<div class="worksbox"><p class="hint">Fotos de trabajos de {m.name}. Salen en la página pública si la encendiste con «Mostrar al equipo y sus trabajos».</p><WorkPhotos userId={m.id} /></div>{/if}
@@ -200,31 +194,26 @@
   .worksbox .hint { margin: 0 0 10px; color: var(--muted); font-size: 0.88rem; }
   .notice { margin-bottom: 16px; }
   .team { list-style: none; margin: 0; padding: 0; }
-  li { container-type: inline-size; border-bottom: 1px solid var(--border); padding: 16px 20px; }
+  li { container-type: inline-size; padding: 20px 24px; border-bottom: 1px solid var(--border); }
   li:last-child { border-bottom: 0; }
-  li.off .name, li.off .mail { color: var(--muted); }
-  .row { display: grid; grid-template-columns: minmax(0, 1.4fr) 170px 120px auto; gap: 12px 20px; align-items: end; }
-  .who { display: grid; gap: 2px; min-width: 0; align-self: center; }
-  .name { font-weight: 600; overflow-wrap: anywhere; }
+  li.off .who { opacity: 0.6; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 180px 110px auto; gap: 12px 20px; align-items: end; }
+  .row.nopos { grid-template-columns: minmax(0, 1fr) 180px auto; }
+  .who { display: flex; align-items: center; gap: 14px; min-width: 0; align-self: center; }
+  .who > div { display: grid; min-width: 0; }
+  .name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.015em; }
   .mail { color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .field-sm { display: grid; gap: 4px; }
-  .field-sm label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-  .field-sm select, .field-sm input { margin: 0; min-height: 44px; width: 100%; }
-  .agenda { align-self: end; }
+  .field-sm label { font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
+  .field-sm select, .field-sm input { margin: 0; width: 100%; }
+  .agenda { white-space: nowrap; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0 62px; }
   .plan { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
-  .acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
-  .row.nopos { grid-template-columns: minmax(0, 1.4fr) 170px auto; }
-  @container (min-width: 900px) {
-    .row { grid-template-columns: minmax(0, 1fr) 170px 110px 120px 340px; }
-    .row.nopos { grid-template-columns: minmax(0, 1fr) 170px 120px 340px; }
-    .acts { grid-column: auto; justify-content: flex-end; }
-  }
-  @container (max-width: 560px) {
-    .row { grid-template-columns: 1fr 1fr; }
+  @container (max-width: 760px) {
+    .row, .row.nopos { grid-template-columns: 1fr 1fr; }
     .who, .agenda { grid-column: 1 / -1; }
-    .acts .btn { flex: 1 1 auto; }
+    .acts { margin-left: 0; }
   }
-  @media (max-width: 640px) { li { padding: 16px; } }
+  @media (max-width: 640px) { li { padding: 20px 16px; } }
   .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 </style>

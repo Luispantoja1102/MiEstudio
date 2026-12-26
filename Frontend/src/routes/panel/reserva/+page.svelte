@@ -97,7 +97,7 @@
 {:else}
   <form onsubmit={save}>
     <FormSection title="Enlace y disponibilidad" description="Quién puede reservar, con cuánta anticipación y qué ve.">
-      <label class="check"><input type="checkbox" bind:checked={s.enabled} /> <b>Aceptar reservas en línea</b></label>
+      <label class="check"><input type="checkbox" role="switch" bind:checked={s.enabled} /> <b>Aceptar reservas en línea</b></label>
 
       <div class="linkbox">
         <input readonly value={link} aria-label="Enlace público" onfocus={(e) => e.currentTarget.select()} />
@@ -125,7 +125,7 @@
         </label>
       </div>
 
-      <label class="check"><input type="checkbox" bind:checked={s.show_prices} /> Mostrar precios en la página</label>
+      <label class="check"><input type="checkbox" role="switch" bind:checked={s.show_prices} /> Mostrar precios en la página</label>
 
       <label class="field top">Correo para solicitudes de privacidad (opcional)
         <input type="email" bind:value={s.privacy_email} maxlength="200" placeholder="privacidad@tunegocio.mx" />
@@ -170,7 +170,7 @@
     </FormSection>
 
     <FormSection title="Transferencia y datos bancarios" description="Para cobrar el anticipo por SPEI sin Mercado Pago.">
-      <label class="check"><input type="checkbox" bind:checked={s.transfer_enabled} disabled={!canTransfer} /> Aceptar anticipo por transferencia</label>
+      <label class="check"><input type="checkbox" role="switch" bind:checked={s.transfer_enabled} disabled={!canTransfer} /> Aceptar anticipo por transferencia</label>
       {#if s.transfer_enabled}
         <p class="hint">Estos datos los ve quien reserva. Cuando suba su comprobante recibirás un aviso en la campana y tú confirmas la cita.</p>
         <div class="form-grid">
@@ -212,7 +212,7 @@
       </label>
 
       <label class="check wa">
-        <input type="checkbox" bind:checked={s.whatsapp_reminders} disabled={!meta.whatsapp_available || !+s.reminder_hours} />
+        <input type="checkbox" role="switch" bind:checked={s.whatsapp_reminders} disabled={!meta.whatsapp_available || !+s.reminder_hours} />
         <span>
           También recordar por WhatsApp
           <span class="hint block">
@@ -238,7 +238,7 @@
         {#each services as x (x.id)}
           <label class="item-row">
             <span class="grow"><span class="title">{x.name}</span><span class="meta">{x.duration_min} min · {money(x.price_cents)}</span></span>
-            <input type="checkbox" checked={x.online_bookable} onchange={() => toggleService(x)} aria-label="Ofrecer {x.name} en línea" />
+            <input type="checkbox" role="switch" checked={x.online_bookable} onchange={() => toggleService(x)} aria-label="Ofrecer {x.name} en línea" />
           </label>
         {:else}
           <EmptyState title="Aún no tienes servicios." description="Créalos en la sección Servicios." />

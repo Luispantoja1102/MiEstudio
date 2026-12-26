@@ -2,11 +2,15 @@
   // Tabla HTML real. columns: [{ key, label, numeric?, align? }]; rowKey: nombre de la propiedad o función; cell({ row, column }) pinta una celda a medida.
   // Las filas no son botones: las acciones van como botones o enlaces dentro de una celda.
   // stack: en pantallas angostas cada fila se muestra como ficha «etiqueta: valor» (sin desplazamiento horizontal); stack={false} la deja como tabla desplazable.
-  let { caption, columns, rows, rowKey = 'id', cell, stack = true } = $props();
+  // movil({ row }): renglón propio para celular; sustituye a la ficha cuando la lista se recorre seguido.
+  let { caption, columns, rows, rowKey = 'id', cell, movil, stack = true } = $props();
   const keyOf = (row, i) => (typeof rowKey === 'function' ? rowKey(row) : (row[rowKey] ?? i));
 </script>
 
-<div class="wrap" class:stack>
+{#if movil}
+  <ul class="movil" aria-label={caption}>{#each rows as row, i (keyOf(row, i))}<li>{@render movil({ row })}</li>{/each}</ul>
+{/if}
+<div class="wrap" class:stack class:solo={movil}>
   <table>
     <caption class="sr-only">{caption}</caption>
     <thead>
@@ -25,6 +29,9 @@
 </div>
 
 <style>
+  .movil { display: none; list-style: none; margin: 0; padding: 0; }
+  .movil li { padding: 0 16px; border-bottom: 1px solid var(--border); }
+  .movil li:last-child { border-bottom: 0; }
   .wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 0.925rem; }
   th { padding: 12px 24px 10px; text-align: left; font-size: 0.8125rem; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -35,6 +42,8 @@
   .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
 
   @media (max-width: 640px) {
+    .movil { display: block; }
+    .wrap.solo { display: none; }
     .stack table, .stack tbody, .stack tr, .stack td { display: block; }
     .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .stack tbody tr { padding: 12px 16px; border-bottom: 1px solid var(--border); }

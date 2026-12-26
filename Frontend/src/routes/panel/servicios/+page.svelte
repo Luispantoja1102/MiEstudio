@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import Avatar from '$lib/Avatar.svelte';
   import Modal from '$lib/Modal.svelte';
   import Icon from '$lib/Icon.svelte';
   import PageHeader from '$lib/ui/PageHeader.svelte';
@@ -9,7 +10,6 @@
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import LoadingState from '$lib/ui/LoadingState.svelte';
   import InlineNotice from '$lib/ui/InlineNotice.svelte';
-  import MetricCard from '$lib/ui/MetricCard.svelte';
   import FilterBar from '$lib/ui/FilterBar.svelte';
   import SegmentedControl from '$lib/ui/SegmentedControl.svelte';
   import SearchField from '$lib/ui/SearchField.svelte';
@@ -114,7 +114,6 @@
   const catName = (id) => categories.find((c) => c.id === id)?.name ?? 'Sin categoría';
   const staffNames = (s) => team.filter((m) => s.staff_ids.includes(m.id)).map((m) => m.name).join(', ');
   const active = $derived(services.filter((s) => s.active));
-  const avg = (list, key) => (list.length ? Math.round(list.reduce((n, s) => n + s[key], 0) / list.length) : 0);
   const noCat = $derived(services.filter((s) => s.category_id == null).length);
   const rows = $derived(
     services
@@ -137,19 +136,18 @@
   ]);
   const svcCols = $derived([
     { key: 'name', label: 'Servicio' },
-    { key: 'cat', label: 'Categoría' },
-    { key: 'duration', label: 'Duración + preparación', numeric: true },
+    ...(categories.length ? [{ key: 'cat', label: 'Categoría' }] : []),
+    ...(admin ? [{ key: 'staff', label: 'Quién lo hace' }] : []),
+    { key: 'duration', label: 'Duración', numeric: true },
     { key: 'price', label: 'Precio', numeric: true },
-    { key: 'state', label: 'Estado' },
-    ...(admin ? [{ key: 'acts', label: 'Acciones' }] : [])
+    ...(admin ? [{ key: 'acts', label: '' }] : [])
   ]);
   const pkgCols = [
     { key: 'name', label: 'Paquete' },
     { key: 'sessions', label: 'Sesiones', numeric: true },
     { key: 'valid', label: 'Vigencia' },
     { key: 'price', label: 'Precio', numeric: true },
-    { key: 'state', label: 'Estado' },
-    ...(admin ? [{ key: 'acts', label: 'Acciones' }] : [])
+    ...(admin ? [{ key: 'acts', label: '' }] : [])
   ];
   const resetFilters = () => ((catFilter = 'all'), (status = 'all'), (query = ''));
 
@@ -290,7 +288,8 @@
 
 <PageHeader title="Servicios" description="{plural(active.length, 'servicio activo', 'servicios activos')} · {plural(categories.length, 'categoría', 'categorías')}">
   {#snippet actions()}
-    {#if services.length}<button class="btn ghost" onclick={exportCsv}>Exportar CSV</button>{/if}
+    {#if services.length}<button class="btn ghost" onclick={exportCsv}>Exportar</button>{/if}
+    {#if admin && services.length}<button class="btn ghost" onclick={openCats}>Categorías</button>{/if}
     {#if admin && services.length}<button class="btn ghost" onclick={toggleSelecting}>{selecting ? 'Cancelar selección' : 'Seleccionar'}</button>{/if}
     {#if admin && !selecting}<button class="btn" onclick={startNew}>Nuevo servicio</button>{/if}
   {/snippet}
@@ -309,28 +308,13 @@
     </EmptyState>
   </Surface>
 {:else}
-  <div class="metrics" role="group" aria-label="Resumen del catálogo">
-    <MetricCard label="Servicios activos" value={active.length} hint="{services.length - active.length} inactivos" />
-    <MetricCard label="Precio promedio" value={money(avg(active, 'price_cents'))} hint="de los activos" />
-    <MetricCard label="Duración promedio" value="{avg(active, 'duration_min')} min" hint="sin preparación" />
-    <button class="metric-btn" class:on={catFilter === 'none'} aria-pressed={catFilter === 'none'} onclick={() => (catFilter = catFilter === 'none' ? 'all' : 'none')}>
-      <MetricCard label="Sin categoría" value={noCat} hint="toca para verlos" />
-    </button>
-  </div>
-
-  <div class="cats">
+  {#if categories.length}<div class="cats">
     <SegmentedControl bind:value={catFilter} options={catOptions} label="Categorías" />
-    {#if admin}
-      <span class="cat-acts">
-        <button class="btn ghost sm" onclick={openCats}>{categories.length ? 'Editar categorías' : '+ Categoría'}</button>
-        {#if categories.length}<button class="btn ghost sm" onclick={openCats}>+ Categoría</button>{/if}
-      </span>
-    {/if}
-  </div>
+  </div>{/if}
 
   <FilterBar label="Filtros del catálogo">
     <div class="srch"><SearchField bind:value={query} label="Buscar servicio" placeholder="Buscar servicio" /></div>
-    <SegmentedControl bind:value={status} options={statusOptions} label="Estado" />
+    {#if active.length < services.length || status !== 'all'}<SegmentedControl bind:value={status} options={statusOptions} label="Estado" />{/if}
     <label class="sel">
       <span class="sr-only">Ordenar</span>
       <select bind:value={sort}>
@@ -340,7 +324,7 @@
         <option value="duration">Menor duración</option>
       </select>
     </label>
-    <SegmentedControl bind:value={view} options={[{ value: 'list', label: 'Lista' }, { value: 'grid', label: 'Mosaico' }]} label="Vista" />
+    <span class="vista"><SegmentedControl bind:value={view} options={[{ value: 'list', label: 'Lista' }, { value: 'grid', label: 'Mosaico' }]} label="Vista" /></span>
   </FilterBar>
 
   {#if selecting}
@@ -372,16 +356,22 @@
             {:else}
               <span class="name" class:off={!s.active}>{s.name}</span>
             {/if}
-            {#if admin && staffNames(s)}<span class="sub">{staffNames(s)}</span>{/if}
+            {#if !s.active}<StatusBadge label="Inactivo" tone="neutral" />{/if}
+          {:else if column.key === 'staff'}
+            {@const quienes = team.filter((m) => s.staff_ids.includes(m.id))}
+            <span class="caras" title={staffNames(s)}>{#each quienes.slice(0, 6) as m (m.id)}<Avatar name={m.name} size="2rem" />{/each}{#if quienes.length > 6}<small>+{quienes.length - 6}</small>{/if}<span class="sr-only">{staffNames(s) || 'Nadie asignado'}</span></span>
           {:else if column.key === 'cat'}<span class="nc" class:muted={s.category_id == null}>{catName(s.category_id)}</span>
-          {:else if column.key === 'duration'}{duration(s)}
+          {:else if column.key === 'duration'}<span class="nc">{s.duration_min} min</span>{#if s.buffer_min}<small class="prep">+{s.buffer_min} de preparación</small>{/if}
           {:else if column.key === 'price'}<strong>{money(s.price_cents)}</strong>
-          {:else if column.key === 'state'}<StatusBadge label={s.active ? 'Activo' : 'Inactivo'} tone={s.active ? 'success' : 'neutral'} />
           {:else}
-            <span class="acts">
-              <button class="btn ghost sm" disabled={selecting} onclick={() => startEdit(s)}>Editar</button>
-              <button class="btn ghost sm" disabled={selecting} onclick={() => toggle(s)}>{s.active ? 'Desactivar' : 'Activar'}</button>
-            </span>
+            <span class="acts"><button class="btn ghost sm" disabled={selecting} aria-label="Editar {s.name}" onclick={() => startEdit(s)}>Editar</button></span>
+          {/if}
+        {/snippet}
+        {#snippet movil({ row: s })}
+          {#if selecting}
+            <label class="renglon"><span class="pickrow"><input type="checkbox" checked={selected.has(s.id)} onchange={() => pick(s.id)} /><b>{s.name}</b></span><span class="der">{money(s.price_cents)}</span></label>
+          {:else}
+            <button class="renglon" disabled={!admin} onclick={() => startEdit(s)}><span><b>{s.name}</b><small>{duration(s)}{s.active ? '' : ' · Inactivo'}</small></span><span class="der">{money(s.price_cents)}</span></button>
           {/if}
         {/snippet}
       </DataTable>
@@ -414,17 +404,19 @@
         {#snippet cell({ row: k, column })}
           {#if column.key === 'name'}
             <span class="name" class:off={!k.active}>{k.name}</span>
+            {#if !k.active}<StatusBadge label="Inactivo" tone="neutral" />{/if}
             <span class="sub">{k.sessions} sesiones de {k.service_name}</span>
           {:else if column.key === 'sessions'}{k.sessions}
           {:else if column.key === 'valid'}{k.valid_days ? `${k.valid_days} días` : 'Sin vencimiento'}
           {:else if column.key === 'price'}<strong>{money(k.price_cents)}</strong>
-          {:else if column.key === 'state'}<StatusBadge label={k.active ? 'Activo' : 'Inactivo'} tone={k.active ? 'success' : 'neutral'} />
           {:else}
             <span class="acts">
-              <button class="btn ghost sm" onclick={() => startPkg(k)}>Editar</button>
-              <button class="btn ghost sm" onclick={() => togglePkg(k)}>{k.active ? 'Desactivar' : 'Activar'}</button>
+              <button class="btn ghost sm" aria-label="Editar {k.name}" onclick={() => startPkg(k)}>Editar</button>
             </span>
           {/if}
+        {/snippet}
+        {#snippet movil({ row: k })}
+          <button class="renglon" disabled={!admin} onclick={() => startPkg(k)}><span><b>{k.name}</b><small>{k.sessions} de {k.service_name} · {k.valid_days ? `${k.valid_days} días` : 'sin vencimiento'}{k.active ? '' : ' · Inactivo'}</small></span><span class="der">{money(k.price_cents)}</span></button>
         {/snippet}
       </DataTable>
     {/if}
@@ -525,6 +517,10 @@
     </div>
     {#if pkgForm !== 'new'}<p class="meta">El servicio y las sesiones no se editan; crea otro paquete para otra oferta. Los paquetes ya vendidos no cambian.</p>{/if}
     <div class="form-actions">
+      {#if pkgForm !== 'new'}
+        {@const cur = packages.find((k) => k.id === pkgForm)}
+        {#if cur}<button type="button" class="btn ghost left" onclick={() => (togglePkg(cur), (pkgForm = null))}>{cur.active ? 'Desactivar' : 'Activar'}</button>{/if}
+      {/if}
       <button type="button" class="btn ghost" onclick={() => (pkgForm = null)}>Cancelar</button>
       <button class="btn" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
     </div>
@@ -534,21 +530,20 @@
 <style>
   .notice { margin-bottom: 16px; }
   .gap { height: 32px; }
-  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 24px; }
-  .metric-btn { display: block; padding: 0; font: inherit; text-align: left; background: none; border: 0; border-radius: var(--radius); cursor: pointer; }
-  .metric-btn :global(.metric) { height: 100%; border: 1px solid var(--border); transition: border-color var(--dur-ui) var(--ease); }
-  .metric-btn:hover :global(.metric) { border-color: var(--control-border); }
-  .metric-btn.on :global(.metric) { border-color: var(--accent); background: var(--accent-soft); }
   .cats { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
   .cats :global(.seg) { flex: 0 1 auto; }
-  .cat-acts { display: inline-flex; flex-wrap: wrap; gap: 8px; }
-  .cat-acts .btn { min-height: 44px; }
   .srch :global(.search input[type='search']) { padding-left: 40px; min-height: 44px; }
   .sel select { width: auto; min-width: 160px; min-height: 44px; margin: 0; }
   @media (min-width: 641px) { .name, .sub { min-width: 140px; } .pickrow .name { min-width: 0; } }
   .name { display: block; font-weight: 600; overflow-wrap: anywhere; }
   .name.off { color: var(--muted); }
   .muted { color: var(--muted); }
+  @media (max-width: 640px) { .vista { display: none; } }
+  .caras { display: inline-flex; align-items: center; }
+  .caras :global(.avatar + .avatar) { margin-left: -6px; }
+  .caras :global(.avatar) { outline: 2px solid var(--surface); }
+  .caras small { margin-left: 6px; color: var(--muted); }
+  .prep { display: block; color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
   @media (max-width: 1100px) { .tight :global(th), .tight :global(td) { padding-inline: 10px; } }
   .nc { white-space: nowrap; }
   .sub { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 56ch; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }

@@ -58,7 +58,7 @@
     <p class="meta lead">Solo se escribe a clientes con correo que lo aceptaron: las promociones (cumpleaños y reactivación) necesitan que el cliente las haya aceptado; la encuesta, que haya aceptado recordatorios o promociones. Cada correo trae un enlace para darse de baja.</p>
 
     <FormSection title="Cumpleaños" description="Un correo el día del cumpleaños de cada cliente.">
-      <label class="check"><input type="checkbox" bind:checked={s.birthday_enabled} /> Felicitar a mis clientes el día de su cumpleaños</label>
+      <label class="check"><input type="checkbox" role="switch" bind:checked={s.birthday_enabled} /> Felicitar a mis clientes el día de su cumpleaños</label>
       {#if s.birthday_enabled}
         <label class="field">Mensaje (opcional, por ejemplo una promoción)
           <textarea rows="3" maxlength="500" bind:value={s.birthday_message} placeholder="Este mes tu corte tiene 20 % de descuento."></textarea>
@@ -68,7 +68,7 @@
     </FormSection>
 
     <FormSection title="Reactivación" description="Invitación a quien lleva tiempo sin venir.">
-      <label class="check"><input type="checkbox" bind:checked={s.winback_enabled} /> Invitar a volver a quien lleva tiempo sin venir</label>
+      <label class="check"><input type="checkbox" role="switch" bind:checked={s.winback_enabled} /> Invitar a volver a quien lleva tiempo sin venir</label>
       {#if s.winback_enabled}
         <label class="field">Días sin venir antes de escribirles
           <input type="number" min="14" max="365" bind:value={s.winback_days} />
@@ -81,7 +81,7 @@
     </FormSection>
 
     <FormSection title="Encuesta de satisfacción" description="Pregunta cómo les fue después de su cita.">
-      <label class="check"><input type="checkbox" bind:checked={s.survey_enabled} /> Preguntar cómo les fue después de su cita</label>
+      <label class="check"><input type="checkbox" role="switch" bind:checked={s.survey_enabled} /> Preguntar cómo les fue después de su cita</label>
       {#if s.survey_enabled}
         <label class="field">Horas después de la cita
           <input type="number" min="1" max="168" bind:value={s.survey_delay_hours} />

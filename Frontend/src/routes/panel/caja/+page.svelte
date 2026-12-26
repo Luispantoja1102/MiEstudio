@@ -1,12 +1,13 @@
 <script>
-  import { confirmar } from '$lib/avisos.svelte.js';
+  import { avisar, confirmar } from '$lib/avisos.svelte.js';
   import { onMount } from 'svelte';
   import BranchPicker from '$lib/BranchPicker.svelte';
+  import Icon from '$lib/Icon.svelte';
+  import Modal from '$lib/Modal.svelte';
   import DataTable from '$lib/ui/DataTable.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import InlineNotice from '$lib/ui/InlineNotice.svelte';
   import LoadingState from '$lib/ui/LoadingState.svelte';
-  import MetricCard from '$lib/ui/MetricCard.svelte';
   import PageHeader from '$lib/ui/PageHeader.svelte';
   import StatusBadge from '$lib/ui/StatusBadge.svelte';
   import Surface from '$lib/ui/Surface.svelte';
@@ -23,6 +24,7 @@
   let ready = $state(false);
   let error = $state('');
   let notice = $state('');
+  let exact = $state(true); // el último corte cuadró
   let opening = $state('');
   let openRate = $state(null); // tipo de cambio de hoy (null si no se cobra en dólares)
   let countedUsd = $state('');
@@ -30,6 +32,7 @@
   let counted = $state('');
   let closeNote = $state('');
   let closing = $state(false);
+  let moving = $state(false); // ventana de entrada o salida de efectivo
   let lastClosed = $state(null); // id del turno recién cerrado, para imprimir su corte
   let orphans = $state([]); // cobros de la terminal que no quedaron en ninguna venta
   let refunding = $state('');
@@ -73,7 +76,7 @@
     notice = '';
     try {
       await fn();
-      if (ok) notice = ok; // si no hay mensaje fijo, se conserva el que puso la acción (p. ej. el resultado del corte)
+      if (ok) avisar(ok); // si no hay mensaje fijo, se conserva el que puso la acción (p. ej. el resultado del corte)
       await load();
     } catch (e) {
       error = e.message;
@@ -92,15 +95,17 @@
     const c = toCents(opening || '0');
     if (Number.isNaN(c)) return (error = 'Escribe un monto válido');
     if (Number.isNaN(openRate)) return (error = 'Escribe el tipo de cambio de hoy');
-    return act(() => api('/api/cash/open', { method: 'POST', body: { branch_id: branches.id, opening_cents: c, ...(openRate ? { usd_rate_cents: openRate } : {}) } }), 'Caja abierta.').then(() => (opening = ''));
+    return act(() => api('/api/cash/open', { method: 'POST', body: { branch_id: branches.id, opening_cents: c, ...(openRate ? { usd_rate_cents: openRate } : {}) } }), 'Caja abierta').then(() => (opening = ''));
   };
   const addMove = (e) => {
     e.preventDefault();
     const c = toCents(move.amount);
     if (!c) return (error = 'Escribe un monto válido');
-    return act(() => api('/api/cash/movements', { method: 'POST', body: { branch_id: branches.id, kind: move.kind, amount_cents: c, concept: move.concept } }), 'Movimiento registrado.').then(
-      () => (move = { kind: move.kind, amount: '', concept: '' })
-    );
+    return act(async () => {
+      await api('/api/cash/movements', { method: 'POST', body: { branch_id: branches.id, kind: move.kind, amount_cents: c, concept: move.concept } });
+      move = { kind: move.kind, amount: '', concept: '' };
+      moving = false;
+    }, 'Movimiento registrado');
   };
   const close = (e) => {
     e.preventDefault();
@@ -112,10 +117,13 @@
     return act(async () => {
       const r = await api('/api/cash/close', { method: 'POST', body: { branch_id: branches.id, counted_cents: c, note: closeNote, ...(u === null ? {} : { counted_usd_cents: u }) } });
       lastClosed = r.id;
+      counted = countedUsd = closeNote = '';
+      closing = false;
       if (directPrinting()) printCashClose(r.id); // con térmica el corte sale solo
       const side = (d, fmt) => (d === 0 ? 'cuadra exacto' : `${d > 0 ? 'sobrante' : 'faltante'} de ${fmt(Math.abs(d))}`);
+      exact = r.diff_cents === 0 && !r.diff_usd_cents;
       notice = `Caja cerrada: pesos ${side(r.diff_cents, money)}${r.diff_usd_cents != null ? `, dólares ${side(r.diff_usd_cents, usd)}` : ''}.`;
-    }, '').then(() => ((counted = ''), (countedUsd = ''), (closeNote = ''), (closing = false)));
+    }, '');
   };
   const METHOD_COLS = [
     { key: 'method', label: 'Método' },
@@ -149,9 +157,9 @@
   {#snippet actions()}<BranchPicker onchange={load} />{/snippet}
 </PageHeader>
 
-{#if error}<InlineNotice tone="danger" message={error} />{/if}
+{#if error && !moving && !closing}<div class="aviso"><InlineNotice tone="danger" message={error} /></div>{/if}
 {#if notice}
-  <InlineNotice tone="success" message={notice}>
+  <InlineNotice tone={exact ? 'success' : 'warning'} message={notice}>
     {#snippet actions()}
       {#if lastClosed}<button class="btn ghost sm" disabled={printing.busy} onclick={() => printCashClose(lastClosed)}>{printing.busy ? 'Imprimiendo…' : 'Imprimir corte'}</button>{/if}
     {/snippet}
@@ -192,19 +200,25 @@
     </Surface>
   </div>
 {:else}
-  <div class="since">
-    <p>Caja abierta desde {formatDate(cash.opened_at)} · abrió {cash.opened_by}</p>
-    <button class="btn ghost sm" disabled={printing.busy} onclick={() => printCashClose(cash.id)}>Imprimir corte parcial</button>
-  </div>
-  <div class="metrics">
-    <MetricCard label="Efectivo esperado en caja" value={money(cash.expected_cents)} hint="Inicial + ventas en efectivo + entradas − salidas" />
-    <MetricCard label="Efectivo inicial" value={money(cash.opening_cents)} />
-    <MetricCard label="Ventas en efectivo" value={money(cash.cash_in_cents)} />
-    <MetricCard label="Entradas y salidas" value={`+${money(cash.moves_in_cents)}`} hint={`Salidas −${money(cash.moves_out_cents)}`} />
-    {#if cash.usd_rate_cents}
-      <MetricCard label="Dólares en caja" value={usd(cash.expected_usd_cents)} hint={`Tipo de cambio de hoy ${money(cash.usd_rate_cents)}`} />
-    {/if}
-  </div>
+  <section class="cajon" aria-label="Efectivo en caja">
+    <div class="total">
+      <p>Debe haber en caja</p>
+      <strong>{money(cash.expected_cents)}</strong>
+      <small>Abierta {formatDate(cash.opened_at)} por {cash.opened_by}</small>
+    </div>
+    <div class="hacer">
+      <button class="btn" onclick={() => ((error = ''), (closing = true))}>Hacer corte</button>
+      <button class="btn ghost" onclick={() => ((error = ''), (moving = true))}>Entrada o salida</button>
+      <button class="btn ghost" disabled={printing.busy} onclick={() => printCashClose(cash.id)}><Icon name="printer" size={16} />Corte parcial</button>
+    </div>
+    <dl>
+      <div><dt>Con lo que abriste</dt><dd>{money(cash.opening_cents)}</dd></div>
+      <div><dt>Ventas en efectivo</dt><dd>+{money(cash.cash_in_cents)}</dd></div>
+      <div><dt>Entradas</dt><dd>+{money(cash.moves_in_cents)}</dd></div>
+      <div><dt>Salidas</dt><dd>−{money(cash.moves_out_cents)}</dd></div>
+      {#if cash.usd_rate_cents}<div><dt>Dólares · hoy a {money(cash.usd_rate_cents)}</dt><dd>{usd(cash.expected_usd_cents)}</dd></div>{/if}
+    </dl>
+  </section>
 
   <div class="two">
     <Surface
@@ -214,6 +228,9 @@
     >
       {#if cash.by_method.length}
         <DataTable caption="Ventas de esta caja por método de pago" columns={METHOD_COLS} rows={cash.by_method} rowKey="method">
+          {#snippet movil({ row })}
+            <div class="renglon"><span><b>{METHODS[row.method]}</b><small>{plural(row.count, 'pago', 'pagos')}</small></span><span class="der">{money(row.amount_cents)}</span></div>
+          {/snippet}
           {#snippet cell({ row, column })}
             {#if column.key === 'method'}{METHODS[row.method]}
             {:else if column.key === 'amount_cents'}<b>{money(row.amount_cents)}</b>
@@ -228,6 +245,9 @@
     <Surface title="Movimientos de efectivo" description="Entradas y salidas registradas en esta caja." padding="flush">
       {#if cash.movements.length}
         <DataTable caption="Movimientos de efectivo" columns={MOVE_COLS} rows={cash.movements}>
+          {#snippet movil({ row })}
+            <div class="renglon"><span><b>{row.concept}</b><small>{formatDate(row.created_at)} · {row.by}</small></span><span class="der">{row.kind === 'in' ? '+' : '−'}{money(row.amount_cents)}</span></div>
+          {/snippet}
           {#snippet cell({ row, column })}
             {#if column.key === 'concept'}{row.concept}<small class="sub">{row.by}</small>
             {:else if column.key === 'created_at'}<span class="nw">{formatDate(row.created_at)}</span>
@@ -240,50 +260,15 @@
     </Surface>
   </div>
 
-  <div class="two forms">
-    <Surface title="Entrada o salida de efectivo" description="Gastos, propinas pagadas, retiros, fondo o cambio.">
-      <form onsubmit={addMove}>
-        <label class="field">Tipo
-          <select bind:value={move.kind}><option value="out">Salida (gasto, propinas pagadas, retiro)</option><option value="in">Entrada (fondo, cambio)</option></select>
-        </label>
-        <label class="field">Monto (MXN) <input inputmode="decimal" bind:value={move.amount} required /></label>
-        <label class="field">Concepto <input bind:value={move.concept} minlength="2" maxlength="200" placeholder="Ej. Compra de toallas" required /></label>
-        <button class="btn ghost">Registrar</button>
-      </form>
-    </Surface>
-
-    <Surface title={closing ? 'Corte de caja' : 'Cerrar caja'} description={closing ? '' : `Cuenta el efectivo y compáralo con lo esperado (${money(cash.expected_cents)}).`}>
-      {#if !closing}
-        <button class="btn" onclick={() => (closing = true)}>Hacer corte</button>
-      {:else}
-        <form onsubmit={close}>
-          <label class="field">Efectivo contado (MXN) <input inputmode="decimal" bind:value={counted} required /></label>
-          {#if cash.usd_rate_cents}
-            <label class="field">Dólares contados (USD) <input inputmode="decimal" bind:value={countedUsd} placeholder={usd(cash.expected_usd_cents)} required={cash.expected_usd_cents > 0} /></label>
-          {/if}
-          {#if counted && !Number.isNaN(toCents(counted))}
-            {@const d = toCents(counted) - cash.expected_cents}
-            <p class="balance" class:bad={d !== 0} role="status">Esperado {money(cash.expected_cents)} · {diffLabel(d)}</p>
-          {/if}
-          {#if cash.usd_rate_cents && countedUsd && !Number.isNaN(toCents(countedUsd))}
-            {@const du = toCents(countedUsd) - cash.expected_usd_cents}
-            <p class="balance" class:bad={du !== 0} role="status">Dólares esperados {usd(cash.expected_usd_cents)} · {du === 0 ? 'Cuadra' : du > 0 ? `+${usd(du)}` : `−${usd(-du)}`}</p>
-          {/if}
-          <label class="field">Nota (opcional) <input bind:value={closeNote} maxlength="500" /></label>
-          <div class="form-actions">
-            <button class="btn">Cerrar caja</button>
-            <button type="button" class="btn ghost" onclick={() => (closing = false)}>Cancelar</button>
-          </div>
-        </form>
-      {/if}
-    </Surface>
-  </div>
 {/if}
 
 {#if history.length}
   <div class="hist">
     <Surface title="Cortes anteriores" padding="flush">
       <DataTable caption="Cortes anteriores" columns={HIST_COLS} rows={history}>
+        {#snippet movil({ row })}
+          <div class="renglon"><span><b>{formatDate(row.opened_at)}</b><small>{plural(row.sales, 'venta', 'ventas')} · {row.opened_by}</small></span><span class="der">{money(row.counted_cents)}<small>{diffLabel(row.diff_cents)}</small></span></div>
+        {/snippet}
         {#snippet cell({ row, column })}
           {#if column.key === 'opened_at'}<span class="nw">{formatDate(row.opened_at)}</span>
           {:else if column.key === 'sales'}{row.sales}<small class="sub">{money(row.sales_cents)}</small>
@@ -297,13 +282,66 @@
   </div>
 {/if}
 
+<Modal bind:open={moving} title="Entrada o salida de efectivo">
+  <form onsubmit={addMove}>
+    <div class="tipo" role="radiogroup" aria-label="Tipo de movimiento">
+      <label><input type="radio" name="kind" value="out" bind:group={move.kind} /><b>Salida</b><small>Gasto, retiro o propinas pagadas</small></label>
+      <label><input type="radio" name="kind" value="in" bind:group={move.kind} /><b>Entrada</b><small>Fondo o cambio</small></label>
+    </div>
+    <label class="field">Monto (MXN) <input inputmode="decimal" bind:value={move.amount} required /></label>
+    <label class="field">Concepto <input bind:value={move.concept} minlength="2" maxlength="200" placeholder="Ej. Compra de toallas" required /></label>
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    <button class="btn block lg">Registrar {move.kind === 'in' ? 'entrada' : 'salida'}</button>
+  </form>
+</Modal>
+
+<Modal bind:open={closing} title="Corte de caja" description="Cuenta el efectivo del cajón y escribe cuánto hay.">
+  {#if cash}
+    <form onsubmit={close}>
+      <label class="field">Efectivo contado (MXN) <input inputmode="decimal" bind:value={counted} required /></label>
+      {#if cash.usd_rate_cents}
+        <label class="field">Dólares contados (USD) <input inputmode="decimal" bind:value={countedUsd} placeholder={usd(cash.expected_usd_cents)} required={cash.expected_usd_cents > 0} /></label>
+      {/if}
+      {#if counted && !Number.isNaN(toCents(counted))}
+        {@const d = toCents(counted) - cash.expected_cents}
+        <p class="balance" class:bad={d !== 0} role="status">Esperado {money(cash.expected_cents)} · {diffLabel(d)}</p>
+      {/if}
+      {#if cash.usd_rate_cents && countedUsd && !Number.isNaN(toCents(countedUsd))}
+        {@const du = toCents(countedUsd) - cash.expected_usd_cents}
+        <p class="balance" class:bad={du !== 0} role="status">Dólares esperados {usd(cash.expected_usd_cents)} · {du === 0 ? 'Cuadra' : du > 0 ? `+${usd(du)}` : `−${usd(-du)}`}</p>
+      {/if}
+      <label class="field">Nota (opcional) <input bind:value={closeNote} maxlength="500" /></label>
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
+      <div class="form-actions">
+        <button class="btn">Cerrar caja</button>
+        <button type="button" class="btn ghost" onclick={() => (closing = false)}>Cancelar</button>
+      </div>
+    </form>
+  {/if}
+</Modal>
+
 <style>
   .narrow { max-width: 440px; }
-  .since { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 16px; }
-  .since p { margin: 0; color: var(--muted); font-size: 0.9rem; }
-  .metrics { display: grid; gap: 16px; grid-template-columns: 1fr; margin-bottom: 16px; }
-  @media (min-width: 560px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 1000px) { .metrics { grid-template-columns: repeat(4, 1fr); } }
+  .aviso { margin-bottom: 16px; }
+  /* el cajón: cuánto debe haber y de dónde sale */
+  .cajon { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; margin-bottom: 16px; padding: 24px; border-radius: var(--radius); background: var(--ink); color: var(--ink-text); }
+  .total p, .total small { margin: 0; color: var(--ink-muted); font-size: 0.9375rem; font-weight: 500; }
+  .total strong { display: block; margin: 2px 0 4px; font-size: clamp(2.75rem, 5vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+  .hacer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .hacer .ghost { background: transparent; color: var(--ink-text); border-color: currentColor; }
+  .hacer .ghost:hover { background: color-mix(in srgb, var(--ink-text) 10%, transparent); }
+  dl { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 24px; margin: 0; }
+  dl div { padding-top: 12px; border-top: 3px solid var(--ink-text); }
+  dt { color: var(--ink-muted); font-size: 0.875rem; font-weight: 500; }
+  dd { margin: 0; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+  .tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+  .tipo label { position: relative; display: grid; align-content: start; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--surface-2); cursor: pointer; }
+  .tipo input { position: absolute; opacity: 0; }
+  .tipo small { color: var(--muted); line-height: 1.35; }
+  .tipo label:has(:checked) { background: var(--mark); color: var(--mark-ink); }
+  .tipo label:has(:checked) small { color: inherit; }
+  .tipo label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 760px) { .cajon { grid-template-columns: 1fr; padding: 20px 16px; } .hacer { justify-content: stretch; } .hacer .btn { flex: 1 1 40%; } dl { grid-template-columns: 1fr 1fr; gap: 16px 12px; } }
   .two { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); margin-bottom: 16px; align-items: start; }
   .hist { margin-top: 24px; }
   .orphans { margin-bottom: 16px; }

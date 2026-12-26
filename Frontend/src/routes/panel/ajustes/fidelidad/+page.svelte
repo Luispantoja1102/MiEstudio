@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import Stamps from '$lib/loyalty/Stamps.svelte';
   import { api } from '$lib/api.js';
+  import { avisar } from '$lib/avisos.svelte.js';
   import InlineNotice from '$lib/ui/InlineNotice.svelte';
   import LoadingState from '$lib/ui/LoadingState.svelte';
   import PageHeader from '$lib/ui/PageHeader.svelte';
@@ -12,7 +13,6 @@
   let loading = $state(true);
   let busy = $state(false);
   let error = $state('');
-  let saved = $state(false);
 
   onMount(async () => {
     try {
@@ -26,11 +26,10 @@
   async function save(e) {
     e.preventDefault();
     error = '';
-    saved = false;
     busy = true;
     try {
       form = await api('/api/loyalty', { method: 'PUT', body: { ...form, visits_required: Number(form.visits_required) } });
-      saved = true;
+      avisar('Cambios guardados');
     } catch (err) {
       error = err.message;
     } finally {
@@ -49,7 +48,7 @@
   <Surface>
   <form onsubmit={save}>
     <label class="switch">
-      <input type="checkbox" bind:checked={form.enabled} />
+      <input type="checkbox" role="switch" bind:checked={form.enabled} />
       <span><b>{form.enabled ? 'Activada' : 'Desactivada'}</b><small>{form.enabled ? 'Cada visita con un servicio suma un sello al cliente.' : 'Nadie suma sellos mientras esté desactivada; lo ganado se conserva.'}</small></span>
     </label>
 
@@ -68,7 +67,6 @@
     <p class="meta">Con {required} sellos el cliente gana: <b>{form.reward || '…'}</b></p>
 
     {#if error}<InlineNotice tone="danger" message={error} />{/if}
-    {#if saved}<InlineNotice tone="success" message="Guardado." />{/if}
     <div class="form-actions"><button class="btn" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button></div>
   </form>
   </Surface>
@@ -89,7 +87,6 @@
   form { display: grid; gap: 1rem; }
   .switch { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
   .switch { min-height: 44px; }
-  .switch input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--accent); }
   .switch span { display: grid; gap: 2px; }
   .switch small, .meta { color: var(--muted); }
   .meta { margin: 0; font-size: 0.9rem; }

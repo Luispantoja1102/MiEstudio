@@ -15,7 +15,6 @@
   let { children } = $props();
 
   const SELL = ['admin', 'cashier', 'reception'];
-  const SETTINGS_PATHS = ['/panel/equipo', '/panel/reserva', '/panel/mensajes', '/panel/privacidad', '/panel/pagos', '/panel/suscripcion', '/panel/cuenta', '/panel/ajustes'];
   const COBROS_PATHS = ['/panel/ventas', '/panel/caja', '/panel/servicios', '/panel/inventario'];
   const REPORT_PATHS = ['/panel/reportes', '/panel/comisiones'];
   const AGENDA_PATHS = ['/panel/agenda', '/panel/espera'];
@@ -32,7 +31,7 @@
     ['chart', 'Reportes', '/panel/reportes', ['admin'], REPORT_PATHS],
     ['percent', 'Comisiones', '/panel/comisiones', ['staff']]
   ];
-  const footer = [['settings', 'Ajustes', '/panel/ajustes', SETTINGS_PATHS.slice(0, -1).concat('/panel/ajustes/sucursales')]];
+  const footer = [['settings', 'Ajustes', '/panel/ajustes']];
   const COBROS_TABS = [
     { label: 'Cobrar', href: '/panel/ventas', exact: true, roles: SELL },
     { label: 'Caja', href: '/panel/caja', roles: SELL },
@@ -92,9 +91,7 @@
   const blocked = $derived(['pending', 'suspended'].includes(session.me?.business?.status));
   // suscripción vencida: la cuenta entra, pero solo para renovar (y ver su cuenta)
   const lapsed = $derived(['trial_expired', 'past_due'].includes(session.me?.business?.billing_state) && !blocked);
-  const lapsedAllowed = $derived(['/panel/suscripcion', '/panel/cuenta', '/panel/ajustes'].includes(page.url.pathname));
-  // dentro de una página de ajustes se ofrece volver al índice
-  const inSettings = $derived(SETTINGS_PATHS.filter((p) => p !== '/panel/ajustes').concat('/panel/ajustes/sucursales').includes(page.url.pathname));
+  const lapsedAllowed = $derived(page.url.pathname === '/panel/ajustes');
   const trialLeft = $derived.by(() => {
     const b = session.me?.business;
     if (b?.billing_state !== 'trialing' || !b.trial_ends_at) return null;
@@ -154,7 +151,6 @@
         <p class="banner" role="status">Tu prueba gratis termina {trialLeft === 0 ? 'hoy' : `en ${trialLeft} ${trialLeft === 1 ? 'día' : 'días'}`}. <a href="/panel/suscripcion">Elegir un plan</a></p>
       {/if}
       <OutboxBar />
-      {#if inSettings}<a class="back" href="/panel/ajustes"><Icon name="chevron-right" size={16} />Ajustes</a>{/if}
       {#if tabs}<SectionTabs {tabs} />{/if}
       {#if posBlocked}
         <div class="card state">

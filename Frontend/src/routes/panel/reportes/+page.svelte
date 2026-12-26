@@ -151,6 +151,9 @@
     <Surface title="Por persona" padding="flush">
       {#if r.by_staff.length}
         <DataTable caption="Ventas por persona" columns={STAFF_COLS} rows={r.by_staff} rowKey="staff_id">
+          {#snippet movil({ row })}
+            <div class="renglon"><span><b>{row.name}</b><small>{plural(row.items, 'partida', 'partidas')}</small></span><span class="der">{money(row.revenue_cents)}<small>comisión {money(row.commission_cents)}</small></span></div>
+          {/snippet}
           {#snippet cell({ row, column })}
             {#if column.key === 'name'}<b class="nm">{row.name}</b>
             {:else if column.key === 'items'}{row.items}
@@ -167,9 +170,6 @@
 
 <style>
   .views { margin-bottom: 16px; }
-  .metrics { display: grid; gap: 16px; grid-template-columns: 1fr; margin-bottom: 16px; }
-  @media (min-width: 560px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 1000px) { .metrics { grid-template-columns: repeat(4, 1fr); } }
   .two { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); margin: 16px 0; align-items: start; }
   .nm { white-space: nowrap; }
   .kind { display: block; color: var(--muted); font-size: 0.8rem; }

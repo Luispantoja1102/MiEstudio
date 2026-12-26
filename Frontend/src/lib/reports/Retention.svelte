@@ -38,7 +38,7 @@
     {#if r.total_clients === 0}
       <Surface><EmptyState title="Todavía no hay clientes con ventas" description="Al cobrar, elige al cliente en el ticket para que aparezca aquí su historial." /></Surface>
     {:else}
-      <div class="kpis">
+      <div class="metrics">
         <MetricCard label="Clientes activos" value={r.active} hint={`vinieron en el periodo`} />
         <MetricCard label="Nuevos" value={r.new} hint={`su primera visita fue ahora`} />
         <MetricCard label="Regresaron" value={r.returning} hint={`ya habían venido antes`} />
