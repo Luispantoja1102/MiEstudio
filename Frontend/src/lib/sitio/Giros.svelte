@@ -47,10 +47,10 @@
   .unas { background: #8b2e3c; color: #fff; --suave: rgb(255 255 255 / 0.78); --chip: rgb(255 255 255 / 0.14); --chip-borde: rgb(255 255 255 / 0.2); }
   .pestanas { background: #eeecf8; --suave: #55506e; --chip: rgb(255 255 255 / 0.75); --chip-borde: rgb(60 50 120 / 0.14); }
   .spa { background: #e6f1eb; --suave: #46604f; --chip: rgb(255 255 255 / 0.75); --chip-borde: rgb(47 122 91 / 0.16); }
-  .foto { position: relative; overflow: hidden; border-radius: 12px; aspect-ratio: 4 / 3; background: rgb(17 17 20 / 0.08); }
+  .foto { position: relative; overflow: clip; border-radius: 12px; aspect-ratio: 4 / 3; background: rgb(17 17 20 / 0.08); }
   .g:nth-child(-n + 2) .foto { aspect-ratio: 16 / 9; }
   .foto img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 900ms var(--ease); }
-  .g:hover .foto img { transform: scale(1.04); }
+  .g:hover .foto img { transform: scale(1.05); }
   .foto .dato { position: absolute; left: 12px; top: 12px; background: rgb(255 255 255 / 0.9); color: #111114; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .cuerpo { display: flex; flex-direction: column; gap: 12px; flex: 1; padding: 16px 16px 16px; }
   .dato { align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 500; background: var(--chip); box-shadow: inset 0 0 0 1px var(--chip-borde); }
@@ -58,6 +58,12 @@
   p { margin: 0; line-height: 1.55; color: var(--suave); text-wrap: pretty; }
   .usa { list-style: none; margin: auto 0 0; padding: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .usa li { padding: 4px 10px; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; background: var(--chip); box-shadow: inset 0 0 0 1px var(--chip-borde); }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .foto img { scale: 1.18; animation: deriva linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+    }
+  }
+  @keyframes deriva { from { translate: 0 -7%; } to { translate: 0 7%; } }
   @media (max-width: 960px) { .rejilla { grid-template-columns: 1fr 1fr; } .g, .g:nth-child(-n + 2) { grid-column: span 1; } .g:last-child { grid-column: 1 / -1; } }
   @media (max-width: 600px) { .rejilla { grid-template-columns: 1fr; } .g:nth-child(n) .foto { aspect-ratio: 16 / 10; } }
   @media (prefers-reduced-motion: reduce) { .g:hover, .g:hover .foto img { transform: none; } }

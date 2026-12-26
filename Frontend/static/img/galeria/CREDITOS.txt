@@ -1,0 +1,11 @@
+Fotos de Unsplash (licencia Unsplash: uso comercial libre, sin atribución obligatoria). Recortadas a 3:4 y reducidas.
+navaja.jpg      Agustin Fernandez   https://unsplash.com/photos/1Pmp9uxK8X8
+tijeras.jpg     Gulom Nazarov       https://unsplash.com/photos/DrG4V5skbMY
+corte.jpg       Ionela Mat          https://unsplash.com/photos/koWiggH8fmE
+interior2.jpg   Barney Goodman      https://unsplash.com/photos/_Fy7Kq0w6OI
+joyas.jpg       de Aura             https://unsplash.com/photos/4aEkXAhkAVQ
+frances.jpg     Margarita Yutsaytis https://unsplash.com/photos/v3-AHQ63Wws
+facial.jpg      kimia kazemi        https://unsplash.com/photos/RbIcMsh0NSk
+masaje.jpg      Toa Heftiba         https://unsplash.com/photos/a9pFSC8dTlo
+maquillaje.jpg  LOLA AZIZADA        https://unsplash.com/photos/I3y-aJ4DWng
+pestanas.jpg, salon.jpg, unas.jpg: ver ../giros/CREDITOS.txt

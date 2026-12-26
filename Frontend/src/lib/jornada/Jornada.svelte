@@ -8,6 +8,7 @@
   import Confianza from '$lib/sitio/Confianza.svelte';
   import Problema from '$lib/sitio/Problema.svelte';
   import Tour from '$lib/sitio/Tour.svelte';
+  import Galeria from '$lib/sitio/Galeria.svelte';
   import Lema from '$lib/sitio/Lema.svelte';
   import Giros from '$lib/sitio/Giros.svelte';
   import Pasos from '$lib/sitio/Pasos.svelte';
@@ -46,6 +47,7 @@
     <div class="despues">
       <Confianza />
       <Problema />
+      <Galeria />
       <Tour />
       <Lema />
       <Giros />

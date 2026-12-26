@@ -21,16 +21,16 @@
       <div class="lado hoy" use:revelar>
         <h3><span class="etq gris">Hoy</span>Libreta, WhatsApp y calculadora</h3>
         <ul>
-          {#each filas as [antes]}
-            <li><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>{antes}</li>
+          {#each filas as [antes], i}
+            <li style="--i: {i}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>{antes}</li>
           {/each}
         </ul>
       </div>
       <div class="lado con tarjeta" use:revelar={{ retraso: 120 }}>
         <h3><span class="etq vino">Con Barbella</span>Todo en un solo lugar</h3>
         <ul>
-          {#each filas as [, ahora]}
-            <li><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{ahora}</li>
+          {#each filas as [, ahora], i}
+            <li style="--i: {i}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{ahora}</li>
           {/each}
         </ul>
       </div>
@@ -56,5 +56,9 @@
   svg { flex: none; margin-top: 4px; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .hoy svg { stroke: #a1a1aa; }
   .con svg { stroke: #fff; background: var(--salvia); border-radius: 50%; padding: 2px; width: 18px; height: 18px; margin-top: 3px; }
+  .lado li { opacity: 0; transform: translateX(-16px); transition: opacity 700ms var(--ease) calc(200ms + var(--i) * 90ms), transform 700ms var(--ease) calc(200ms + var(--i) * 90ms); }
+  .con li { transform: translateX(16px); }
+  .lado:global(.visto) li { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .lado li { opacity: 1; transform: none; transition: none; } }
   @media (max-width: 860px) { .par { grid-template-columns: 1fr; } .lado { padding: 24px; } }
 </style>

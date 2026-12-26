@@ -277,5 +277,11 @@
     .cifras { grid-template-columns: 1fr; }
     .barras { height: 160px; gap: 6px; }
   }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .pantalla { animation: acercar linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    }
+  }
+  @keyframes acercar { from { transform: perspective(1400px) rotateX(10deg) scale(0.92) translateY(40px); opacity: 0.4; } to { transform: none; opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
 </style>
