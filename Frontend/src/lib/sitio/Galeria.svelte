@@ -24,7 +24,6 @@
 <section class="galeria" aria-labelledby="t-galeria">
   <div class="envoltura">
     <header use:revelar>
-      <p class="rotulo">Un sistema, muchos oficios</p>
       <h2 id="t-galeria" class="titulo">Corte, color, uñas, pestañas o masaje: cada servicio con su tiempo y su precio.</h2>
     </header>
   </div>
@@ -39,14 +38,14 @@
 </section>
 
 <style>
-  .galeria { padding: clamp(64px, 9vw, 120px) 0; overflow: clip; }
+  .galeria { padding: clamp(48px, 6vw, 88px) 0 clamp(80px, 10vw, 144px); overflow: clip; }
   header { max-width: 760px; }
   .filas { margin-top: 48px; display: grid; gap: 16px; }
   .fila { list-style: none; margin: 0; padding: 0; display: flex; gap: 16px; width: max-content; }
   .vuelta { margin-left: -240px; }
-  li { flex: none; width: clamp(180px, 22vw, 300px); aspect-ratio: 3 / 4; padding: 6px; border-radius: 20px; background: var(--carta); border: 1px solid var(--linea); box-shadow: var(--sombra); }
+  li { flex: none; width: clamp(180px, 22vw, 300px); aspect-ratio: 3 / 4; padding: 6px; border-radius: 18px; background: var(--carta); }
   li:nth-child(even) { aspect-ratio: 4 / 4.6; align-self: center; }
-  img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
 
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {

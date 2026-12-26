@@ -1,67 +1,53 @@
 <script>
   import { revelar } from './revelar.js';
+  // Tres pasos en secuencia (aquí el número sí significa algo). El título y el botón se quedan a la izquierda mientras los pasos pasan.
   const pasos = [
-    { t: 'Da de alta tu local', d: 'Un asistente te pide tus servicios con duración y precio, tus horarios y tu equipo.', muestra: [['Corte de cabello', '40 min', '$220'], ['Corte y barba', '45 min', '$270'], ['Manicura gel', '1 h 30', '$380']] },
-    { t: 'Comparte tu enlace', d: 'Ponlo en Instagram, WhatsApp o Google. Tus clientes reservan solos y tú decides si piden anticipo.', enlace: 'barbella.mx/ebano' },
-    { t: 'Cobra y mira tus números', d: 'Cobras desde la cita, la caja se cuadra al cierre y ves cuánto vendió cada quien.', total: '$4,870' }
+    { t: 'Da de alta tu local', d: 'Un asistente te pide tus servicios con duración y precio, tus horarios y tu equipo.', filas: [['Corte de cabello', '40 min', '$220'], ['Corte y barba', '45 min', '$270'], ['Manicura en gel', '1 h 30', '$380']] },
+    { t: 'Comparte tu enlace', d: 'Va en tu Instagram, tu WhatsApp o tu perfil de Google. Tus clientes reservan solos y tú decides si piden anticipo.', enlace: 'barbella.mx/reservar/tu-local' },
+    { t: 'Cobra y cierra el día', d: 'Cobras desde la cita. Al cierre cuentas el efectivo y ves cuánto vendió cada quien.', total: [['Esperado', '$4,870'], ['Contado', '$4,870'], ['Diferencia', '$0']] }
   ];
 </script>
 
 <section id="como" class="pasos" aria-labelledby="t-pasos">
-  <div class="envoltura">
-    <header use:revelar>
-      <p class="rotulo">Cómo empiezas</p>
-      <h2 id="t-pasos" class="titulo">Lo configuras en una tarde, sin instalar nada.</h2>
+  <div class="envoltura rejilla">
+    <header>
+      <h2 id="t-pasos" class="titulo">Empieza a usarlo hoy mismo.</h2>
+      <a class="btn" href="/registro">Crear mi cuenta gratis</a>
+      <p>14 días con todo incluido, sin tarjeta y sin instalar nada.</p>
     </header>
     <ol>
       {#each pasos as p, i}
-        <li class="tarjeta {i === 0 ? 'sd-baja' : i === 2 ? 'sd-sube' : ''}" use:revelar={{ retraso: i * 90 }}>
-          <div class="vista" aria-hidden="true">
-            {#if p.muestra}
-              <div class="mini">{#each p.muestra as [n, dur, pr]}<div class="fila"><b>{n}</b><span>{dur}</span><span>{pr}</span></div>{/each}</div>
-            {:else if p.enlace}
-              <div class="mini enlace"><span class="url">{p.enlace}</span><span class="copiar">Copiar enlace</span></div>
-            {:else}
-              <div class="mini total"><span>Corte de caja · hoy</span><b>{p.total}</b><small>Sin diferencia</small></div>
-            {/if}
-          </div>
-          <div class="txt">
-            <span class="n">Paso {i + 1}</span>
+        <li use:revelar>
+          <span class="n" aria-hidden="true">{i + 1}</span>
+          <div>
             <h3>{p.t}</h3>
             <p>{p.d}</p>
+            {#if p.filas}<table aria-label="Ejemplo de servicios"><tbody>{#each p.filas as [a, b, c]}<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>{/each}</tbody></table>
+            {:else if p.enlace}<p class="enlace">{p.enlace}</p>
+            {:else}<table aria-label="Ejemplo de corte de caja"><tbody>{#each p.total as [a, b]}<tr><th scope="row">{a}</th><td>{b}</td></tr>{/each}</tbody></table>{/if}
           </div>
         </li>
       {/each}
     </ol>
-    <div class="accion" use:revelar>
-      <a class="btn" href="/registro">Crear mi cuenta gratis</a>
-      <span>14 días con todo incluido. Sin tarjeta.</span>
-    </div>
   </div>
 </section>
 
 <style>
-  .pasos { padding: clamp(64px, 9vw, 120px) 0; }
-  header { max-width: 680px; }
-  ol { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  li { overflow: hidden; display: flex; flex-direction: column; }
-  .vista { display: grid; place-items: center; height: 176px; padding: 24px; background: var(--surface-2); border-bottom: 1px solid var(--linea); }
-  .mini { width: 100%; max-width: 280px; padding: 12px; border-radius: 12px; background: var(--carta); border: 1px solid var(--linea); box-shadow: var(--sombra); font-size: 0.8125rem; }
-  .fila { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 6px 4px; }
-  .fila + .fila { border-top: 1px solid var(--linea); }
-  .fila span { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
-  .enlace { display: grid; gap: 8px; }
-  .url { padding: 8px 10px; border-radius: 8px; background: var(--surface-2); font-weight: 500; }
-  .copiar { display: grid; place-items: center; min-height: 32px; border-radius: 8px; background: var(--bermellon); color: #fff; font-weight: 600; }
-  .total { display: grid; gap: 2px; }
-  .total span { color: var(--tinta-suave); }
-  .total b { font-size: 1.875rem; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-  .total small { color: var(--salvia); font-weight: 600; }
-  .txt { padding: 24px; }
-  .n { font-size: 0.8125rem; font-weight: 600; color: var(--bermellon); }
-  h3 { margin: 8px 0 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
-  p { margin: 8px 0 0; line-height: 1.6; color: var(--tinta-suave); text-wrap: pretty; }
-  .accion { margin-top: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
-  .accion span { font-size: 0.875rem; color: var(--tinta-suave); }
-  @media (max-width: 900px) { ol { grid-template-columns: 1fr; } }
+  .pasos { padding: clamp(80px, 11vw, 160px) 0; }
+  .rejilla { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px clamp(40px, 7vw, 112px); align-items: start; }
+  header { position: sticky; top: 112px; }
+  header .btn { margin-top: 32px; }
+  header p { margin: 12px 0 0; font-size: 0.875rem; color: var(--tinta-suave); }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: clamp(56px, 8vw, 112px) minmax(0, 1fr); padding: 0 0 clamp(56px, 7vw, 96px); }
+  li:last-child { padding-bottom: 0; }
+  .n { font-size: clamp(3.5rem, 7vw, 6rem); font-weight: 800; line-height: 0.8; letter-spacing: -0.04em; color: var(--letra); }
+  h3 { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
+  div > p { margin: 8px 0 0; max-width: 46ch; color: var(--tinta-suave); text-wrap: pretty; }
+  table { width: 100%; margin-top: 24px; border-collapse: collapse; font-variant-numeric: tabular-nums; border-top: 1px solid var(--tinta); }
+  th, td { padding: 12px 0; font-weight: 500; text-align: left; border-bottom: 1px solid var(--linea); }
+  td { color: var(--tinta-suave); font-weight: 400; }
+  td:last-child { text-align: right; color: var(--tinta); font-weight: 600; }
+  div > .enlace { margin-top: 24px; max-width: none; padding: 16px 0; border-top: 1px solid var(--tinta); border-bottom: 1px solid var(--linea); font-size: clamp(1.125rem, 2vw, 1.5rem); font-weight: 500; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  @media (max-width: 860px) { .rejilla { grid-template-columns: minmax(0, 1fr); } header { position: static; } }
 </style>

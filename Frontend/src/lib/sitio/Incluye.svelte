@@ -1,27 +1,23 @@
 <script>
-  import { revelar } from './revelar.js';
-  // Todo lo que trae, agrupado. Solo funciones que existen hoy en el producto.
-  const grupos = [
-    ['Agenda y reservas', ['Agenda por profesional y por sucursal', 'Reserva en línea con tu propio enlace', 'Anticipo con Mercado Pago o transferencia', 'Lista de espera para huecos que se liberan', 'Bloqueos de horario y descansos', 'Recordatorios por correo y WhatsApp']],
-    ['Cobro y caja', ['Punto de venta con servicios y productos', 'Pagos mixtos, propina y descuento', 'Cobro con terminal Mercado Pago', 'Caja con corte y diferencia', 'Ticket en impresora térmica', 'Paquetes de sesiones y membresías']],
-    ['Clientes', ['Ficha con historial y notas', 'Tarjeta de sellos de lealtad', 'Mensajes de cumpleaños y de reactivación', 'Encuesta después de cada cita', 'Exportar los datos de un cliente']],
-    ['Equipo', ['Roles: dueño, recepción, caja y profesional', 'Horario de cada persona', 'Comisiones por servicio o producto', 'Verificación en dos pasos']],
-    ['Números', ['Ventas por día, método y persona', 'Ocupación de la agenda y clientes que regresan', 'Inventario con existencia mínima']],
-    ['Tus datos', ['Aviso de privacidad y solicitudes ARCO incluidos', 'Cada negocio ve solo lo suyo', 'Varias sucursales con el plan Pro']]
+  // Todo lo que trae, escrito como la carta de servicios de un salón: renglón, puntos y, en vez del precio, desde qué plan viene.
+  // Los planes salen de internal/api/plans.go: sin «pos» no hay cobros, comisiones, reportes, lealtad ni inventario.
+  const T = 'Todos los planes', C = 'Crecimiento', P = 'Pro';
+  const carta = [
+    ['Agenda', [['Agenda por profesional, con horarios y descansos', T], ['Página de reservas con tu enlace', T], ['Lista de espera para los huecos que se liberan', T], ['Anticipo por transferencia, con comprobante', T], ['Anticipo con Mercado Pago', C]]],
+    ['Clientes', [['Ficha con datos de contacto y notas', T], ['Recordatorios por correo y WhatsApp', T], ['Mensajes de cumpleaños y de reactivación', T], ['Encuesta después de cada cita', T], ['Tarjeta de sellos', C]]],
+    ['Cobro', [['Venta de servicios, productos y paquetes', C], ['Efectivo, tarjeta, transferencia o mixto', C], ['Corte de caja con diferencia', C], ['Ticket en impresora térmica', C], ['Terminal Mercado Pago', C]]],
+    ['El negocio', [['Comisiones por persona, servicio o producto', C], ['Inventario con existencia mínima', C], ['Reportes de ventas, ocupación y clientes que regresan', C], ['Página pública con tus productos', C], ['Hasta 10 sucursales', P]]]
   ];
 </script>
 
-<section class="incluye" aria-labelledby="t-incluye">
+<section class="incluye sobre-noche" aria-labelledby="t-incluye">
   <div class="envoltura">
-    <header use:revelar>
-      <p class="rotulo">Todo incluido</p>
-      <h2 id="t-incluye" class="titulo">Lo que necesita un local, sin pagar cinco aplicaciones.</h2>
-    </header>
-    <div class="grupos">
-      {#each grupos as [t, items], i}
-        <div class="g tarjeta {i % 3 === 0 ? 'sd-baja' : i % 3 === 2 ? 'sd-sube' : ''}" use:revelar={{ retraso: (i % 3) * 80 }}>
-          <h3>{t}</h3>
-          <ul>{#each items as it}<li>{it}</li>{/each}</ul>
+    <h2 id="t-incluye" class="titulo">Todo lo que incluye.</h2>
+    <div class="hojas">
+      {#each carta as [nombre, items]}
+        <div class="hoja">
+          <h3>{nombre}</h3>
+          <dl>{#each items as [que, plan]}<div><dt>{que}</dt><i aria-hidden="true"></i><dd class:todos={plan === T}>{plan}</dd></div>{/each}</dl>
         </div>
       {/each}
     </div>
@@ -29,15 +25,15 @@
 </section>
 
 <style>
-  .incluye { padding: clamp(64px, 9vw, 120px) 0; background: var(--carta); border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
-  .g { padding: 24px; background: var(--ticket); box-shadow: none; transition: box-shadow 500ms var(--ease), background-color 500ms var(--ease); }
-  .g:hover { background: var(--carta); box-shadow: var(--sombra); }
-  header { max-width: 680px; }
-  .grupos { margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 16px; }
-  h3 { margin: 0 0 16px; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  li { position: relative; padding-left: 24px; font-size: 0.9375rem; line-height: 1.45; color: var(--tinta); }
-  li::before { content: ''; position: absolute; left: 0; top: 0.35em; width: 14px; height: 14px; border-radius: 50%; background: #e3f1ea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f7a5b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 10px no-repeat; }
-  @media (max-width: 900px) { .grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .grupos { grid-template-columns: 1fr; } }
+  .incluye { padding: clamp(80px, 11vw, 160px) 0; }
+  .hojas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px clamp(40px, 6vw, 96px); margin-top: 64px; }
+  h3 { margin: 0 0 16px; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.025em; color: var(--activo); }
+  dl { margin: 0; }
+  dl div { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; line-height: 1.4; }
+  dt { flex: 0 1 auto; }
+  /* los puntos que llevan la vista del servicio al precio, como en la carta de la pared */
+  i { flex: 1 1 24px; min-width: 24px; border-bottom: 2px dotted rgb(227 246 243 / 0.35); transform: translateY(-4px); }
+  dd { flex: none; margin: 0; font-weight: 600; white-space: nowrap; }
+  dd.todos { font-weight: 400; color: var(--tinta-suave); }
+  @media (max-width: 860px) { .hojas { grid-template-columns: minmax(0, 1fr); gap: 48px; margin-top: 48px; } }
 </style>

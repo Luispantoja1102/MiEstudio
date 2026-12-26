@@ -13,13 +13,12 @@
   ];
 </script>
 
-<section id="preguntas" class="preguntas" aria-labelledby="t-preguntas">
+<section id="preguntas" class="preguntas sobre-blanco" aria-labelledby="t-preguntas">
   <div class="envoltura rejilla">
     <header use:revelar>
-      <p class="rotulo">Preguntas frecuentes</p>
-      <h2 id="t-preguntas" class="titulo">Lo que nos preguntan antes de empezar.</h2>
+      <h2 id="t-preguntas" class="titulo">Preguntas frecuentes.</h2>
     </header>
-    <div class="lista tarjeta" use:revelar={{ retraso: 100 }}>
+    <div class="lista" use:revelar={{ retraso: 100 }}>
       {#each faqs as [q, a]}
         <details>
           <summary>{q}<span class="mas" aria-hidden="true"></span></summary>
@@ -31,20 +30,20 @@
 </section>
 
 <style>
-  .preguntas { padding: clamp(64px, 9vw, 120px) 0; background: var(--carta); border-top: 1px solid var(--linea); }
+  .preguntas { padding: 0 0 clamp(80px, 11vw, 160px); }
   .rejilla { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: start; }
   header { position: sticky; top: 96px; }
-  .lista { padding: 8px 24px; background: var(--ticket); box-shadow: none; }
+  .lista { border-top: 1px solid var(--tinta); }
   details + details { border-top: 1px solid var(--linea); }
   summary { display: flex; letter-spacing: -0.01em; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; padding: 16px 0; font-size: 1.125rem; font-weight: 600; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
-  .mas { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--carta); box-shadow: 0 0 0 1px var(--linea), 0 1px 2px rgb(17 17 20 / 0.06); }
+  .mas { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgb(var(--ink-rgb) / 0.08); }
   .mas::before, .mas::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; background: var(--tinta); transform: translate(-50%, -50%); transition: transform 300ms var(--ease); }
   .mas::after { transform: translate(-50%, -50%) rotate(90deg); }
   details[open] .mas::after { transform: translate(-50%, -50%) rotate(0deg); }
-  details[open] .mas { background: var(--tinta); }
-  details[open] .mas::before, details[open] .mas::after { background: var(--carta); }
+  details[open] .mas { background: var(--activo); }
+  details[open] .mas::before, details[open] .mas::after { background: #00312c; }
   p { margin: 0 0 24px; max-width: 60ch; line-height: 1.6; color: var(--tinta-suave); text-wrap: pretty; }
-  summary:focus-visible { outline: 3px solid var(--bermellon); outline-offset: 4px; border-radius: 4px; }
+  summary:focus-visible { outline: 3px solid var(--tinta); outline-offset: 4px; border-radius: 4px; }
   @media (max-width: 860px) { .rejilla { grid-template-columns: 1fr; gap: 32px; } header { position: static; } summary { font-size: 1rem; } }
 </style>
