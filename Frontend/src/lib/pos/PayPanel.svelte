@@ -1,21 +1,21 @@
 <script>
-  import { onDestroy, untrack } from 'svelte';
-  import Modal from '$lib/Modal.svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
+  import { beforeNavigate } from '$app/navigation';
   import Icon from '$lib/Icon.svelte';
   import { api } from '$lib/api.js';
   import { money, toCents, toPesos, usd, usdToPesos } from '$lib/format.js';
   import { PAY_METHODS, defaultMethod, visibleMethods } from './payMethods.js';
 
-  // «Cobrar venta»: elige cómo paga el cliente lo que falta (due) y arma los pagos para /api/sales.
+  // Segundo paso del ticket, en la misma hoja: elige cómo paga el cliente lo que falta (due) y arma los pagos para /api/sales.
   // El anticipo y las sesiones de paquete ya vienen descontados en `due`; aquí solo se cobra el resto.
   // saleKey identifica la venta del ticket: el servidor la usa para retomar el cobro que ya mandó en lugar de mandar otro.
-  let { open = $bindable(false), due = 0, items = 0, branchId, saleKey, point, disabled = [], usdRate = null, onpay } = $props();
+  let { open = $bindable(false), locked = $bindable(false), due = 0, items = 0, branchId, saleKey, point, disabled = [], usdRate = null, onpay } = $props();
 
   // solo las formas de pago que el negocio dejó encendidas en Ajustes
   const ICONS = { cash: 'wallet', card: 'card', transfer: 'receipt', split: 'percent' };
   const methods = $derived(visibleMethods(PAY_METHODS, disabled));
 
-  let method = $state('cash');
+  let method = $state(defaultMethod(PAY_METHODS, disabled));
   let received = $state('');
   let usdIn = $state(''); // dólares recibidos (solo si la caja se abrió con tipo de cambio)
   let cardPart = $state('');
@@ -53,7 +53,11 @@
   const change = $derived(cashCents > 0 && handed > 0 ? Math.max(handed - cashCents, 0) : 0);
   const short = $derived(cashCents > 0 && handed > 0 ? Math.max(cashCents - handed, 0) : 0);
   const usesTerminal = $derived(cardCents >= 100 && point?.ok && !manual);
-  const locked = $derived(busy || phase !== 'idle');
+  $effect(() => {
+    locked = busy || phase !== 'idle';
+  });
+  // con un cobro en curso no se sale de la pantalla: la venta quedaría sin registrar
+  beforeNavigate(({ cancel }) => locked && cancel());
   // Exacto + los billetes que probablemente entregue el cliente
   const bills = $derived.by(() => {
     if (cashCents <= 0) return [];
@@ -66,27 +70,13 @@
   });
   const billLabel = (v, i) => (i === 0 ? 'Exacto' : money(v).replace(/\.00$/, ''));
 
-  // cada vez que se abre, empieza limpio
-  let wasOpen = false;
-  $effect(() => {
-    if (open && !wasOpen) untrack(reset);
-    wasOpen = open;
-  });
-  function reset() {
-    method = defaultMethod(PAY_METHODS, disabled);
-    received = '';
-    usdIn = '';
-    cardPart = '';
-    reference = '';
-    manual = false;
-    error = '';
-    notice = '';
-    hint = '';
-    busy = false;
-    phase = 'idle';
-    chargeId = '';
-    run += 1;
+  // con teclado físico se puede escribir de inmediato; en celular no se abre el teclado encima
+  let form;
+  async function focusFirst() {
+    await tick();
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) (form?.querySelector('.cuerpo input') ?? form?.querySelector('.pay-btn'))?.focus();
   }
+  onMount(focusFirst);
   onDestroy(() => (run += 1));
   function pick(id) {
     if (locked) return;
@@ -94,6 +84,7 @@
     error = '';
     received = '';
     usdIn = '';
+    focusFirst();
   }
 
   // Cobro en la terminal: se envía, se espera la aprobación y recién entonces se registra la venta.
@@ -179,7 +170,7 @@
 
   async function confirm(e) {
     e?.preventDefault();
-    if (locked) return;
+    if (busy || phase !== 'idle') return; // directo: `locked` se actualiza un instante después
     error = '';
     notice = '';
     if (!none) {
@@ -215,145 +206,116 @@
   }
 
   function keys(e) {
-    if (open && e.key === 'F12') {
+    if (e.defaultPrevented) return; // el F12 que abrió este paso no debe confirmarlo también
+    if (e.key === 'F12') {
       e.preventDefault();
       confirm();
-    }
+    } else if (e.key === 'Escape' && !locked) open = false;
   }
 </script>
 
 <svelte:window onkeydown={keys} />
 
-<Modal bind:open title="Cobrar venta" {locked}>
-  <form class="pay" onsubmit={confirm}>
-    <div class="total">
-      <span>{none ? 'Ya está cubierto' : 'Total a pagar'}</span>
-      <strong>{money(due)}</strong>
-      <small>{items} {items === 1 ? 'artículo' : 'artículos'}</small>
-    </div>
+<form class="pagar" aria-label="Pago" bind:this={form} onsubmit={confirm}>
+  <div class="cuerpo">
+    <button type="button" class="volver" disabled={locked} onclick={() => (open = false)}><Icon name="arrow-left" size={18} />Volver al ticket</button>
 
     {#if none}
-      <p class="note">El anticipo o el paquete cubren la venta completa. Confirma para registrarla.</p>
+      <h2>Ya está pagado</h2>
+      <p class="nota">El anticipo o el paquete cubren la venta completa. Confirma para registrarla.</p>
     {:else}
-      <div class="methods" role="radiogroup" aria-label="Forma de pago">
+      <h2 id="como-paga">¿Cómo paga?</h2>
+      <div class="formas" role="radiogroup" aria-labelledby="como-paga">
         {#each methods as m (m.id)}
-          <button type="button" role="radio" aria-checked={method === m.id} class="method" class:on={method === m.id} disabled={locked} onclick={() => pick(m.id)}>
-            <Icon name={ICONS[m.id]} size={20} />
-            <span>{m.label}</span>
-          </button>
+          <button type="button" role="radio" aria-checked={method === m.id} disabled={locked} onclick={() => pick(m.id)}><Icon name={ICONS[m.id]} size={20} />{m.label}</button>
         {/each}
       </div>
 
       {#if method === 'split'}
-        <label class="field">Parte con tarjeta
-          <input inputmode="decimal" bind:value={cardPart} placeholder="0.00" disabled={locked} />
-        </label>
-        <p class="note">Resto en efectivo: <b>{money(cashCents)}</b></p>
+        <label class="field">Parte con tarjeta <input inputmode="decimal" bind:value={cardPart} placeholder="0.00" disabled={locked} /></label>
+        <p class="nota">El resto en efectivo: <b>{money(cashCents)}</b></p>
       {/if}
 
-      {#if cardCents > 0 && point}
-        <div class="point" class:ok={point.ok && !manual} class:bad={!point.ok && !manual} role="status" aria-live="polite">
+      {#if cardCents > 0 && point && (phase !== 'idle' || (!manual && point.ok))}
+        <div class="terminal" role="status" aria-live="polite">
           {#if phase !== 'idle'}
-            <strong>{chargeId ? 'Pasa o inserta la tarjeta en la terminal' : 'Enviando el cobro a la terminal…'}</strong>
+            <b>{chargeId ? 'Pasa o inserta la tarjeta en la terminal' : 'Enviando el cobro a la terminal…'}</b>
             <span>Cobrando {money(cardCents)}. Puedes cancelar si el cliente ya no paga.</span>
-            {#if hint}<span class="hint">{hint}</span>{/if}
+            {#if hint}<span>{hint}</span>{/if}
             <button type="button" class="btn ghost sm" onclick={cancelTerminal}>Cancelar cobro</button>
-          {:else if manual}
-            <span>Cobra <b>{money(cardCents)}</b> en tu terminal y confirma cuando salga aprobado.</span>
-            {#if point.ok}<button type="button" class="btn ghost sm" onclick={() => (manual = false)}>Usar la terminal conectada</button>{/if}
-          {:else if point.ok}
-            <strong>Terminal lista</strong>
-            <span>Al confirmar se envía el cobro de {money(cardCents)} a la terminal.</span>
-            <button type="button" class="btn ghost sm" onclick={() => (manual = true)}>Cobrar manual</button>
           {:else}
-            <strong>Terminal no disponible</strong>
-            <span>{point.message || 'Cobra con tu terminal y confirma cuando salga aprobado.'}</span>
+            <b>Terminal lista</b>
+            <span>Al confirmar se le envía el cobro de {money(cardCents)}.</span>
+            <button type="button" class="btn ghost sm" onclick={() => (manual = true)}>Cobrar en otra terminal</button>
           {/if}
         </div>
       {:else if cardCents > 0}
-        <p class="note">Cobra <b>{money(cardCents)}</b> en tu terminal y confirma cuando salga aprobado.</p>
+        <p class="nota">Cobra <b>{money(cardCents)}</b> en tu terminal y confirma cuando salga aprobado.</p>
+        {#if point && !point.ok && point.message}<p class="nota">{point.message}</p>{/if}
+        {#if point?.ok}<button type="button" class="btn ghost sm" onclick={() => (manual = false)}>Usar la terminal conectada</button>{/if}
       {/if}
 
       {#if cashCents > 0}
-        <label class="field">{usdRate ? 'Pesos recibidos' : 'Efectivo recibido'}
-          <input class="big" inputmode="decimal" bind:value={received} placeholder={usdRate && usdCents > 0 ? '0.00' : toPesos(cashCents)} disabled={locked} onfocus={(e) => e.currentTarget.select()} />
+        <label class="field">{usdRate ? 'Pesos que te dio' : '¿Con cuánto paga?'}
+          <input class="grande" inputmode="decimal" bind:value={received} placeholder={usdRate && usdCents > 0 ? '0.00' : toPesos(cashCents)} disabled={locked} onfocus={(e) => e.currentTarget.select()} />
         </label>
-        <div class="bills">
+        <div class="billetes">
           {#each bills as v, i (v)}
-            <button type="button" class="bill" class:on={receivedCents === v} disabled={locked} onclick={() => (received = toPesos(v))}>{billLabel(v, i)}</button>
+            <button type="button" class="chip" aria-pressed={receivedCents === v} disabled={locked} onclick={() => (received = toPesos(v))}>{billLabel(v, i)}</button>
           {/each}
         </div>
         {#if usdRate}
-          <label class="field">Dólares recibidos (USD)
+          <label class="field">Dólares que te dio
             <input inputmode="decimal" bind:value={usdIn} placeholder="0.00" disabled={locked} onfocus={(e) => e.currentTarget.select()} />
-            {#if usdCents > 0}<small class="usdnote">{usd(usdCents)} = {money(usdValue)} al tipo de cambio de {money(usdRate)}</small>{/if}
+            {#if usdCents > 0}<small>{usd(usdCents)} son {money(usdValue)}, a {money(usdRate)} por dólar</small>{/if}
           </label>
         {/if}
-        <div class="change" class:short={short > 0} class:zero={!short && !change}>
-          <span>{short > 0 ? 'Faltan' : 'Cambio'}</span>
-          <strong>{money(short > 0 ? short : change)}</strong>
-        </div>
+        <div class="cambio" class:falta={short > 0} class:cero={!short && !change} role="status"><span>{short > 0 ? 'Faltan' : 'Cambio'}</span><strong>{money(short > 0 ? short : change)}</strong></div>
       {/if}
 
       {#if method === 'transfer'}
-        <p class="note">Confirma que la transferencia de <b>{money(due)}</b> ya llegó a la cuenta.</p>
-        <label class="field">Folio SPEI o últimos dígitos (opcional)
-          <input bind:value={reference} maxlength="100" placeholder="Ej. 4821 o clave de rastreo" disabled={locked} />
-        </label>
+        <p class="nota">Revisa que la transferencia de <b>{money(due)}</b> ya llegó a tu cuenta.</p>
+        <label class="field">Folio o últimos dígitos (opcional) <input bind:value={reference} maxlength="100" placeholder="Ej. 4821" disabled={locked} /></label>
       {/if}
     {/if}
 
-    {#if notice}<p class="note" role="status">{notice}</p>{/if}
+    {#if notice}<p class="nota" role="status">{notice}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
+  </div>
 
-    <div class="acts">
-      <button type="button" class="btn ghost" disabled={locked} onclick={() => (open = false)}>Cancelar</button>
-      <button class="btn lg" disabled={locked}>
-        {busy ? (phase === 'waiting' ? 'Esperando terminal…' : 'Cobrando…') : usesTerminal ? 'Cobrar en terminal' : 'Confirmar cobro'}
-        <kbd>F12</kbd>
-      </button>
-    </div>
-  </form>
-</Modal>
+  <div class="t-foot sobre-tinta">
+    <div class="grand"><span>{items} {items === 1 ? 'artículo' : 'artículos'}</span><strong>{money(due)}</strong></div>
+    <button class="pay-btn" disabled={locked}>{busy ? (phase === 'waiting' ? 'Esperando la terminal…' : 'Registrando…') : usesTerminal ? 'Enviar a la terminal' : none ? 'Registrar venta' : 'Confirmar cobro'}<kbd>F12</kbd></button>
+  </div>
+</form>
 
 <style>
-  .pay { display: grid; gap: 0.9rem; }
-  .pay .field { margin: 0; }
-  .total { display: grid; justify-items: center; gap: 2px; padding: 1rem; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); }
-  .total span { font-size: 0.85rem; font-weight: 600; }
-  .total strong { font-family: var(--font-num, inherit); font-size: 2.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .total small { color: var(--muted); }
+  .pagar { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; margin: 0; }
+  .cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 16px; padding: 12px 20px 20px; }
+  .volver { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; font: inherit; font-size: 0.9375rem; font-weight: 500; color: var(--muted); background: none; border: 0; cursor: pointer; }
+  .volver:hover:not(:disabled) { color: var(--text); }
+  .volver:disabled { opacity: 0.4; cursor: not-allowed; }
+  h2 { margin: -8px 0 0; font-size: 1.25rem; letter-spacing: -0.02em; }
+  .field { margin: 0; }
+  .field small { color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+  .nota { margin: 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
+  .nota b { color: var(--text); }
+  .error { margin: 0; }
 
-  .methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
-  .method {
-    display: grid; justify-items: center; gap: 4px; min-height: 64px; padding: 0.6rem 0.4rem; font: inherit; font-weight: 600; color: var(--text);
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
-    transition: border-color var(--dur-ui, 0.2s) var(--ease), background-color var(--dur-ui, 0.2s) var(--ease), transform var(--dur-press, 0.15s) var(--ease);
-  }
-  .method:hover:not(:disabled) { border-color: var(--muted); }
-  .method:active:not(:disabled) { transform: scale(0.97); }
-  .method.on { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
-  .method:disabled { opacity: 0.6; cursor: not-allowed; }
+  .formas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .formas button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; font: inherit; font-weight: 600; color: var(--text); background: var(--surface-2); border: 0; border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease); }
+  .formas button:hover:not(:disabled) { background: var(--accent-soft); }
+  .formas button[aria-checked='true'], .formas button[aria-checked='true']:hover { background: var(--mark); color: var(--mark-ink); }
+  .formas button:disabled { opacity: 0.6; cursor: not-allowed; }
 
-  .big { min-height: 56px; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
-  .bills { display: flex; flex-wrap: wrap; gap: 8px; }
-  .bill { min-height: 44px; padding: 0 1rem; font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
-  .bill.on { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
-  .change { display: flex; justify-content: space-between; align-items: baseline; padding: 0.7rem 1rem; border-radius: var(--radius-sm); background: var(--ok-soft); color: var(--ok); font-weight: 600; }
-  .change strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-  .change.short { background: var(--danger-soft); color: var(--danger); }
-  .usdnote { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
-  .change.zero { background: var(--surface-2); color: var(--muted); }
-
-  .point { display: grid; gap: 4px; justify-items: start; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.92rem; }
-  .point.ok { border-color: var(--ok); background: var(--ok-soft); }
-  .point.bad { border-color: var(--danger); background: var(--danger-soft); }
-  .hint { color: var(--muted); font-size: 0.85rem; }
-  .note { margin: 0; color: var(--muted); font-size: 0.92rem; }
-  .note b { color: var(--text); }
-
-  .acts { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
-  .acts .btn.lg { flex: 1; min-width: 200px; gap: 10px; }
-  kbd { padding: 1px 6px; font: inherit; font-size: 0.75rem; border: 1px solid currentColor; border-radius: 4px; opacity: 0.7; }
-  @media (pointer: coarse) { kbd { display: none; } }
+  input.grande { min-height: 60px; font-size: 1.625rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .billetes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -4px; }
+  .billetes .chip { min-height: 44px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cambio { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 3px solid var(--text); font-weight: 600; }
+  .cambio strong { font-size: 2rem; line-height: 1.1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums lining-nums; }
+  .cambio.cero strong { color: var(--muted); font-weight: 600; }
+  .cambio.falta { color: var(--danger); border-color: var(--danger); }
+  .terminal { display: grid; gap: 4px; justify-items: start; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--accent-soft); font-size: 0.9375rem; line-height: 1.45; }
+  .terminal .btn { margin-top: 8px; }
+  kbd { display: none; }
 </style>
