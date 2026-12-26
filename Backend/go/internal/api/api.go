@@ -233,6 +233,8 @@ func (a *API) Routes() http.Handler {
 	mux.Handle("PUT /api/catalog", a.tenant(a.putCatalog, admin))
 	mux.Handle("GET /api/pay-methods", a.tenant(a.posOnly(a.getPayMethods), sell...))
 	mux.Handle("PUT /api/pay-methods", a.tenant(a.posOnly(a.putPayMethods), admin))
+	mux.Handle("GET /api/usd", a.tenant(a.posOnly(a.getUSD), sell...))
+	mux.Handle("PUT /api/usd", a.tenant(a.posOnly(a.putUSD), admin))
 	mux.Handle("POST /api/sales", a.tenant(a.posOnly(a.createSale), sell...))
 	mux.Handle("GET /api/sales", a.tenant(a.posOnly(a.listSales), sell...))
 	mux.Handle("GET /api/sales/{id}", a.tenant(a.posOnly(a.getSale), sell...))

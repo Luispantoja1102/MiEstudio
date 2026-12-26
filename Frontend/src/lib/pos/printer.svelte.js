@@ -7,7 +7,7 @@
 // Estilo del ticket (printer.style):
 //  - "image": imprime el mismo diseño de la ventana del ticket (se convierte en imagen). Es el valor por defecto.
 //  - "text":  ticket en texto plano ESC/POS (más rápido, sin diseño).
-import { METHODS } from '$lib/format.js';
+import { METHODS, usd } from '$lib/format.js';
 import { buildCashClose, buildReceipt, buildTestPage, money } from './escpos.js';
 import { buildRasterTicket, renderTicketBitmap } from './ticketRaster.js';
 
@@ -351,6 +351,7 @@ export function receiptData(sale, tz = 'America/Tijuana') {
     payments: sale.payments.flatMap((p) => {
       const rows = [[`${METHODS[p.method] || p.method}${p.reference ? ` · ${p.reference}` : ''}`, money(pesos(p.amount_cents))]];
       if (p.method === 'cash' && p.received_cents && p.received_cents > p.amount_cents) rows.push(['  Recibido', money(pesos(p.received_cents))]);
+      if (p.usd_cents) rows.push(['  En dólares', `${usd(p.usd_cents)} a ${money(pesos(p.usd_rate_cents))}`]);
       return rows;
     }),
     change: pesos(sale.change_cents),
@@ -389,6 +390,17 @@ export function cashCloseData(r, tz = 'America/Tijuana') {
     collected: pesos(r.by_method.reduce((n, m) => n + m.amount_cents, 0)),
     opening: pesos(r.opening_cents),
     cashIn: pesos(r.cash_in_cents),
+    usdPesos: pesos(r.usd_pesos_cents || 0),
+    usd: r.usd_rate_cents
+      ? {
+          rate: money(pesos(r.usd_rate_cents)),
+          received: usd(r.usd_in_cents),
+          expected: usd(r.expected_usd_cents),
+          counted: closed && r.counted_usd_cents != null ? usd(r.counted_usd_cents) : '',
+          diff: r.diff_usd_cents ?? 0,
+          diffText: r.diff_usd_cents ? usd(Math.abs(r.diff_usd_cents)) : ''
+        }
+      : null,
     movesIn: pesos(r.moves_in_cents),
     movesOut: pesos(r.moves_out_cents),
     expected: pesos(r.expected_cents),

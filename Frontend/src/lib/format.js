@@ -3,6 +3,11 @@ const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' 
 export const money = (cents) => mxn.format(cents / 100);
 export const toPesos = (cents) => (cents / 100).toFixed(2);
 
+// Dólares (centavos de dólar). El tipo de cambio va en centavos de peso por dólar (1850 = $18.50), igual que en el servidor.
+const usdFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+export const usd = (cents) => 'US' + usdFmt.format(cents / 100);
+export const usdToPesos = (usdCents, rate) => Math.floor((usdCents * rate + 50) / 100);
+
 // "150.50" -> 15050; devuelve NaN si no es un monto válido.
 export const toCents = (value) => {
   const n = Number(String(value).trim().replace(',', '.'));

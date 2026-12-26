@@ -30,25 +30,32 @@ type methodTotal struct {
 }
 
 type cashSummary struct {
-	ID            int64         `json:"id"`
-	BranchID      int64         `json:"branch_id"`
-	OpenedBy      string        `json:"opened_by"`
-	OpenedAt      time.Time     `json:"opened_at"`
-	OpeningCents  int           `json:"opening_cents"`
-	ClosedBy      string        `json:"closed_by"`
-	ClosedAt      *time.Time    `json:"closed_at"`
-	CountedCents  *int          `json:"counted_cents"`
-	ExpectedCents int           `json:"expected_cents"`
-	DiffCents     *int          `json:"diff_cents"`
-	Note          string        `json:"note"`
-	Sales         int           `json:"sales"`
-	SalesCents    int           `json:"sales_cents"` // lo vendido, sin propinas
-	TipCents      int           `json:"tip_cents"`
-	CashInCents   int           `json:"cash_in_cents"` // efectivo cobrado, ya sin el cambio
-	MovesIn       int           `json:"moves_in_cents"`
-	MovesOut      int           `json:"moves_out_cents"`
-	ByMethod      []methodTotal `json:"by_method"`
-	Movements     []cashMove    `json:"movements"`
+	ID            int64      `json:"id"`
+	BranchID      int64      `json:"branch_id"`
+	OpenedBy      string     `json:"opened_by"`
+	OpenedAt      time.Time  `json:"opened_at"`
+	OpeningCents  int        `json:"opening_cents"`
+	ClosedBy      string     `json:"closed_by"`
+	ClosedAt      *time.Time `json:"closed_at"`
+	CountedCents  *int       `json:"counted_cents"`
+	ExpectedCents int        `json:"expected_cents"`
+	DiffCents     *int       `json:"diff_cents"`
+	Note          string     `json:"note"`
+	Sales         int        `json:"sales"`
+	SalesCents    int        `json:"sales_cents"` // lo vendido, sin propinas
+	TipCents      int        `json:"tip_cents"`
+	CashInCents   int        `json:"cash_in_cents"` // efectivo cobrado, ya sin el cambio
+	// Dólares: tipo de cambio de la caja (nulo si no se abrió con dólares), lo recibido y lo que debe haber.
+	UsdRateCents     *int          `json:"usd_rate_cents"`
+	UsdInCents       int           `json:"usd_in_cents"`    // dólares recibidos (centavos de dólar)
+	UsdPesosCents    int           `json:"usd_pesos_cents"` // lo que valen en pesos, ya contado como efectivo cobrado
+	ExpectedUsdCents int           `json:"expected_usd_cents"`
+	CountedUsdCents  *int          `json:"counted_usd_cents"`
+	DiffUsdCents     *int          `json:"diff_usd_cents"`
+	MovesIn          int           `json:"moves_in_cents"`
+	MovesOut         int           `json:"moves_out_cents"`
+	ByMethod         []methodTotal `json:"by_method"`
+	Movements        []cashMove    `json:"movements"`
 }
 
 type queryer interface {
@@ -60,14 +67,14 @@ type queryer interface {
 // El dinero cuenta en la caja que estaba abierta cuando se recibió.
 func summarizeCash(ctx context.Context, q queryer, bizID, id int64) (*cashSummary, error) {
 	var c cashSummary
-	var expected *int
+	var expected, expectedUSD *int
 	err := q.QueryRow(ctx,
 		`SELECT cs.id, cs.branch_id, COALESCE(ou.name, ''), cs.opened_at, cs.opening_cents, COALESCE(cu.name, ''),
-		        cs.closed_at, cs.counted_cents, cs.expected_cents, cs.note
+		        cs.closed_at, cs.counted_cents, cs.expected_cents, cs.note, cs.usd_rate_cents, cs.counted_usd_cents, cs.expected_usd_cents
 		 FROM cash_sessions cs JOIN branches b ON b.id = cs.branch_id
 		 LEFT JOIN users ou ON ou.id = cs.opened_by LEFT JOIN users cu ON cu.id = cs.closed_by
 		 WHERE cs.id = $1 AND b.business_id = $2`, id, bizID).
-		Scan(&c.ID, &c.BranchID, &c.OpenedBy, &c.OpenedAt, &c.OpeningCents, &c.ClosedBy, &c.ClosedAt, &c.CountedCents, &expected, &c.Note)
+		Scan(&c.ID, &c.BranchID, &c.OpenedBy, &c.OpenedAt, &c.OpeningCents, &c.ClosedBy, &c.ClosedAt, &c.CountedCents, &expected, &c.Note, &c.UsdRateCents, &c.CountedUsdCents, &expectedUSD)
 	if err != nil {
 		return nil, err
 	}
@@ -117,9 +124,24 @@ func summarizeCash(ctx context.Context, q queryer, bizID, id int64) (*cashSummar
 		}
 		c.Movements = append(c.Movements, m)
 	}
-	c.ExpectedCents = c.OpeningCents + c.CashInCents + c.MovesIn - c.MovesOut
+	// el efectivo cobrado incluye lo pagado en dólares, que no entra al cajón de pesos
+	if err := q.QueryRow(ctx,
+		`SELECT COALESCE(sum(sp.usd_cents), 0), COALESCE(sum((sp.usd_cents * sp.usd_rate_cents + 50) / 100), 0)
+		 FROM sale_payments sp JOIN sales s ON s.id = sp.sale_id
+		 WHERE sp.cash_session_id = $1 AND s.status = 'paid' AND sp.usd_cents > 0`, id).Scan(&c.UsdInCents, &c.UsdPesosCents); err != nil {
+		return nil, err
+	}
+	c.ExpectedCents = c.OpeningCents + c.CashInCents - c.UsdPesosCents + c.MovesIn - c.MovesOut
+	c.ExpectedUsdCents = c.UsdInCents
 	if c.ClosedAt != nil && expected != nil {
 		c.ExpectedCents = *expected // se congela al cerrar
+		if expectedUSD != nil {
+			c.ExpectedUsdCents = *expectedUSD
+		}
+	}
+	if c.CountedUsdCents != nil {
+		d := *c.CountedUsdCents - c.ExpectedUsdCents
+		c.DiffUsdCents = &d
 	}
 	if c.CountedCents != nil {
 		d := *c.CountedCents - c.ExpectedCents
@@ -178,10 +200,28 @@ func (a *API) openCash(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		BranchID     int64 `json:"branch_id"`
 		OpeningCents int   `json:"opening_cents"`
+		UsdRateCents int   `json:"usd_rate_cents"` // tipo de cambio del día; sin él se usa el de referencia
 	}
 	if !decode(w, r, &req) || req.OpeningCents < 0 || req.OpeningCents > maxPriceCents {
 		writeErr(w, http.StatusBadRequest, "solicitud inválida")
 		return
+	}
+	usdOn, usdRef, err := loadUSD(r.Context(), a.DB, p.BusinessID)
+	if err != nil {
+		serverErr(w)
+		return
+	}
+	var usdRate *int // la caja solo guarda tipo de cambio si el negocio cobra en dólares
+	if usdOn {
+		rate := req.UsdRateCents
+		if rate == 0 {
+			rate = usdRef
+		}
+		if !validUSDRate(rate) {
+			writeErr(w, http.StatusBadRequest, "el tipo de cambio debe estar entre $1 y $500 pesos por dólar")
+			return
+		}
+		usdRate = &rate
 	}
 	ok, err := activeBranch(r.Context(), a.DB, p.BusinessID, req.BranchID)
 	if err != nil {
@@ -194,8 +234,8 @@ func (a *API) openCash(w http.ResponseWriter, r *http.Request) {
 	}
 	var id int64
 	err = a.DB.QueryRow(r.Context(),
-		`INSERT INTO cash_sessions (branch_id, opened_by, opening_cents) VALUES ($1, $2, $3) RETURNING id`,
-		req.BranchID, p.UserID, req.OpeningCents).Scan(&id)
+		`INSERT INTO cash_sessions (branch_id, opened_by, opening_cents, usd_rate_cents) VALUES ($1, $2, $3, $4) RETURNING id`,
+		req.BranchID, p.UserID, req.OpeningCents, usdRate).Scan(&id)
 	if code, _ := pgConstraint(err); code == "23505" {
 		writeErr(w, http.StatusConflict, "ya hay una caja abierta en esta sucursal")
 		return
@@ -278,8 +318,11 @@ func (a *API) closeCash(w http.ResponseWriter, r *http.Request) {
 		BranchID     int64  `json:"branch_id"`
 		CountedCents int    `json:"counted_cents"`
 		Note         string `json:"note"`
+		// dólares contados en el cajón (centavos de dólar); obligatorio si se recibieron dólares
+		CountedUsdCents *int `json:"counted_usd_cents"`
 	}
-	if !decode(w, r, &req) || req.CountedCents < 0 || req.CountedCents > maxPriceCents || len(req.Note) > 500 {
+	if !decode(w, r, &req) || req.CountedCents < 0 || req.CountedCents > maxPriceCents || len(req.Note) > 500 ||
+		(req.CountedUsdCents != nil && (*req.CountedUsdCents < 0 || *req.CountedUsdCents > maxPriceCents)) {
 		writeErr(w, http.StatusBadRequest, "indica el efectivo contado")
 		return
 	}
@@ -308,9 +351,14 @@ func (a *API) closeCash(w http.ResponseWriter, r *http.Request) {
 		serverErr(w)
 		return
 	}
+	if c.ExpectedUsdCents > 0 && req.CountedUsdCents == nil {
+		writeErr(w, http.StatusBadRequest, "se recibieron dólares: cuenta los dólares del cajón")
+		return
+	}
 	if _, err := tx.Exec(ctx,
-		`UPDATE cash_sessions SET closed_at = now(), closed_by = $2, counted_cents = $3, expected_cents = $4, note = $5 WHERE id = $1`,
-		sid, p.UserID, req.CountedCents, c.ExpectedCents, strings.TrimSpace(req.Note)); err != nil {
+		`UPDATE cash_sessions SET closed_at = now(), closed_by = $2, counted_cents = $3, expected_cents = $4, note = $5,
+		   counted_usd_cents = $6, expected_usd_cents = $7 WHERE id = $1`,
+		sid, p.UserID, req.CountedCents, c.ExpectedCents, strings.TrimSpace(req.Note), req.CountedUsdCents, c.ExpectedUsdCents); err != nil {
 		serverErr(w)
 		return
 	}

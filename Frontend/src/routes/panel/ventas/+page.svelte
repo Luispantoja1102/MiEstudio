@@ -3,6 +3,7 @@
   import BranchPicker from '$lib/BranchPicker.svelte';
   import { autoPrints, clearPrintIssue, printInBrowser, printSale, printing, retryPrint } from '$lib/pos/printing.svelte.js';
   import PayDialog from '$lib/pos/PayDialog.svelte';
+  import UsdRate from '$lib/pos/UsdRate.svelte';
   import Modal from '$lib/Modal.svelte';
   import Icon from '$lib/Icon.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
@@ -25,6 +26,7 @@
   let cash = $state(null);
   let ready = $state(false);
   let opening = $state('');
+  let openRate = $state(null); // tipo de cambio de hoy (null si no se cobra en dólares)
   let services = $state([]);
   let products = $state([]);
   let packages = $state([]); // catálogo de paquetes
@@ -135,8 +137,9 @@
     error = '';
     const cents = toCents(opening || '0');
     if (Number.isNaN(cents)) return (error = 'Escribe un monto válido, por ejemplo 500');
+    if (Number.isNaN(openRate)) return (error = 'Escribe el tipo de cambio de hoy');
     try {
-      await api('/api/cash/open', { method: 'POST', body: { branch_id: branches.id, opening_cents: cents } });
+      await api('/api/cash/open', { method: 'POST', body: { branch_id: branches.id, opening_cents: cents, ...(openRate ? { usd_rate_cents: openRate } : {}) } });
       opening = '';
       await load();
     } catch (err) {
@@ -483,6 +486,7 @@
     <Surface title="Caja cerrada" description="Cuenta el efectivo con el que empiezas y ábrela para cobrar.">
       <form onsubmit={openCash}>
         <label class="field">Efectivo inicial (MXN) <input inputmode="decimal" bind:value={opening} placeholder="0.00" /></label>
+        <UsdRate bind:cents={openRate} />
         <button type="submit" class="btn">Abrir caja</button>
       </form>
     </Surface>
@@ -763,7 +767,7 @@
     </div>
   </div>
 
-  <PayDialog bind:open={payOpen} due={Math.max(toPay, 0)} {items} branchId={branches.id} saleKey={token} {point} disabled={disabledMethods} onpay={sell} />
+  <PayDialog bind:open={payOpen} due={Math.max(toPay, 0)} {items} branchId={branches.id} saleKey={token} {point} disabled={disabledMethods} usdRate={cash?.usd_rate_cents} onpay={sell} />
 
   <Modal bind:open={discOpen} title="Descuento">
     <form onsubmit={applyDiscount} class="mini-form">

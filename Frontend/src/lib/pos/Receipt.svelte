@@ -1,6 +1,6 @@
 <script>
   import './ticket.css';
-  import { METHODS, money } from '$lib/format.js';
+  import { METHODS, money, usd } from '$lib/format.js';
 
   // El ticket de una venta, en tinta negra sobre papel térmico (58 u 80 mm). Lo usan la ventana de impresión
   // (/imprimir/venta/[id]), la impresión directa en la térmica (se convierte en imagen) y el historial.
@@ -65,6 +65,7 @@
         {#each sale.payments as p}
           <strong>{METHODS[p.method] || p.method} {money(p.amount_cents)}</strong>
           {#if p.reference}<em>Ref. {p.reference}</em>{/if}
+          {#if p.usd_cents}<em>Incluye {usd(p.usd_cents)} a {money(p.usd_rate_cents)}</em>{/if}
         {/each}
         {#if received}<em>Recibido {money(received.received_cents)}</em>{/if}
       </div>

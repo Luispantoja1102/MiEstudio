@@ -9,8 +9,9 @@
   import PageHeader from '$lib/ui/PageHeader.svelte';
   import StatusBadge from '$lib/ui/StatusBadge.svelte';
   import Surface from '$lib/ui/Surface.svelte';
+  import UsdRate from '$lib/pos/UsdRate.svelte';
   import { api } from '$lib/api.js';
-  import { METHODS, formatDate, money, toCents, plural } from '$lib/format.js';
+  import { METHODS, formatDate, money, toCents, plural, usd } from '$lib/format.js';
   import { branches, loadBranches } from '$lib/branch.svelte.js';
   import { directPrinting } from '$lib/pos/printer.svelte.js';
   import { printCashClose, printing } from '$lib/pos/printing.svelte.js';
@@ -22,6 +23,8 @@
   let error = $state('');
   let notice = $state('');
   let opening = $state('');
+  let openRate = $state(null); // tipo de cambio de hoy (null si no se cobra en dólares)
+  let countedUsd = $state('');
   let move = $state({ kind: 'out', amount: '', concept: '' });
   let counted = $state('');
   let closeNote = $state('');
@@ -87,7 +90,8 @@
     lastClosed = null;
     const c = toCents(opening || '0');
     if (Number.isNaN(c)) return (error = 'Escribe un monto válido');
-    return act(() => api('/api/cash/open', { method: 'POST', body: { branch_id: branches.id, opening_cents: c } }), 'Caja abierta.').then(() => (opening = ''));
+    if (Number.isNaN(openRate)) return (error = 'Escribe el tipo de cambio de hoy');
+    return act(() => api('/api/cash/open', { method: 'POST', body: { branch_id: branches.id, opening_cents: c, ...(openRate ? { usd_rate_cents: openRate } : {}) } }), 'Caja abierta.').then(() => (opening = ''));
   };
   const addMove = (e) => {
     e.preventDefault();
@@ -101,12 +105,16 @@
     e.preventDefault();
     const c = toCents(counted);
     if (Number.isNaN(c)) return (error = 'Escribe el efectivo contado');
+    const u = countedUsd === '' ? null : toCents(countedUsd);
+    if (Number.isNaN(u)) return (error = 'Escribe los dólares contados');
+    if (cash.expected_usd_cents > 0 && u === null) return (error = 'Se recibieron dólares: cuenta los dólares del cajón');
     return act(async () => {
-      const r = await api('/api/cash/close', { method: 'POST', body: { branch_id: branches.id, counted_cents: c, note: closeNote } });
+      const r = await api('/api/cash/close', { method: 'POST', body: { branch_id: branches.id, counted_cents: c, note: closeNote, ...(u === null ? {} : { counted_usd_cents: u }) } });
       lastClosed = r.id;
       if (directPrinting()) printCashClose(r.id); // con térmica el corte sale solo
-      notice = r.diff_cents === 0 ? 'Caja cerrada: cuadra exacto.' : `Caja cerrada con ${r.diff_cents > 0 ? 'sobrante' : 'faltante'} de ${money(Math.abs(r.diff_cents))}.`;
-    }, '').then(() => ((counted = ''), (closeNote = ''), (closing = false)));
+      const side = (d, fmt) => (d === 0 ? 'cuadra exacto' : `${d > 0 ? 'sobrante' : 'faltante'} de ${fmt(Math.abs(d))}`);
+      notice = `Caja cerrada: pesos ${side(r.diff_cents, money)}${r.diff_usd_cents != null ? `, dólares ${side(r.diff_usd_cents, usd)}` : ''}.`;
+    }, '').then(() => ((counted = ''), (countedUsd = ''), (closeNote = ''), (closing = false)));
   };
   const METHOD_COLS = [
     { key: 'method', label: 'Método' },
@@ -177,6 +185,7 @@
     <Surface title="Caja cerrada" description="Escribe el efectivo con el que arrancas el día para abrir la caja.">
       <form onsubmit={open}>
         <label class="field">Efectivo inicial (MXN) <input inputmode="decimal" bind:value={opening} placeholder="0.00" /></label>
+        <UsdRate bind:cents={openRate} />
         <button class="btn">Abrir caja</button>
       </form>
     </Surface>
@@ -191,6 +200,9 @@
     <MetricCard label="Efectivo inicial" value={money(cash.opening_cents)} />
     <MetricCard label="Ventas en efectivo" value={money(cash.cash_in_cents)} />
     <MetricCard label="Entradas y salidas" value={`+${money(cash.moves_in_cents)}`} hint={`Salidas −${money(cash.moves_out_cents)}`} />
+    {#if cash.usd_rate_cents}
+      <MetricCard label="Dólares en caja" value={usd(cash.expected_usd_cents)} hint={`Tipo de cambio de hoy ${money(cash.usd_rate_cents)}`} />
+    {/if}
   </div>
 
   <div class="two">
@@ -245,9 +257,16 @@
       {:else}
         <form onsubmit={close}>
           <label class="field">Efectivo contado (MXN) <input inputmode="decimal" bind:value={counted} required /></label>
+          {#if cash.usd_rate_cents}
+            <label class="field">Dólares contados (USD) <input inputmode="decimal" bind:value={countedUsd} placeholder={usd(cash.expected_usd_cents)} required={cash.expected_usd_cents > 0} /></label>
+          {/if}
           {#if counted && !Number.isNaN(toCents(counted))}
             {@const d = toCents(counted) - cash.expected_cents}
             <p class="balance" class:bad={d !== 0} role="status">Esperado {money(cash.expected_cents)} · {diffLabel(d)}</p>
+          {/if}
+          {#if cash.usd_rate_cents && countedUsd && !Number.isNaN(toCents(countedUsd))}
+            {@const du = toCents(countedUsd) - cash.expected_usd_cents}
+            <p class="balance" class:bad={du !== 0} role="status">Dólares esperados {usd(cash.expected_usd_cents)} · {du === 0 ? 'Cuadra' : du > 0 ? `+${usd(du)}` : `−${usd(-du)}`}</p>
           {/if}
           <label class="field">Nota (opcional) <input bind:value={closeNote} maxlength="500" /></label>
           <div class="form-actions">

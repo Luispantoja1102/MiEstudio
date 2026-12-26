@@ -223,6 +223,7 @@ export function buildCashClose(t, { cols = 42 } = {}) {
   section('Cuadre del cajón');
   p.lr('  Fondo inicial', money(t.opening));
   p.lr('+ Ventas en efectivo', money(t.cashIn));
+  if (Number(t.usdPesos)) p.lr('- Pagado en dólares', `-${money(t.usdPesos)}`);
   if (Number(t.movesIn)) p.lr('+ Entradas', money(t.movesIn));
   if (Number(t.movesOut)) p.lr('- Salidas', `-${money(t.movesOut)}`);
   p.rule().bold().lr('= Debe haber', money(t.expected)).bold(false);
@@ -232,6 +233,17 @@ export function buildCashClose(t, { cols = 42 } = {}) {
     p.size(1);
     if (Number(t.diffAmount)) p.line(money(Math.abs(t.diffAmount)));
     p.bold(false).align('left');
+  }
+
+  if (t.usd) {
+    section('Dólares');
+    p.lr('Tipo de cambio', t.usd.rate);
+    p.lr('Recibidos', t.usd.received);
+    p.bold().lr('= Debe haber', t.usd.expected).bold(false);
+    if (t.usd.counted) {
+      p.lr('Se contó', t.usd.counted);
+      p.lr(t.usd.diff === 0 ? 'Cuadra' : t.usd.diff > 0 ? 'Sobrante' : 'Faltante', t.usd.diffText);
+    }
   }
 
   if ((t.movements || []).length) {

@@ -41,3 +41,9 @@
 - Público: `team` en `GET /api/public/{slug}/catalog` (solo activos, en agenda y con al menos una foto; sin correo ni comisión; `booking_path` = `/reservar/{slug}?persona={id}` si la reserva está encendida) y las fotos por `/media/{id}`. La reserva preselecciona a la persona con `?persona=`.
 - Pantalla: `WorkPhotos.svelte`, Ajustes → Mis trabajos (quien atiende), botón «Trabajos» en Equipo (administrador), interruptor «Mostrar al equipo y sus trabajos» en Ajustes → Página pública, sección «Nuestro equipo» en `/catalogo/{negocio}`.
 - Con esto queda completo el pedido del catálogo público (etapas 1 a 3).
+
+## 2026-12-25: cobro en dólares (opción 5, sin commit)
+- Migración `041_usd.sql`: `businesses.usd_enabled/usd_rate_cents` (referencia), `cash_sessions.usd_rate_cents/expected_usd_cents/counted_usd_cents`, `sale_payments.usd_cents/usd_rate_cents`.
+- Servidor (`usd.go`, `pos_cash.go`, `pos_sales.go`): `GET/PUT /api/usd` (admin cambia); al abrir caja se fija el tipo de cambio del día (`usd_rate_cents`, si no se manda usa el de referencia; rango $1–$500). El pago en efectivo lleva `usd_cents`; `received_cents` sigue siendo todo lo entregado en pesos equivalentes y el cambio sale en pesos. Cajón de pesos esperado = inicial + efectivo cobrado − valor en pesos de los dólares + entradas − salidas; dólares esperados = suma de lo recibido. El corte exige contar los dólares si se recibieron.
+- Límites: cancelar una venta de una caja ya cerrada devuelve el efectivo en pesos por el importe de la venta (no en dólares); no hay entradas/salidas de dólares en Caja; el historial de cortes solo muestra pesos.
+- Pantalla: Ajustes → Formas de pago (bloque «Cobro en dólares»), campo de tipo de cambio al abrir caja (`UsdRate.svelte`, en Cobrar y Caja), «Dólares recibidos» en el cobro, tarjeta y conteo de dólares en Caja, ticket de venta y corte (pantalla y térmica) con dólares.

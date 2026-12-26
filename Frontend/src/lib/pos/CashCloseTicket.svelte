@@ -1,6 +1,6 @@
 <script>
   import './ticket.css';
-  import { METHODS, money } from '$lib/format.js';
+  import { METHODS, money, usd } from '$lib/format.js';
 
   // El corte de caja en papel térmico (58 u 80 mm): turno cerrado (Z) o corte parcial con la caja abierta (X).
   let { report, tz = 'America/Tijuana', paper = '80' } = $props();
@@ -53,6 +53,7 @@
   <p class="tk-sec">Cuadre del cajón</p>
   <div class="tk-line"><span>Fondo inicial</span><i class="tk-dots"></i><span>{money(report.opening_cents)}</span></div>
   <div class="tk-line"><span>+ Ventas en efectivo</span><i class="tk-dots"></i><span>{money(report.cash_in_cents)}</span></div>
+  {#if report.usd_pesos_cents}<div class="tk-line"><span>− Pagado en dólares</span><i class="tk-dots"></i><span>−{money(report.usd_pesos_cents)}</span></div>{/if}
   {#if report.moves_in_cents}<div class="tk-line"><span>+ Entradas</span><i class="tk-dots"></i><span>{money(report.moves_in_cents)}</span></div>{/if}
   {#if report.moves_out_cents}<div class="tk-line"><span>− Salidas</span><i class="tk-dots"></i><span>−{money(report.moves_out_cents)}</span></div>{/if}
   <hr class="tk-rule" />
@@ -62,6 +63,17 @@
     <div class="tk-stamp-row">
       <div class="tk-stamp"><b>{verdict}</b>{#if diff}<small>{money(Math.abs(diff))}</small>{/if}</div>
     </div>
+  {/if}
+
+  {#if report.usd_rate_cents}
+    <p class="tk-sec">Dólares</p>
+    <div class="tk-line"><span>Tipo de cambio</span><i class="tk-dots"></i><span>{money(report.usd_rate_cents)}</span></div>
+    <div class="tk-line"><span>Recibidos</span><i class="tk-dots"></i><span>{usd(report.usd_in_cents)}</span></div>
+    <div class="tk-line strong"><span>= Debe haber</span><i class="tk-dots"></i><span>{usd(report.expected_usd_cents)}</span></div>
+    {#if closed && report.counted_usd_cents != null}
+      <div class="tk-line"><span>Se contó</span><i class="tk-dots"></i><span>{usd(report.counted_usd_cents)}</span></div>
+      <div class="tk-line"><span>{report.diff_usd_cents === 0 ? 'Cuadra' : report.diff_usd_cents > 0 ? 'Sobrante' : 'Faltante'}</span><i class="tk-dots"></i><span>{report.diff_usd_cents ? usd(Math.abs(report.diff_usd_cents)) : ''}</span></div>
+    {/if}
   {/if}
 
   {#if report.movements?.length}

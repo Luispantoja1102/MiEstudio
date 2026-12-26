@@ -3,13 +3,13 @@
   import Modal from '$lib/Modal.svelte';
   import Icon from '$lib/Icon.svelte';
   import { api } from '$lib/api.js';
-  import { money, toCents, toPesos } from '$lib/format.js';
+  import { money, toCents, toPesos, usd, usdToPesos } from '$lib/format.js';
   import { PAY_METHODS, defaultMethod, visibleMethods } from './payMethods.js';
 
   // «Cobrar venta»: elige cómo paga el cliente lo que falta (due) y arma los pagos para /api/sales.
   // El anticipo y las sesiones de paquete ya vienen descontados en `due`; aquí solo se cobra el resto.
   // saleKey identifica la venta del ticket: el servidor la usa para retomar el cobro que ya mandó en lugar de mandar otro.
-  let { open = $bindable(false), due = 0, items = 0, branchId, saleKey, point, disabled = [], onpay } = $props();
+  let { open = $bindable(false), due = 0, items = 0, branchId, saleKey, point, disabled = [], usdRate = null, onpay } = $props();
 
   // solo las formas de pago que el negocio dejó encendidas en Ajustes
   const ICONS = { cash: 'wallet', card: 'card', transfer: 'receipt', split: 'percent' };
@@ -17,6 +17,7 @@
 
   let method = $state('cash');
   let received = $state('');
+  let usdIn = $state(''); // dólares recibidos (solo si la caja se abrió con tipo de cambio)
   let cardPart = $state('');
   let reference = $state('');
   let manual = $state(false); // cobrar la tarjeta sin la terminal
@@ -46,8 +47,11 @@
   const cardCents = $derived(none ? 0 : method === 'card' ? due : method === 'split' ? Math.min(Math.max(toCents(cardPart || '0') || 0, 0), due) : 0);
   const cashCents = $derived(none ? 0 : method === 'cash' ? due : method === 'split' ? due - cardCents : 0);
   const receivedCents = $derived(toCents(received || '0') || 0);
-  const change = $derived(cashCents > 0 && receivedCents > 0 ? Math.max(receivedCents - cashCents, 0) : 0);
-  const short = $derived(cashCents > 0 && receivedCents > 0 ? Math.max(cashCents - receivedCents, 0) : 0);
+  const usdCents = $derived(usdRate ? toCents(usdIn || '0') || 0 : 0);
+  const usdValue = $derived(usdCents > 0 ? usdToPesos(usdCents, usdRate) : 0); // lo que valen los dólares en pesos
+  const handed = $derived(receivedCents + usdValue); // todo lo que entregó el cliente, en pesos
+  const change = $derived(cashCents > 0 && handed > 0 ? Math.max(handed - cashCents, 0) : 0);
+  const short = $derived(cashCents > 0 && handed > 0 ? Math.max(cashCents - handed, 0) : 0);
   const usesTerminal = $derived(cardCents >= 100 && point?.ok && !manual);
   const locked = $derived(busy || phase !== 'idle');
   // Exacto + los billetes que probablemente entregue el cliente
@@ -71,6 +75,7 @@
   function reset() {
     method = defaultMethod(PAY_METHODS, disabled);
     received = '';
+    usdIn = '';
     cardPart = '';
     reference = '';
     manual = false;
@@ -88,6 +93,7 @@
     method = id;
     error = '';
     received = '';
+    usdIn = '';
   }
 
   // Cobro en la terminal: se envía, se espera la aprobación y recién entonces se registra la venta.
@@ -177,7 +183,7 @@
     error = '';
     notice = '';
     if (!none) {
-      if (cashCents > 0 && receivedCents > 0 && short > 0) return (error = `Efectivo insuficiente. Faltan ${money(short)}`);
+      if (cashCents > 0 && handed > 0 && short > 0) return (error = `Efectivo insuficiente. Faltan ${money(short)}`);
       if (method === 'split' && (cardCents <= 0 || cardCents >= due)) return (error = 'Escribe cuánto pagan con tarjeta, menos del total.');
       if (cardCents > 0 && cardCents < 100 && point?.ok && !manual) return (error = 'La terminal cobra desde $1.00.');
     }
@@ -185,7 +191,7 @@
     const mine = ++run;
     try {
       const payments = [];
-      if (cashCents > 0) payments.push({ method: 'cash', amount_cents: cashCents, received_cents: receivedCents >= cashCents ? receivedCents : null });
+      if (cashCents > 0) payments.push({ method: 'cash', amount_cents: cashCents, received_cents: handed >= cashCents ? handed : null, ...(usdCents > 0 ? { usd_cents: usdCents } : {}) });
       if (cardCents > 0) {
         if (usesTerminal) {
           const cancelled = new Promise((_, rej) => (abort = rej));
@@ -269,14 +275,20 @@
       {/if}
 
       {#if cashCents > 0}
-        <label class="field">Efectivo recibido
-          <input class="big" inputmode="decimal" bind:value={received} placeholder={toPesos(cashCents)} disabled={locked} onfocus={(e) => e.currentTarget.select()} />
+        <label class="field">{usdRate ? 'Pesos recibidos' : 'Efectivo recibido'}
+          <input class="big" inputmode="decimal" bind:value={received} placeholder={usdRate && usdCents > 0 ? '0.00' : toPesos(cashCents)} disabled={locked} onfocus={(e) => e.currentTarget.select()} />
         </label>
         <div class="bills">
           {#each bills as v, i (v)}
             <button type="button" class="bill" class:on={receivedCents === v} disabled={locked} onclick={() => (received = toPesos(v))}>{billLabel(v, i)}</button>
           {/each}
         </div>
+        {#if usdRate}
+          <label class="field">Dólares recibidos (USD)
+            <input inputmode="decimal" bind:value={usdIn} placeholder="0.00" disabled={locked} onfocus={(e) => e.currentTarget.select()} />
+            {#if usdCents > 0}<small class="usdnote">{usd(usdCents)} = {money(usdValue)} al tipo de cambio de {money(usdRate)}</small>{/if}
+          </label>
+        {/if}
         <div class="change" class:short={short > 0} class:zero={!short && !change}>
           <span>{short > 0 ? 'Faltan' : 'Cambio'}</span>
           <strong>{money(short > 0 ? short : change)}</strong>
@@ -330,6 +342,7 @@
   .change { display: flex; justify-content: space-between; align-items: baseline; padding: 0.7rem 1rem; border-radius: var(--radius-sm); background: var(--ok-soft); color: var(--ok); font-weight: 600; }
   .change strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
   .change.short { background: var(--danger-soft); color: var(--danger); }
+  .usdnote { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
   .change.zero { background: var(--surface-2); color: var(--muted); }
 
   .point { display: grid; gap: 4px; justify-items: start; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.92rem; }

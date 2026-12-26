@@ -33,6 +33,7 @@ type paymentIn struct {
 	Reference     string `json:"reference"`
 	MPChargeID    string `json:"mp_charge_id"`      // cobro aprobado en la terminal
 	ClientPackage int64  `json:"client_package_id"` // method package: una sesión del paquete del cliente
+	USDCents      int    `json:"usd_cents"`         // method cash: dólares (centavos) incluidos en lo recibido, al tipo de cambio de la caja
 }
 
 type saleIn struct {
@@ -69,6 +70,8 @@ type salePaymentOut struct {
 	ChangeCents   int    `json:"change_cents"`
 	Reference     string `json:"reference"`
 	MPChargeID    string `json:"mp_charge_id,omitempty"`
+	USDCents      int    `json:"usd_cents,omitempty"`
+	USDRateCents  *int   `json:"usd_rate_cents,omitempty"`
 }
 
 type saleOut struct {
@@ -238,6 +241,14 @@ func (a *API) buildSale(ctx context.Context, tx pgx.Tx, p *auth.Principal, req s
 	}
 	if sessionID == 0 {
 		return 0, &httpFail{http.StatusConflict, "abre la caja para poder cobrar", "cash_closed"}
+	}
+	// dólares: el negocio debe cobrarlos y la caja debe haberse abierto con tipo de cambio
+	var usdOn bool
+	var usdRate *int
+	if err := tx.QueryRow(ctx,
+		`SELECT b.usd_enabled, cs.usd_rate_cents FROM businesses b, cash_sessions cs WHERE b.id = $1 AND cs.id = $2`,
+		bizID, sessionID).Scan(&usdOn, &usdRate); err != nil {
+		return 0, err
 	}
 
 	// cita (opcional): se cobra una sola vez y queda completada
@@ -457,8 +468,19 @@ func (a *API) buildSale(ctx context.Context, tx pgx.Tx, p *auth.Principal, req s
 	}
 	for i := range req.Payments {
 		pay := &req.Payments[i]
+		if pay.USDCents != 0 && (pay.Method != "cash" || pay.USDCents < 0 || pay.USDCents > maxPriceCents) {
+			return 0, fail(http.StatusBadRequest, "los dólares solo se reciben como parte del pago en efectivo")
+		}
 		switch pay.Method {
 		case "cash":
+			if pay.USDCents > 0 {
+				if !usdOn || usdRate == nil {
+					return 0, fail(http.StatusBadRequest, "el cobro en dólares está apagado o la caja se abrió sin tipo de cambio")
+				}
+				if pay.ReceivedCents == nil || usdPesos(pay.USDCents, *usdRate) > *pay.ReceivedCents {
+					return 0, fail(http.StatusBadRequest, "indica lo recibido en total; los dólares no pueden valer más que eso")
+				}
+			}
 			if pay.ReceivedCents != nil && (*pay.ReceivedCents < pay.AmountCents || *pay.ReceivedCents > maxPriceCents) {
 				return 0, fail(http.StatusBadRequest, "el efectivo recibido no alcanza para ese pago")
 			}
@@ -592,9 +614,9 @@ func (a *API) buildSale(ctx context.Context, tx pgx.Tx, p *auth.Principal, req s
 			}
 		}
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO sale_payments (sale_id, method, amount_cents, received_cents, change_cents, reference, cash_session_id, mp_charge_id, deposit_id, client_package_id)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-			saleID, pay.Method, pay.AmountCents, received, change, strings.TrimSpace(pay.Reference), sessionID, chargeID, depID, cpID); err != nil {
+			`INSERT INTO sale_payments (sale_id, method, amount_cents, received_cents, change_cents, reference, cash_session_id, mp_charge_id, deposit_id, client_package_id, usd_cents, usd_rate_cents)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+			saleID, pay.Method, pay.AmountCents, received, change, strings.TrimSpace(pay.Reference), sessionID, chargeID, depID, cpID, pay.USDCents, usdRateFor(pay.USDCents, usdRate)); err != nil {
 			return 0, err
 		}
 	}
@@ -699,7 +721,7 @@ func loadSale(ctx context.Context, q queryer, bizID, id int64) (*saleOut, error)
 	rows.Close()
 
 	prows, err := q.Query(ctx,
-		`SELECT method, amount_cents, received_cents, change_cents, reference, COALESCE(mp_charge_id, '') FROM sale_payments WHERE sale_id = $1 ORDER BY id`, id)
+		`SELECT method, amount_cents, received_cents, change_cents, reference, COALESCE(mp_charge_id, ''), usd_cents, usd_rate_cents FROM sale_payments WHERE sale_id = $1 ORDER BY id`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -707,7 +729,7 @@ func loadSale(ctx context.Context, q queryer, bizID, id int64) (*saleOut, error)
 	s.Payments = []salePaymentOut{}
 	for prows.Next() {
 		var pay salePaymentOut
-		if err := prows.Scan(&pay.Method, &pay.AmountCents, &pay.ReceivedCents, &pay.ChangeCents, &pay.Reference, &pay.MPChargeID); err != nil {
+		if err := prows.Scan(&pay.Method, &pay.AmountCents, &pay.ReceivedCents, &pay.ChangeCents, &pay.Reference, &pay.MPChargeID, &pay.USDCents, &pay.USDRateCents); err != nil {
 			return nil, err
 		}
 		s.ChangeCents += pay.ChangeCents
