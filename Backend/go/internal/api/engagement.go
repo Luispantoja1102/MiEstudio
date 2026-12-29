@@ -346,24 +346,22 @@ func (a *API) sendEngagement(ctx context.Context, row engRow, kind string, m eng
 	fmt.Fprintf(&t, "\n— %s\n", row.Business)
 
 	var h strings.Builder
-	h.WriteString(`<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2a28">`)
-	fmt.Fprintf(&h, `<h2 style="margin:0 0 12px;font-size:20px">%s</h2><p style="margin:0 0 16px;line-height:1.5">Hola %s, %s</p>`, esc(row.Business), esc(firstName(row.Name)), esc(lowerFirst(m.Lead)))
+	fmt.Fprintf(&h, `<p style="margin:0 0 16px">Hola %s, %s</p>`, esc(firstName(row.Name)), esc(lowerFirst(m.Lead)))
 	if m.Body != "" {
-		fmt.Fprintf(&h, `<p style="margin:0 0 16px;line-height:1.5">%s</p>`, paragraphs(m.Body))
+		fmt.Fprintf(&h, `<p style="margin:0 0 16px">%s</p>`, paragraphs(m.Body))
 	}
 	h.WriteString(m.Extra)
 	if m.CTALink != "" {
-		fmt.Fprintf(&h, `<p style="margin:20px 0 0"><a href="%s" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#1c2f5c;color:#fff;text-decoration:none">%s</a></p>`, esc(m.CTALink), esc(m.CTA))
+		h.WriteString(mailButton(m.CTALink, m.CTA))
 	}
 	if unsub != "" {
-		fmt.Fprintf(&h, `<p style="margin:24px 0 0;font-size:12px;color:#5b6864"><a href="%s" style="color:#5b6864">Dejar de recibir estos mensajes</a></p>`, esc(unsub))
+		h.WriteString(mailSmall(`<a href="` + esc(unsub) + `" style="color:#555f78">Dejar de recibir estos mensajes</a>`))
 	}
-	h.WriteString(`</div>`)
 
 	tag, err := tx.Exec(ctx,
 		`INSERT INTO notifications (business_id, client_id, kind, to_addr, subject, body_text, body_html, send_after, dedupe_key)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING`,
-		row.BizID, row.ClientID, kind, row.Email, m.Subject, t.String(), h.String(), now, row.Key)
+		row.BizID, row.ClientID, kind, row.Email, m.Subject, t.String(), mailFrame(row.Business, strings.TrimSuffix(m.Subject, " · "+row.Business), h.String(), ""), now, row.Key)
 	if err != nil {
 		return err
 	}
@@ -502,10 +500,10 @@ func (a *API) surveyPass(ctx context.Context, now time.Time) error {
 		extra.WriteString(`<p style="margin:0 0 8px">`)
 		for i := 1; i <= 5; i++ {
 			if link != "" {
-				fmt.Fprintf(&extra, `<a href="%s?s=%d" style="display:inline-block;width:40px;height:40px;line-height:40px;margin:0 4px 4px 0;text-align:center;border-radius:8px;border:1px solid #1c2f5c;color:#1c2f5c;text-decoration:none;font-weight:600">%d</a>`, html.EscapeString(link), i, i)
+				fmt.Fprintf(&extra, `<a href="%s?s=%d" style="display:inline-block;width:40px;height:40px;line-height:40px;margin:0 4px 4px 0;text-align:center;border-radius:8px;background:#e0f0ff;color:#13234b;text-decoration:none;font-weight:600">%d</a>`, html.EscapeString(link), i, i)
 			}
 		}
-		extra.WriteString(`</p><p style="margin:0;font-size:13px;color:#5b6864">1 = muy mal · 5 = excelente</p>`)
+		extra.WriteString(`</p><p style="margin:0;font-size:13px;color:#555f78">1 = muy mal · 5 = excelente</p>`)
 		m := engMail{
 			Subject: "¿Cómo te fue en " + r.Business + "?",
 			Lead:    fmt.Sprintf("Gracias por visitarnos. ¿Cómo calificarías tu cita de %s?", r.ServiceName),

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"html"
 	"log"
 	"net/http"
 	"net/url"
@@ -330,8 +329,8 @@ func (a *API) notifyPayment(ctx context.Context, bizID int64, p paymentRow) {
 	for _, to := range a.businessAdmins(ctx, bizID) {
 		a.sendBackground(mail.Message{To: to, Subject: "Recibimos tu pago · Barbella",
 			Text: fmt.Sprintf("Gracias. Recibimos tu pago de %s por el plan %s (%s).\nTu suscripción está vigente hasta el %s.\n\n— Barbella\n", moneyES(p.AmountCents), plan.Name, plural(p.Months, "mes", "meses"), until),
-			HTML: fmt.Sprintf(`<p>Gracias. Recibimos tu pago de <b>%s</b> por el plan <b>%s</b> (%s).</p><p>Tu suscripción está vigente hasta el <b>%s</b>.</p><p>— Barbella</p>`,
-				html.EscapeString(moneyES(p.AmountCents)), html.EscapeString(plan.Name), plural(p.Months, "mes", "meses"), until)}, "recibo de pago")
+			HTML: mailFrame("", "Recibimos tu pago", `<p style="margin:0 0 6px">Gracias. Este es tu comprobante.</p>`+
+				mailRows([][2]string{{"Pagaste", moneyES(p.AmountCents)}, {"Plan", plan.Name}, {"Tiempo", plural(p.Months, "mes", "meses")}, {"Vigente hasta", until}}), "")}, "recibo de pago")
 	}
 }
 

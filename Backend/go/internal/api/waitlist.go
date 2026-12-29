@@ -587,17 +587,15 @@ func (a *API) offerWaitlist(ctx context.Context, c waitCand, times []time.Time, 
 
 	esc := html.EscapeString
 	var h strings.Builder
-	h.WriteString(`<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2a28">`)
-	fmt.Fprintf(&h, `<h2 style="margin:0 0 12px;font-size:20px">%s</h2><p style="margin:0 0 16px;line-height:1.5">Hola %s, se liberó un lugar para %s: %s.</p>`, esc(c.Business), esc(name), esc(c.ServiceName), htmlList.String())
+	fmt.Fprintf(&h, `<p style="margin:0 0 14px">Hola %s, se liberó un lugar para %s: %s.</p>`, esc(name), esc(c.ServiceName), htmlList.String())
 	if book != "" {
-		fmt.Fprintf(&h, `<p style="margin:20px 0 0"><a href="%s" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#1c2f5c;color:#fff;text-decoration:none">Reservar ahora</a></p><p style="margin:8px 0 0;font-size:13px;color:#5b6864">El primero que lo toma, se lo queda.</p>`, esc(book))
+		h.WriteString(mailButton(book, "Reservar ahora") + mailSmall("El primero que lo toma, se lo queda."))
 	} else {
-		fmt.Fprintf(&h, `<p style="margin:16px 0 0;line-height:1.5">Comunícate con %s para tomarlo; el primero que lo pide, se lo queda.</p>`, esc(c.Business))
+		fmt.Fprintf(&h, `<p style="margin:0">Comunícate con %s para tomarlo; el primero que lo pide, se lo queda.</p>`, esc(c.Business))
 	}
 	if leave != "" {
-		fmt.Fprintf(&h, `<p style="margin:20px 0 0;font-size:12px;color:#5b6864"><a href="%s" style="color:#5b6864">Salir de la lista de espera</a></p>`, esc(leave))
+		h.WriteString(mailSmall(`<a href="` + esc(leave) + `" style="color:#555f78">Salir de la lista de espera</a>`))
 	}
-	h.WriteString(`</div>`)
 
 	tx, err := a.DB.Begin(ctx)
 	if err != nil {
@@ -612,7 +610,7 @@ func (a *API) offerWaitlist(ctx context.Context, c waitCand, times []time.Time, 
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO notifications (business_id, client_id, waitlist_id, kind, to_addr, subject, body_text, body_html, send_after, dedupe_key)
 			 VALUES ($1, $2, $3, 'waitlist', $4, $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING`,
-			c.BizID, c.ClientID, c.ID, c.Email, subject, t.String(), h.String(), now, fmt.Sprintf("waitlist:%d", c.ID)); err != nil {
+			c.BizID, c.ClientID, c.ID, c.Email, subject, t.String(), mailFrame(c.Business, "Se liberó un horario", h.String(), ""), now, fmt.Sprintf("waitlist:%d", c.ID)); err != nil {
 			return err
 		}
 	}

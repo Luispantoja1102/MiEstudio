@@ -113,13 +113,12 @@ func renderMail(kind string, moved bool, m *mailCtx, appURL string) (subject, te
 		subject = "Cita confirmada · " + m.Business
 		lead = fmt.Sprintf("Tu cita de %s quedó agendada para el %s.", m.Service, when)
 	}
-	type row struct{ k, v string }
-	rows := []row{{"Servicio", m.Service}, {"Cuándo", when}, {"Con", m.Staff}, {"Dónde", m.Branch}}
+	rows := [][2]string{{"Servicio", m.Service}, {"Cuándo", when}, {"Con", m.Staff}, {"Dónde", m.Branch}}
 	if m.Address != "" {
-		rows[3].v += " · " + m.Address
+		rows[3][1] += " · " + m.Address
 	}
 	if m.Phone != "" {
-		rows = append(rows, row{"Teléfono", m.Phone})
+		rows = append(rows, [2]string{"Teléfono", m.Phone})
 	}
 	link := m.manageURL(appURL)
 
@@ -127,7 +126,7 @@ func renderMail(kind string, moved bool, m *mailCtx, appURL string) (subject, te
 	fmt.Fprintf(&t, "Hola %s,\n\n%s\n\n", first, lead)
 	if kind != "cancellation" {
 		for _, r := range rows {
-			fmt.Fprintf(&t, "%s: %s\n", r.k, r.v)
+			fmt.Fprintf(&t, "%s: %s\n", r[0], r[1])
 		}
 		if link != "" {
 			fmt.Fprintf(&t, "\nPara ver o cancelar tu cita (hasta %d h antes):\n%s\n", m.CancelMinHours, link)
@@ -141,25 +140,19 @@ func renderMail(kind string, moved bool, m *mailCtx, appURL string) (subject, te
 
 	var h strings.Builder
 	esc := html.EscapeString
-	fmt.Fprintf(&h, `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2a28">`)
-	fmt.Fprintf(&h, `<h2 style="margin:0 0 12px;font-size:20px">%s</h2><p style="margin:0 0 16px;line-height:1.5">Hola %s, %s</p>`, esc(m.Business), esc(first), esc(lowerFirst(lead)))
+	fmt.Fprintf(&h, `<p style="margin:0 0 12px">Hola %s, %s</p>`, esc(first), esc(lowerFirst(lead)))
 	if kind != "cancellation" {
-		h.WriteString(`<table style="border-collapse:collapse;width:100%;font-size:15px">`)
-		for _, r := range rows {
-			fmt.Fprintf(&h, `<tr><td style="padding:6px 12px 6px 0;color:#5b6864;white-space:nowrap">%s</td><td style="padding:6px 0">%s</td></tr>`, esc(r.k), esc(r.v))
-		}
-		h.WriteString(`</table>`)
+		h.WriteString(mailRows(rows))
 		if link != "" {
-			fmt.Fprintf(&h, `<p style="margin:20px 0 0"><a href="%s" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#1c2f5c;color:#fff;text-decoration:none">Ver o cancelar mi cita</a></p>`, esc(link))
-			fmt.Fprintf(&h, `<p style="margin:8px 0 0;font-size:13px;color:#5b6864">Puedes cancelar hasta %d h antes.</p>`, m.CancelMinHours)
+			h.WriteString(mailButton(link, "Ver o cancelar mi cita"))
+			h.WriteString(mailSmall(fmt.Sprintf("Puedes cancelar hasta %d h antes.", m.CancelMinHours)))
 		}
-		fmt.Fprintf(&h, `<p style="margin:16px 0 0;font-size:14px">📅 <a href="%s" style="color:#1c2f5c">Agregar a Google Calendar</a> <span style="color:#5b6864">· o abre el archivo adjunto «cita.ics» (Outlook, Apple Calendar).</span></p>`, esc(m.googleCalendarURL()))
+		h.WriteString(mailSmall(`<a href="` + esc(m.googleCalendarURL()) + `" style="color:#23509c">Agregar a Google Calendar</a>, o abre el archivo adjunto «cita.ics» (Outlook, Apple Calendar).`))
 		if kind == "reminder" && link != "" {
-			fmt.Fprintf(&h, `<p style="margin:20px 0 0;font-size:12px;color:#5b6864"><a href="%s?baja=1" style="color:#5b6864">Dejar de recibir recordatorios</a></p>`, esc(link))
+			h.WriteString(mailSmall(`<a href="` + esc(link) + `?baja=1" style="color:#555f78">Dejar de recibir recordatorios</a>`))
 		}
 	}
-	h.WriteString(`</div>`)
-	return subject, t.String(), h.String()
+	return subject, t.String(), mailFrame(m.Business, strings.TrimSuffix(subject, " · "+m.Business), h.String(), "")
 }
 
 // lowerFirst: «Tu cita…» -> «tu cita…» para seguir a «Hola Laura, ».

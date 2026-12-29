@@ -17,16 +17,6 @@ var kindNames = map[string]string{"barberia": "Barbería", "estetica": "Estétic
 
 // ---------- bienvenida ----------
 
-func mailButton(href, label string) string {
-	return fmt.Sprintf(`<p><a href="%s" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#b8402f;color:#fff;text-decoration:none">%s</a></p>`,
-		html.EscapeString(href), html.EscapeString(label))
-}
-
-func mailLayout(title, body string) string {
-	return `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2a28"><h2 style="margin:0 0 12px">` +
-		html.EscapeString(title) + `</h2>` + body + `<p style="font-size:13px;color:#5b6864">— Barbella</p></div>`
-}
-
 // welcomeEmail le da la bienvenida a quien acaba de crear su negocio. Si el registro espera aprobación, lo dice.
 func (a *API) welcomeEmail(to, name, business string, pending bool) {
 	hello := "Hola"
@@ -37,13 +27,13 @@ func (a *API) welcomeEmail(to, name, business string, pending bool) {
 	var text, body string
 	if pending {
 		text = fmt.Sprintf("%s,\n\nTu negocio «%s» ya quedó registrado. Revisamos cada registro: te avisaremos por correo cuando esté aprobado y puedas entrar.\n\n— Barbella\n", hello, business)
-		body = "<p>" + html.EscapeString(hello) + ",</p><p>Tu negocio <b>" + html.EscapeString(business) + "</b> ya quedó registrado. Revisamos cada registro: te avisaremos por correo cuando esté aprobado y puedas entrar.</p>"
+		body = `<p style="margin:0 0 14px">` + html.EscapeString(hello) + `,</p><p style="margin:0">Tu negocio <b>` + html.EscapeString(business) + "</b> ya quedó registrado. Revisamos cada registro: te avisaremos por correo cuando esté aprobado y puedas entrar.</p>"
 	} else {
 		text = fmt.Sprintf("%s,\n\nTu negocio «%s» ya está creado y tienes %d días de prueba gratis. Entra aquí para configurarlo: %s\n\n— Barbella\n", hello, business, TrialDays, link)
-		body = "<p>" + html.EscapeString(hello) + ",</p><p>Tu negocio <b>" + html.EscapeString(business) + "</b> ya está creado y tienes <b>" + fmt.Sprint(TrialDays) +
+		body = `<p style="margin:0 0 14px">` + html.EscapeString(hello) + `,</p><p style="margin:0">Tu negocio <b>` + html.EscapeString(business) + "</b> ya está creado y tienes <b>" + fmt.Sprint(TrialDays) +
 			" días de prueba gratis</b>. Te ayudamos a configurarlo en unos minutos: giro, horario y equipo.</p>" + mailButton(link, "Entrar a Barbella")
 	}
-	a.sendBackground(mail.Message{To: to, Subject: "Bienvenido a Barbella", Text: text, HTML: mailLayout("Bienvenido a Barbella", body)}, "bienvenida")
+	a.sendBackground(mail.Message{To: to, Subject: "Bienvenido a Barbella", Text: text, HTML: mailFrame("", "Bienvenido a Barbella", body, "")}, "bienvenida")
 }
 
 // ---------- avisos al equipo de la plataforma ----------
@@ -55,18 +45,17 @@ func (a *API) sendTeam(ctx context.Context, subject string, lines [][2]string, f
 		return
 	}
 	link := a.AppURL + "/plataforma/negocios/" + itoa(bizID)
-	text, rows := "", ""
+	text := ""
 	for _, l := range lines {
-		if l[1] == "" {
-			continue
+		if l[1] != "" {
+			text += l[0] + ": " + l[1] + "\n"
 		}
-		text += l[0] + ": " + l[1] + "\n"
-		rows += fmt.Sprintf(`<tr><td style="padding:4px 12px 4px 0;color:#5d6e7d">%s</td><td style="padding:4px 0">%s</td></tr>`, html.EscapeString(l[0]), html.EscapeString(l[1]))
 	}
 	text += "\n" + footer + "\n" + link + "\n"
-	body := `<table style="font:14px system-ui,sans-serif">` + rows + `</table><p>` + html.EscapeString(footer) + ` <a href="` + html.EscapeString(link) + `">Ver el negocio en la plataforma</a>.</p>`
+	title, _, _ := strings.Cut(subject, " · ")
+	body := mailRows(lines) + mailSmall(html.EscapeString(footer)) + mailButton(link, "Ver el negocio")
 	for _, to := range a.teamRecipients(ctx) {
-		a.sendBackground(mail.Message{To: to, Subject: subject, Text: text, HTML: body, ReplyTo: replyTo}, "aviso al equipo")
+		a.sendBackground(mail.Message{To: to, Subject: subject, Text: text, HTML: mailFrame("", title, body, "Aviso automático para el equipo de Barbella."), ReplyTo: replyTo}, "aviso al equipo")
 	}
 }
 

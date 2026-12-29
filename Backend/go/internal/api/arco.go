@@ -116,8 +116,9 @@ func (a *API) notifyArco(ctx context.Context, bizID int64, bizName, kind, reques
 			To:      email,
 			Subject: "Recibimos tu solicitud de privacidad · " + bizName,
 			Text:    fmt.Sprintf("Hola %s,\n\n%s recibió tu solicitud de %s. Te responderá en un máximo de %d días hábiles.\n\nPuedes ver su estado aquí:\n%s\n", requester, bizName, strings.ToLower(arcoKinds[kind]), arcoDays, link),
-			HTML: fmt.Sprintf(`<p>Hola %s,</p><p>%s recibió tu solicitud de <b>%s</b>. Te responderá en un máximo de %d días hábiles.</p><p><a href="%s">Ver el estado de mi solicitud</a></p>`,
-				html.EscapeString(requester), html.EscapeString(bizName), html.EscapeString(strings.ToLower(arcoKinds[kind])), arcoDays, html.EscapeString(link)),
+			HTML: mailFrame(bizName, "Recibimos tu solicitud",
+				fmt.Sprintf(`<p style="margin:0">Hola %s, recibimos tu solicitud de <b>%s</b>. Te responderemos en un máximo de %d días hábiles.</p>`,
+					html.EscapeString(requester), html.EscapeString(strings.ToLower(arcoKinds[kind])), arcoDays)+mailButton(link, "Ver mi solicitud"), ""),
 		}, "arco-solicitante")
 	}
 	rows, err := a.DB.Query(ctx, `SELECT email FROM users WHERE business_id = $1 AND role = 'admin' AND active`, bizID)
