@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit';
 import { api } from '$lib/api.js';
 import { cacheGet, cacheSet, isNetworkError, net } from '$lib/offline.svelte.js';
 
@@ -36,3 +37,11 @@ export const homeFor = (me) => {
   if (b?.setup_pending && !['pending', 'suspended'].includes(b.status)) return '/bienvenida';
   return '/panel';
 };
+
+// Portada y «Iniciar sesión»: quien ya entró va directo a su panel. Solo se pregunta al servidor si este navegador
+// ya abrió una sesión (la copia se borra al cerrarla), para no hacer esperar a las visitas nuevas.
+export async function skipIfSignedIn({ fetch }) {
+  if (!cacheGet('me')) return;
+  const res = await fetch('/api/me').catch(() => null);
+  if (res?.ok) redirect(307, homeFor(await res.json()));
+}
